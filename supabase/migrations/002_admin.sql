@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 002: thêm quyền cho trang admin.
--- Chị ĐÃ chạy schema.sql rồi thì chỉ cần chạy file NÀY trong SQL Editor.
+-- Dành cho database đã tạo bằng schema.sql bản trước: chạy file này trong SQL Editor.
 -- (Nội dung này cũng đã được gộp vào schema.sql cho người cài mới.)
 -- =====================================================================
 

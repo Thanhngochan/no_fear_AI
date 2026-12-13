@@ -98,7 +98,7 @@ on conflict (id) do nothing;
 
 
 -- ---------------------------------------------------------------------
--- 2. POSTS: bài viết (chỉ admin = chị viết/sửa/xoá)
+-- 2. POSTS: bài viết (chỉ admin viết/sửa/xoá)
 -- ---------------------------------------------------------------------
 create table public.posts (
   id          uuid primary key default gen_random_uuid(),
@@ -373,7 +373,7 @@ create policy "Only admins delete reports"
 grant delete on public.reports to authenticated; -- RLS ở trên chỉ cho admin dùng
 grant execute on function public.is_admin() to anon, authenticated;
 
--- Nội dung bị 3 người khác nhau báo cáo sẽ tự ẩn, chờ chị xem lại.
+-- Nội dung bị 3 người khác nhau báo cáo sẽ tự ẩn, chờ admin xem lại.
 -- (Dùng 3 thay vì 1 để một người không thể tự ý ẩn bài của người khác.)
 create or replace function public.auto_hide_reported()
 returns trigger
@@ -402,7 +402,7 @@ create trigger reports_auto_hide
 
 
 -- ---------------------------------------------------------------------
--- 6. Dữ liệu mẫu (xoá đi khi chị viết bài thật)
+-- 6. Dữ liệu mẫu (xoá khi có bài thật)
 -- Forum để trống: chủ đề đầu tiên sẽ do người dùng thật đăng.
 -- ---------------------------------------------------------------------
 insert into public.posts (slug, title, excerpt, body, category, rating, read_mins, published, author_id) values

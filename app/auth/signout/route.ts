@@ -1,4 +1,4 @@
-// Đăng xuất bằng POST (không dùng GET để trang khác không thể "lừa" đăng xuất chị).
+// Đăng xuất bằng POST (không dùng GET để trang khác không thể "lừa" người dùng đăng xuất).
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";

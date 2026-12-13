@@ -25,7 +25,7 @@ export function LoginForm({ next }: { next: string }) {
     setSending(true);
     const { error } = await createClient().auth.signInWithOtp({
       email: parsed.data,
-      // captchaToken chỉ cần khi chị bật CAPTCHA trong Supabase (xem DEPLOY.md)
+      // captchaToken: chỉ cần khi bật CAPTCHA trong Supabase (xem DEPLOY.md)
       options: { emailRedirectTo: callbackUrl(), captchaToken: captcha ?? undefined },
     });
     setSending(false);

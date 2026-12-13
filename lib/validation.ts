@@ -1,5 +1,5 @@
 // Kiểm tra dữ liệu ở SERVER bằng Zod. Không bao giờ tin dữ liệu từ trình duyệt:
-// kẻ xấu có thể gửi request thẳng mà không qua form của chị.
+// kẻ xấu có thể gửi request thẳng mà không qua form.
 import { z } from "zod";
 
 export const COMMENT_MAX = 1000;

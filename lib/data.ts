@@ -1,6 +1,6 @@
 // Mọi chỗ lấy dữ liệu đều đi qua file này.
 // Có Supabase => đọc database (RLS tự lọc bài chưa xuất bản).
-// Chưa có    => dùng dữ liệu mẫu để chị xem giao diện trước.
+// Chưa có    => dùng dữ liệu mẫu để xem giao diện trước.
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { MOCK_POSTS } from "@/lib/mock-posts";

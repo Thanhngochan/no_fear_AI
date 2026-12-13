@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Privacy policy" };
 
-// Bản nháp. Chị đọc lại và chỉnh cho đúng thực tế trước khi đưa web lên mạng.
+// TODO: bản nháp, chỉnh cho đúng thực tế trước khi chạy thật.
 export default function Privacy() {
   return (
     <div className="band">

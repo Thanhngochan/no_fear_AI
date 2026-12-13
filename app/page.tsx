@@ -17,7 +17,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
         <section className="hero">
           <div>
             <h1>Building an academic forum for everyone.</h1>
-            {/* Đoạn giới thiệu: chị viết sau, đặt trong thẻ <p> ở đây */}
+            {/* TODO: đoạn giới thiệu, đặt trong thẻ <p> ở đây */}
             <div className="ctas">
               <Link className="btn light" href="/forum">Go to the forum</Link>
             </div>
