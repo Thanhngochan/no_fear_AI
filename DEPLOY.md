@@ -1,136 +1,96 @@
-# Deploy No Fear AI
+# Deploy
 
-Checklist triển khai, làm theo thứ tự.
-Mất khoảng 1–2 giờ, phần lớn là chờ tên miền và email được xác minh.
+Thứ tự triển khai No Fear AI lên Vercel, kèm tên miền riêng, email đăng nhập qua Resend và Cloudflare Turnstile.
+Tổng thời gian khoảng 1–2 giờ, phần lớn là chờ DNS và xác minh tên miền.
 
-**Quy tắc về khoá:**
-- Các khoá bí mật (secret key của Supabase, API key của Resend, secret key của Turnstile) chỉ nằm trong phần cài đặt của Vercel, Supabase hoặc Cloudflare, không nằm trong code.
-- Khoá có chữ `publishable` hoặc `site key` thì công khai được.
+**Khoá và biến môi trường**
 
----
+- Khoá bí mật (Supabase secret key, Resend API key, Turnstile secret key) chỉ lưu trong cài đặt của Vercel, Supabase hoặc Cloudflare, không có trong code.
+- Khoá `publishable` và Turnstile `site key` là khoá công khai.
+- `.env.local` nằm trong `.gitignore`, không có trong repo.
 
-## Phần 0. Cập nhật database
-
-☐ **Chạy migrations** (chỉ với database tạo từ `schema.sql` bản trước). Supabase > **SQL Editor**: chạy `supabase/migrations/002_admin.sql`, rồi `003_signup_fix.sql`. Kết quả "Success" là đúng; chạy lại nhiều lần không sao.
-
-☐ **Thử trang admin trên máy.** `npm run dev`, đăng nhập bằng tài khoản admin: menu có mục **Admin** (viết bài, sửa bài, **Reports**).
+Trong tài liệu này, `example.com` là tên miền mẫu và `your-app.vercel.app` là địa chỉ Vercel mẫu.
 
 ---
 
-## Phần 1. Đưa code lên GitHub (khoảng 10 phút)
+## 0. Database
 
-Vercel lấy code từ GitHub, nên code phải nằm trên GitHub trước.
+- Cài mới: chạy `supabase/schema.sql` trong Supabase **SQL Editor**.
+- Database tạo từ `schema.sql` bản trước: chạy lần lượt `supabase/migrations/002_admin.sql` và `003_signup_fix.sql`. Các file này chạy lại nhiều lần vẫn an toàn.
+- Kiểm tra trên máy: `npm run dev`, đăng nhập bằng tài khoản admin, menu có mục **Admin** (viết/sửa bài, **Reports**).
 
-1. Tạo tài khoản ở github.com nếu chưa có.
-2. Cài **GitHub Desktop** (desktop.github.com), đăng nhập.
-3. Trong GitHub Desktop: **File > Add Local Repository**, chọn thư mục code. Nếu nó hỏi "create a repository", bấm đồng ý.
-4. **Kiểm tra trước khi bấm Commit:** danh sách file bên trái **không được có** `.env.local`. File `.gitignore` đã chặn sẵn, vẫn kiểm tra lại.
-5. Gõ mô tả như "First version", bấm **Commit to main**, rồi **Publish repository** (public hoặc private đều được, vì code không chứa khoá).
+## 1. Vercel
 
-☐ Code đã lên GitHub, không có `.env.local`.
+1. vercel.com > **Add New… > Project** > import repo từ GitHub.
+2. **Environment Variables**:
 
----
-
-## Phần 2. Deploy lên Vercel (khoảng 10 phút)
-
-1. Vào vercel.com, chọn **Sign up / Continue with GitHub**.
-2. Bấm **Add New… > Project**, chọn repository vừa tạo, bấm **Import**.
-3. Mở mục **Environment Variables**, thêm từng dòng (Key bên trái, Value bên phải):
-
-| Key | Value |
+| Biến | Giá trị |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | giống trong file `.env.local` |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | giống trong file `.env.local` |
-| `NEXT_PUBLIC_SITE_URL` | địa chỉ web thật, ví dụ `https://ten-du-an.vercel.app` (đổi thành tên miền riêng ở Phần 4, rồi Redeploy). Thiếu biến này thì link đăng nhập trong email quay về localhost. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL trong Supabase > Project Settings > API Keys |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key, cùng trang trên |
+| `NEXT_PUBLIC_SITE_URL` | Địa chỉ web thật, ví dụ `https://your-app.vercel.app`. Thiếu biến này thì link đăng nhập trong email trỏ về localhost. |
 
-4. Bấm **Deploy**, chờ 1 đến 2 phút. Xong sẽ có địa chỉ dạng `https://ten-du-an.vercel.app`.
+3. **Deploy**. Sau 1–2 phút web chạy ở `https://your-app.vercel.app`.
 
-☐ Mở được web ở địa chỉ `.vercel.app`.
+## 2. Supabase Auth URL
 
----
+Supabase > **Authentication > URL Configuration**:
 
-## Phần 3. Báo cho Supabase biết địa chỉ web mới
+- **Site URL**: `https://your-app.vercel.app`
+- **Redirect URLs**: thêm `https://your-app.vercel.app/auth/callback`, giữ `http://localhost:3000/auth/callback` cho môi trường máy.
 
-Thiếu bước này thì link đăng nhập trong email sẽ quay về localhost.
+Giới hạn: email mặc định của Supabase chỉ gửi cho thành viên team Supabase, tối đa 2 email/giờ. Người dùng bên ngoài chỉ đăng nhập được sau bước 4.
 
-1. Supabase > **Authentication > URL Configuration**.
-2. **Site URL**: đổi thành địa chỉ Vercel, ví dụ `https://ten-du-an.vercel.app`.
-3. **Redirect URLs**: bấm **Add URL**, thêm `https://ten-du-an.vercel.app/auth/callback`. Giữ nguyên dòng `http://localhost:3000/auth/callback` để vẫn chạy thử trên máy được.
+## 3. Tên miền riêng (tuỳ chọn, có phí theo năm)
 
-☐ Đăng nhập được trên web thật.
+Cần cho bước 4, vì Resend chỉ gửi email từ tên miền đã xác minh.
 
-> Lúc này email đăng nhập vẫn do Supabase gửi. Dịch vụ email có sẵn này **chỉ gửi cho thành viên trong team Supabase, tối đa 2 email mỗi giờ**. Vì vậy người lạ chưa đăng ký được. Phần 5 sẽ sửa việc này.
+1. Mua tên miền (Cloudflare Registrar, Namecheap, hoặc nhà đăng ký `.vn`).
+2. Vercel > project > **Settings > Domains** > thêm `example.com`.
+3. Thêm các bản ghi DNS (`A` / `CNAME`) Vercel hiển thị vào trang DNS của nơi bán. DNS trên Cloudflare: để chế độ **DNS only**.
+4. Chờ trạng thái **Valid Configuration** (vài phút đến vài giờ).
+5. Đổi `NEXT_PUBLIC_SITE_URL` thành `https://example.com`, **Redeploy**, rồi cập nhật bước 2 với tên miền mới.
 
----
+## 4. Email đăng nhập qua Resend
 
-## Phần 4. Gắn tên miền riêng (tuỳ chọn, có tốn phí)
+1. resend.com > **Domains > Add Domain** > `example.com`. Thêm các bản ghi DNS Resend đưa ra, chờ **Verified**.
+2. **API Keys > Create API Key**, quyền **Sending access**. Key chỉ dùng ở bước 3 bên dưới.
+3. Supabase > **Authentication > Emails > SMTP Settings** > **Enable Custom SMTP**:
 
-Tên miền (ví dụ `nofearai.com`) cần mua theo năm, giá tuỳ đuôi và nơi bán. **Phần 5 cần có tên miền**, vì Resend chỉ gửi email từ tên miền đã xác minh.
-
-1. Mua tên miền (Cloudflare, Namecheap, hoặc nhà cung cấp tên miền `.vn` nếu muốn đuôi Việt Nam).
-2. Vercel > chọn project > **Settings > Domains** > nhập tên miền > **Add**.
-3. Vercel sẽ hiện vài bản ghi DNS (loại `A` hoặc `CNAME`). Vào trang quản lý DNS của nơi bán tên miền, thêm đúng các bản ghi đó.
-4. Chờ Vercel báo **Valid Configuration**. Thường mất vài phút, có khi vài giờ.
-5. Làm lại **Phần 3** với tên miền mới: đổi Site URL và thêm `https://ten-mien-cua-chi/auth/callback`.
-
-☐ Web chạy ở tên miền riêng.
-
----
-
-## Phần 5. Gửi email đăng nhập bằng Resend
-
-1. Tạo tài khoản ở resend.com.
-2. **Domains > Add Domain**, nhập tên miền. Resend sẽ hiện vài bản ghi DNS. Thêm chúng ở trang DNS như Phần 4, rồi chờ trạng thái **Verified**.
-3. **API Keys > Create API Key**, chọn quyền **Sending access**. Copy key, **chỉ dán vào bước 4 bên dưới**, không lưu ở đâu khác.
-4. Supabase > **Authentication > Emails > SMTP Settings**, bật **Enable Custom SMTP**:
-
-| Ô | Điền |
+| Trường | Giá trị |
 |---|---|
-| Sender email | `no-reply@ten-mien-cua-chi` |
+| Sender email | `no-reply@example.com` |
 | Sender name | `No Fear AI` |
 | Host | `smtp.resend.com` |
 | Port | `465` |
 | Username | `resend` |
-| Password | API key vừa tạo ở Resend |
+| Password | Resend API key |
 
-5. Bấm **Save**. Sau khi bật SMTP riêng, Supabase cho gửi 30 email mỗi giờ. Chỉnh con số này trong **Authentication > Rate Limits** nếu cần.
+Với SMTP riêng, giới hạn mặc định là 30 email/giờ, chỉnh trong **Authentication > Rate Limits**.
 
-☐ Một email không thuộc team Supabase đăng nhập được.
+## 5. Cloudflare Turnstile
 
----
+Ô xác minh chỉ hiện khi có `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Khi có `TURNSTILE_SECRET_KEY`, server kiểm tra mọi form bình luận, forum và đăng nhập.
 
-## Phần 6. Bật Cloudflare Turnstile chống bot
+Khoá thử của Cloudflare (luôn cho qua), dùng trong `.env.local`:
 
-Code đã có sẵn ô "Tôi là người". Ô này chỉ hiện khi có khoá.
-
-**Chạy thử trên máy trước, bằng khoá thử của Cloudflare (luôn cho qua):** thêm 2 dòng vào `.env.local`:
 ```
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 ```
-Tắt `npm run dev` rồi chạy lại. Form bình luận, forum và đăng nhập sẽ có ô xác minh.
 
-**Bật thật:**
-1. Tạo tài khoản ở dash.cloudflare.com, vào **Turnstile > Add widget**.
-2. Đặt tên `No Fear AI`, thêm **Hostnames**: tên miền riêng và địa chỉ `.vercel.app`. Chọn chế độ **Managed**.
-3. Cloudflare cho 2 khoá: **Site Key** (công khai) và **Secret Key** (bí mật).
-4. Vercel > **Settings > Environment Variables**, thêm:
-   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = Site Key
-   - `TURNSTILE_SECRET_KEY` = Secret Key (bật tuỳ chọn **Sensitive** nếu Vercel hiện ô này)
-5. Vercel > **Deployments** > bấm ⋯ ở bản mới nhất > **Redeploy**. Biến bắt đầu bằng `NEXT_PUBLIC_` chỉ có hiệu lực sau khi build lại.
+Bản thật:
 
-☐ Ô xác minh hiện trên web thật, bình luận vẫn gửi được.
+1. dash.cloudflare.com > **Turnstile > Add widget**, hostnames: `example.com` và `your-app.vercel.app`, chế độ **Managed**.
+2. Vercel > **Environment Variables**: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Site Key), `TURNSTILE_SECRET_KEY` (Secret Key, đánh dấu **Sensitive**).
+3. **Redeploy**: biến `NEXT_PUBLIC_*` chỉ có hiệu lực sau khi build lại.
 
-**Chặn bot ở bước gửi email đăng nhập (làm SAU khi bước trên chạy ổn):**
-Supabase > **Authentication > Attack Protection** (hoặc **Bot and Abuse Protection**) > bật **Enable CAPTCHA protection**, chọn **Turnstile**, dán **Secret Key**, Save.
-Bật cái này khi web chưa có Site Key thì **không ai đăng nhập được bằng email**. Gặp lỗi này thì tắt CAPTCHA là đăng nhập lại được.
+CAPTCHA cho bước gửi email đăng nhập: Supabase > **Authentication > Attack Protection** > **Enable CAPTCHA protection** > Turnstile + Secret Key. Chỉ bật sau khi Site Key đã chạy trên web; nếu bật trước, đăng nhập bằng email sẽ bị chặn cho đến khi tắt lại.
 
----
+## 6. Kiểm tra sau khi deploy
 
-## Phần 7. Kiểm tra lần cuối
-
-☐ Mở web bằng tab ẩn danh: đọc bài được, không thấy chữ Admin.
-☐ Đăng nhập bằng một email khác: bình luận được, mở chủ đề forum được.
-☐ Bằng tài khoản đó, thử bình luận 2 lần liên tiếp: lần 2 bị báo "Slow down".
-☐ Đăng nhập bằng tài khoản admin: thấy Admin, viết được một bài nháp, bấm Published thì bài hiện ở trang chủ.
-☐ Dùng 3 tài khoản khác nhau báo cáo cùng 1 bình luận: bình luận đó tự ẩn và hiện trong **Admin > Reports**.
+- [ ] Tab ẩn danh: đọc bài được, không có mục Admin.
+- [ ] Tài khoản thường: bình luận và mở chủ đề forum được.
+- [ ] Bình luận 2 lần liên tiếp: lần 2 bị chặn với thông báo "Slow down".
+- [ ] Tài khoản admin: thấy Admin, tạo bài nháp, bật Published thì bài hiện ở trang chủ.
+- [ ] 3 tài khoản khác nhau báo cáo cùng một bình luận: bình luận tự ẩn và xuất hiện trong **Admin > Reports**.
