@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser();
 
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <body>
         {!isSupabaseConfigured ? (
           <div className="demo">Demo mode: showing sample posts. Connect Supabase to enable sign-in and comments.</div>
@@ -36,6 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="who">
             {user ? (
               <>
+                {user.isAdmin ? <Link href="/admin">Admin</Link> : null}
                 <span>
                   Hi, <strong>{user.name}</strong>
                 </span>

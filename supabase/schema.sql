@@ -55,6 +55,21 @@ revoke all on public.profiles from anon, authenticated;
 grant select (id, display_name, created_at) on public.profiles to anon, authenticated;
 grant update (display_name) on public.profiles to authenticated;
 
+-- Tên hiển thị mặc định: lấy tên từ Google/GitHub nếu hợp lệ (2–30 ký tự),
+-- nếu không thì dùng "reader-xxxxxx".
+create or replace function public.default_display_name(user_id uuid, meta jsonb)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(
+    case when char_length(left(trim(meta ->> 'full_name'), 30)) >= 2
+         then left(trim(meta ->> 'full_name'), 30) end,
+    'reader-' || left(user_id::text, 6)
+  );
+$$;
+
 -- Tự tạo profile khi có người đăng ký
 create or replace function public.handle_new_user()
 returns trigger
@@ -64,13 +79,8 @@ set search_path = ''
 as $$
 begin
   insert into public.profiles (id, display_name)
-  values (
-    new.id,
-    coalesce(
-      nullif(left(trim(new.raw_user_meta_data ->> 'full_name'), 30), ''),
-      'reader-' || left(new.id::text, 6)
-    )
-  );
+  values (new.id, public.default_display_name(new.id, new.raw_user_meta_data))
+  on conflict (id) do nothing;
   return new;
 end;
 $$;
@@ -79,9 +89,16 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Tạo profile cho các tài khoản đã đăng ký TRƯỚC khi chạy file này
+-- (trigger ở trên chỉ chạy cho người đăng ký mới). Chạy lại nhiều lần cũng không sao.
+insert into public.profiles (id, display_name)
+select u.id, public.default_display_name(u.id, u.raw_user_meta_data)
+from auth.users u
+on conflict (id) do nothing;
+
 
 -- ---------------------------------------------------------------------
--- 2. POSTS: bài viết (chỉ admin = chị viết/sửa/xoá)
+-- 2. POSTS: bài viết (chỉ admin viết/sửa/xoá)
 -- ---------------------------------------------------------------------
 create table public.posts (
   id          uuid primary key default gen_random_uuid(),
@@ -349,7 +366,14 @@ revoke all on public.reports from anon, authenticated;
 grant insert (comment_id, thread_id, reply_id, reason) on public.reports to authenticated;
 grant select on public.reports to authenticated; -- RLS chỉ cho admin thấy
 
--- Nội dung bị 3 người khác nhau báo cáo sẽ tự ẩn, chờ chị xem lại.
+create policy "Only admins delete reports"
+  on public.reports for delete
+  using ((select public.is_admin()));
+
+grant delete on public.reports to authenticated; -- RLS ở trên chỉ cho admin dùng
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- Nội dung bị 3 người khác nhau báo cáo sẽ tự ẩn, chờ admin xem lại.
 -- (Dùng 3 thay vì 1 để một người không thể tự ý ẩn bài của người khác.)
 create or replace function public.auto_hide_reported()
 returns trigger
@@ -378,7 +402,7 @@ create trigger reports_auto_hide
 
 
 -- ---------------------------------------------------------------------
--- 6. Dữ liệu mẫu (xoá đi khi chị viết bài thật)
+-- 6. Dữ liệu mẫu (xoá khi có bài thật)
 -- Forum để trống: chủ đề đầu tiên sẽ do người dùng thật đăng.
 -- ---------------------------------------------------------------------
 insert into public.posts (slug, title, excerpt, body, category, rating, read_mins, published, author_id) values

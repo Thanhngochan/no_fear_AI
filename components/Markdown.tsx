@@ -13,7 +13,7 @@ export function Markdown({ children, userContent = false }: { children: string; 
       disallowedElements={userContent ? ["img"] : undefined}
       unwrapDisallowed
       components={{
-        // Link ra ngoài: mở tab mới, không lộ thông tin trang của chị
+        // Link ra ngoài: mở tab mới, không gửi thông tin trang gốc (noopener, noreferrer)
         a: ({ href, children }) => (
           <a href={href} target="_blank" rel="noopener noreferrer nofollow">
             {children}
