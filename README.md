@@ -1,6 +1,6 @@
 # No Fear AI: blog và diễn đàn học thuật (Next.js + Supabase)
 
-Mã nguồn blog của chị: review sách, công cụ AI và các chủ đề bảo mật.
+Mã nguồn blog : review sách, công cụ AI và các chủ đề bảo mật.
 Tiêu chí: **xây ít nhưng chắc**. Hiện có: đọc bài, đăng nhập, bình luận, **Forum** (mọi người mở chủ đề và trả lời), báo cáo nội dung xấu.
 
 > Chưa kết nối Supabase thì web vẫn chạy bằng **dữ liệu mẫu** (7 bài, 3 chủ đề forum), chỉ tắt đăng nhập, bình luận và đăng bài forum.
