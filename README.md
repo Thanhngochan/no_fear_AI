@@ -44,11 +44,11 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:3000. Chị sẽ thấy dải màu cam "Demo mode" ở đầu trang.
+Mở http://localhost:3000. sẽ thấy dải màu cam "Demo mode" ở đầu trang.
 
 ## 3. Kết nối Supabase (bật đăng nhập + bình luận)
 
-> **Project của chị đã được điền sẵn** trong file `.env.local` (URL + publishable key).
+> **Project đã được điền sẵn** trong file `.env.local` (URL + publishable key).
 > Chị chỉ cần làm bước 2 (chạy `schema.sql`), bước 5 (URL Configuration) và bước 7 (đặt mình làm admin) bên dưới.
 > `.env.local` bị ẩn trên Mac/Windows vì tên bắt đầu bằng dấu chấm. Trên Mac bấm Cmd + Shift + . để hiện.
 
@@ -68,7 +68,7 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'email-cua-chi@example.com');
 ```
 
-**Viết bài:** hiện tại chị thêm bài trong **Table Editor > posts** (cột `body` viết bằng Markdown, đặt `published = true` để hiện ra). Trang soạn bài riêng cho admin để giai đoạn sau.
+**Viết bài:** hiện tại thêm bài trong **Table Editor > posts** (cột `body` viết bằng Markdown, đặt `published = true` để hiện ra). Trang soạn bài riêng cho admin để giai đoạn sau.
 
 **Đăng nhập bằng GitHub/Google (tuỳ chọn):** bật trong **Authentication > Providers**, làm theo hướng dẫn tạo OAuth app của từng bên.
 
