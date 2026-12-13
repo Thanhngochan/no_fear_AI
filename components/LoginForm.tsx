@@ -5,25 +5,32 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { emailSchema } from "@/lib/validation";
-import { env } from "@/lib/env";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 
 export function LoginForm({ next }: { next: string }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
-  const callback = `${env.siteUrl}/auth/callback?next=${encodeURIComponent(next)}`;
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  // Dùng địa chỉ web hiện tại (localhost khi chạy thử, tên miền thật khi đã deploy)
+  const callbackUrl = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
   async function sendMagicLink(e: React.FormEvent) {
     e.preventDefault();
     const parsed = emailSchema.safeParse(email.trim());
     if (!parsed.success) return setStatus({ ok: false, text: "Enter a valid email." });
+    if (TURNSTILE_SITE_KEY && !captcha) return setStatus({ ok: false, text: "Please complete the bot check." });
 
     setSending(true);
     const { error } = await createClient().auth.signInWithOtp({
       email: parsed.data,
-      options: { emailRedirectTo: callback },
+      // captchaToken chỉ cần khi chị bật CAPTCHA trong Supabase (xem DEPLOY.md)
+      options: { emailRedirectTo: callbackUrl(), captchaToken: captcha ?? undefined },
     });
     setSending(false);
+    setCaptcha(null);
+    setRound((r) => r + 1);
     // Thông báo chung chung: không tiết lộ email đó đã có tài khoản hay chưa
     setStatus(
       error
@@ -33,7 +40,7 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   async function oauth(provider: "github" | "google") {
-    await createClient().auth.signInWithOAuth({ provider, options: { redirectTo: callback } });
+    await createClient().auth.signInWithOAuth({ provider, options: { redirectTo: callbackUrl() } });
   }
 
   return (
@@ -50,6 +57,7 @@ export function LoginForm({ next }: { next: string }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
+        <Turnstile key={round} onToken={setCaptcha} />
         <div className="row">
           <span />
           <button className="btn" disabled={sending}>

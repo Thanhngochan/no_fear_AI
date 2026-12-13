@@ -97,3 +97,7 @@ article ul{padding-left:22px}
 .threads .meta{grid-column:1/-1}.threads h3{font-size:21px}.count{color:var(--mute);font-size:14px;white-space:nowrap;align-self:center}
 .t-topic{background:var(--sky);color:var(--cobaltInk)}
 .gap{display:block;margin-top:14px}select.input{appearance:auto}textarea.tall{min-height:200px}
+.wide{max-width:860px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
+textarea.short{min-height:70px}.preview{margin-top:8px}.check{display:flex;gap:10px;align-items:center;margin-top:16px;font-weight:600}
+.check input{width:22px;height:22px}.danger{margin-top:28px;border-color:var(--bad)}
+.turnstile{margin-top:10px;min-height:65px}

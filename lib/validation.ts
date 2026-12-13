@@ -52,3 +52,21 @@ export const replySchema = z.object({
 });
 
 export const idSchema = z.coerce.number().int().positive();
+
+// ----- Admin: viết / sửa bài -----
+export const postSchema = z.object({
+  id: z.union([z.uuid(), z.literal("")]).optional(),
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug: only a-z, 0-9 and dashes, e.g. my-first-review.")
+    .max(80),
+  title: z.string().trim().min(3, "Title is too short.").max(140, "Title is too long (max 140)."),
+  excerpt: z.string().trim().max(300, "Excerpt is too long (max 300)."),
+  body: z.string().trim().min(1, "Write something first.").max(50000, "Post is too long."),
+  category: z.enum(["books", "ai", "security"], "Pick a category."),
+  rating: z.union([z.literal(""), z.coerce.number().int().min(1).max(5)]).optional(),
+  published: z.boolean(),
+});
+
+export const contentKindSchema = z.enum(["comment", "thread", "reply"]);

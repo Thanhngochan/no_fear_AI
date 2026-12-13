@@ -1,5 +1,12 @@
 # No Fear AI: blog và diễn đàn học thuật (Next.js + Supabase)
 
+**No Fear AI** is a small, security-first blog and academic forum built with Next.js 16 (App Router) and Supabase.
+Readers sign in with a magic link or GitHub/Google, comment on posts and open forum threads; the admin writes posts and reviews reports.
+Security lives in the database: Row Level Security on every table, column-level grants, rate-limit triggers and report-based auto-hiding,
+plus Zod validation, Cloudflare Turnstile and safe Markdown rendering in the app. Code is MIT-licensed (see `LICENSE`).
+
+*Phần hướng dẫn chi tiết bên dưới viết bằng tiếng Việt.*
+
 Mã nguồn blog của chị: review sách, công cụ AI và các chủ đề bảo mật.
 Tiêu chí: **xây ít nhưng chắc**. Hiện có: đọc bài, đăng nhập, bình luận, **Forum** (mọi người mở chủ đề và trả lời), báo cáo nội dung xấu.
 
@@ -22,6 +29,7 @@ app/
   forum/new/page.tsx      Mở chủ đề mới (phải đăng nhập)
   forum/[id]/page.tsx     Một chủ đề + các câu trả lời
   forum/actions.ts        Server Actions: tạo / xoá / báo cáo chủ đề và câu trả lời
+  admin/                  Trang admin (chỉ chị vào được): viết/sửa bài, duyệt báo cáo
   privacy/page.tsx        Chính sách quyền riêng tư (bản nháp)
 components/               Các mảnh giao diện (thẻ bài viết, form bình luận...)
 lib/
@@ -32,6 +40,9 @@ lib/
   mock-posts.ts           6 bài mẫu
 proxy.ts                  Chạy trước mỗi request để làm mới phiên đăng nhập
 supabase/schema.sql       Bảng, RLS, chống spam, kiểm duyệt: chạy 1 lần trong Supabase
+supabase/migrations/      Các bản cập nhật database, chạy theo thứ tự số (002, 003...)
+LICENSE                   Giấy phép MIT cho phần code
+DEPLOY.md                 Hướng dẫn đưa web lên mạng: Vercel, tên miền, email, Turnstile
 .env.example              Mẫu biến môi trường
 ```
 
@@ -48,13 +59,12 @@ Mở http://localhost:3000. Chị sẽ thấy dải màu cam "Demo mode" ở đ�
 
 ## 3. Kết nối Supabase (bật đăng nhập + bình luận)
 
-> **Project của chị đã được điền sẵn** trong file `.env.local` (URL + publishable key).
-> Chị chỉ cần làm bước 2 (chạy `schema.sql`), bước 5 (URL Configuration) và bước 7 (đặt mình làm admin) bên dưới.
 > `.env.local` bị ẩn trên Mac/Windows vì tên bắt đầu bằng dấu chấm. Trên Mac bấm Cmd + Shift + . để hiện.
 
 1. Tạo tài khoản và project mới ở supabase.com (gói Free là đủ để học).
 2. Vào **SQL Editor**, dán toàn bộ nội dung `supabase/schema.sql`, bấm **Run**.
    File này tạo 6 bảng, bật RLS và thêm vài bài mẫu. Forum để trống cho người dùng thật.
+   Đã chạy `schema.sql` bản cũ từ trước? Thì chỉ chạy các file trong `supabase/migrations/` theo thứ tự số (002, 003...).
 3. Vào **Project Settings > API Keys**, copy **Project URL** và **Publishable key**.
 4. Trong thư mục code, copy `.env.example` thành `.env.local` rồi điền 2 giá trị trên.
 5. Vào **Authentication > URL Configuration**:
@@ -64,11 +74,16 @@ Mở http://localhost:3000. Chị sẽ thấy dải màu cam "Demo mode" ở đ�
 7. Đăng nhập bằng email của chị (magic link), rồi vào SQL Editor chạy lệnh sau để chị thành **admin**:
 
 ```sql
-update public.profiles set role = 'admin'
-where id = (select id from auth.users where email = 'email-cua-chi@example.com');
+-- Đổi 'Lucy' và email cho đúng. Lệnh này tạo profile nếu chưa có, rồi đặt quyền admin.
+insert into public.profiles (id, display_name, role)
+select id, 'Lucy', 'admin' from auth.users where email = 'email-cua-chi@example.com'
+on conflict (id) do update set role = 'admin';
 ```
+Kết quả đúng là "Success. 1 row affected". Nếu ra "0 rows", nghĩa là email chưa đăng nhập lần nào: chị đăng nhập trên web trước rồi chạy lại.
 
-**Viết bài:** hiện tại chị thêm bài trong **Table Editor > posts** (cột `body` viết bằng Markdown, đặt `published = true` để hiện ra). Trang soạn bài riêng cho admin để giai đoạn sau.
+**Viết bài:** đăng nhập bằng tài khoản admin, bấm **Admin** trên menu > **New post**. Viết bằng Markdown, bấm **Preview** để xem trước, tick **Published** để hiện ra cho mọi người. Bài chưa tick là bản nháp, chỉ chị thấy.
+
+**Duyệt nội dung:** **Admin > Reports** liệt kê bình luận, chủ đề, câu trả lời bị báo cáo. Chị chọn **Hide/Unhide** (ẩn/hiện), **Delete** (xoá) hoặc **Dismiss reports** (giữ lại, bỏ báo cáo).
 
 **Đăng nhập bằng GitHub/Google (tuỳ chọn):** bật trong **Authentication > Providers**, làm theo hướng dẫn tạo OAuth app của từng bên.
 
@@ -91,7 +106,8 @@ Cập nhật skill: `npx skills update`.
 | Chèn mã độc (XSS) qua bài viết / bình luận | Không render HTML thô: `react-markdown` + `skipHtml`, bình luận in ra dạng chữ | `components/Markdown.tsx`, `components/Comments.tsx` |
 | Dữ liệu rác, quá dài | Zod trên server + giới hạn độ dài trong database | `lib/validation.ts`, `supabase/schema.sql` |
 | Spam | Bình luận 1 / 20 giây (30 / ngày); chủ đề forum 1 / 60 giây (5 / ngày); trả lời 1 / 20 giây (50 / ngày). Kiểm tra trong database | `supabase/schema.sql` |
-| Bot | Chỗ dành sẵn cho Cloudflare Turnstile | `lib/turnstile.ts` |
+| Bot | Cloudflare Turnstile trên form bình luận, forum, đăng nhập; server kiểm tra lại | `components/Turnstile.tsx`, `lib/turnstile.ts` |
+| Người lạ vào trang admin | Kiểm tra quyền admin ở server, không phải admin thì báo 404; RLS chặn thêm lần nữa | `lib/admin.ts` |
 | Nội dung xấu | Nút Report; 3 người báo cáo thì tự ẩn chờ chị duyệt | `supabase/schema.sql` |
 | Ảnh lạ trong bài forum dùng để theo dõi người đọc | Không hiện ảnh trong nội dung người dùng viết | `components/Markdown.tsx` |
 | Lộ khoá bí mật | Chỉ để trong `.env.local` / cài đặt Vercel, đã có trong `.gitignore` | `lib/env.ts` |
@@ -102,17 +118,12 @@ Ghi chú: **Publishable key được phép lộ ra trình duyệt.** Thứ bảo
 
 Khác với bản demo xem trên trình duyệt: ở demo, 1 lần Report là ẩn ngay để chị dễ thấy; bản thật cần 3 người khác nhau báo cáo.
 
-## 6. Đưa lên mạng với Vercel (khi sẵn sàng)
+## 6. Đưa lên mạng
 
-1. Đẩy code lên GitHub (kiểm tra **không** có file `.env.local`).
-2. Vào vercel.com > Add New Project > chọn repo.
-3. Thêm 3 biến môi trường như trong `.env.local`, với `NEXT_PUBLIC_SITE_URL` là địa chỉ Vercel của chị.
-4. Trong Supabase, thêm `https://ten-web.vercel.app/auth/callback` vào Redirect URLs và đổi Site URL.
+Xem **DEPLOY.md**: GitHub, Vercel, tên miền, email qua Resend, Cloudflare Turnstile, từng bước một.
 
 ## 7. Các bước tiếp theo (gợi ý)
 
-1. Trang soạn bài cho admin (chỉ chị vào được).
-2. Trang kiểm duyệt: xem báo cáo, ẩn/hiện bình luận.
-3. Bật Cloudflare Turnstile.
-4. Forum: cho sửa chủ đề trong 15 phút đầu, phân trang khi có nhiều chủ đề, thông báo khi có người trả lời.
-# no_fear_AI
+1. Tự động hoá làm portfolio: gửi thông báo qua Zapier/Make khi có bài mới hoặc người dùng mới.
+2. Tính năng AI: tóm tắt bài, chatbot trả lời theo nội dung blog.
+3. Forum: cho sửa chủ đề trong 15 phút đầu, phân trang, thông báo khi có người trả lời.

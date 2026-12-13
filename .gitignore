@@ -5,3 +5,18 @@ out
 .env
 *.tsbuildinfo
 next-env.d.ts
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Deploy & logs
+.vercel
+npm-debug.log*
+yarn-error.log*
+
+# Never commit keys or certificates
+*.pem
+*.key

@@ -4,15 +4,20 @@
 import { useActionState, useRef, useEffect, useState } from "react";
 import { addComment, type FormState } from "@/app/posts/[slug]/actions";
 import { COMMENT_MAX } from "@/lib/validation";
+import { Turnstile } from "@/components/Turnstile";
 
 export function CommentForm({ postId, slug, userName }: { postId: string; slug: string; userName: string }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(addComment, null);
   const [text, setText] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
+  const [round, setRound] = useState(0);
 
   // Gửi thành công thì xoá nội dung ô nhập
+  // Sau mỗi lần gửi: xoá ô nhập nếu thành công, và làm mới ô chống bot
   useEffect(() => {
-    if (state?.ok) setText("");
+    if (!state) return;
+    if (state.ok) setText("");
+    setRound((r) => r + 1);
   }, [state]);
 
   const length = text.trim().length;
@@ -34,8 +39,7 @@ export function CommentForm({ postId, slug, userName }: { postId: string; slug: 
         onChange={(e) => setText(e.target.value)}
         placeholder="Share your thoughts."
       />
-      {/* Giai đoạn sau: đặt widget Cloudflare Turnstile ở đây.
-          Nó tự thêm ô ẩn "cf-turnstile-response" vào form. */}
+      <Turnstile key={round} />
       <div className="row">
         <span className="meta">
           {length} / {COMMENT_MAX}

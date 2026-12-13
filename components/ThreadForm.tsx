@@ -1,12 +1,17 @@
 "use client";
 // Form mở chủ đề mới. Thành công thì Server Action tự chuyển sang trang chủ đề.
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { createThread, type FormState } from "@/app/forum/actions";
 import { TOPICS } from "@/lib/types";
+import { Turnstile } from "@/components/Turnstile";
 
 export function ThreadForm() {
   const [state, formAction, pending] = useActionState<FormState, FormData>(createThread, null);
   const [body, setBody] = useState("");
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    if (state) setRound((r) => r + 1);
+  }, [state]);
 
   return (
     <form action={formAction} className="box">
@@ -27,7 +32,7 @@ export function ThreadForm() {
         value={body} onChange={(e) => setBody(e.target.value)}
         placeholder="Add details. You can use **bold**, lists with - and ## headings." />
 
-      {/* Giai đoạn sau: widget Cloudflare Turnstile đặt ở đây */}
+      <Turnstile key={round} />
       <div className="row">
         <span className="meta">{body.trim().length} / 5000</span>
         <button className="btn" disabled={pending}>{pending ? "Posting…" : "Post thread"}</button>

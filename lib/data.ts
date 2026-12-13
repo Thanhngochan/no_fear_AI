@@ -61,10 +61,9 @@ export async function getCurrentUser() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("display_name")
-    .eq("id", user.id)
-    .maybeSingle();
-  return { id: user.id, name: profile?.display_name ?? "Reader" };
+  const [{ data: profile }, { data: isAdmin }] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase.rpc("is_admin"),
+  ]);
+  return { id: user.id, name: profile?.display_name ?? "Reader", isAdmin: isAdmin === true };
 }
