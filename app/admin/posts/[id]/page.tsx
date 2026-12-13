@@ -13,7 +13,7 @@ export default async function EditPost({ params, searchParams }: Props) {
   if (!id.success) notFound();
   const { data: post } = await supabase
     .from("posts")
-    .select("id, slug, title, excerpt, body, category, rating, published")
+    .select("id, slug, title, excerpt, body, category, tags, rating, published")
     .eq("id", id.data)
     .maybeSingle();
   if (!post) notFound();

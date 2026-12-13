@@ -1,10 +1,27 @@
-export type Category = "books" | "ai" | "security";
+// Chủ đề cố định của bài viết (cột posts.category trong database).
+// Thêm/bớt chủ đề: sửa cả danh sách này, lib/validation.ts và CHECK trong supabase/schema.sql.
+export const CATEGORY_KEYS = ["ai-basics", "ai-learning", "research", "reviews", "security"] as const;
+export type Category = (typeof CATEGORY_KEYS)[number];
 
 export const CATEGORIES: Record<Category, string> = {
-  books: "Books",
-  ai: "AI tools",
+  "ai-basics": "AI basics",
+  "ai-learning": "AI for learning",
+  research: "Research methods",
+  reviews: "Book & paper reviews",
   security: "Security",
 };
+
+export const CATEGORY_BLURBS: Record<Category, string> = {
+  "ai-basics": "What AI is, how the tools work, and the words you keep hearing, explained without the hype.",
+  "ai-learning": "Using AI to study, take notes and practise, without letting it do the thinking for you.",
+  research: "Finding sources, reading papers, checking claims and writing them up honestly.",
+  reviews: "Honest notes on books and papers: the big idea, what held up, and who should read it.",
+  security: "Fraud, scams and online threats from a defender's point of view.",
+};
+
+export function isCategory(value: unknown): value is Category {
+  return typeof value === "string" && (CATEGORY_KEYS as readonly string[]).includes(value);
+}
 
 export type Post = {
   id: string;
@@ -13,6 +30,7 @@ export type Post = {
   excerpt: string;
   body: string;
   category: Category;
+  tags: string[];
   rating: number | null;
   read_mins: number;
   created_at: string;
@@ -56,5 +74,34 @@ export type Reply = {
   user_id: string;
   author: string;
   is_hidden: boolean;
+  created_at: string;
+};
+
+// ----- Library: tài liệu gốc -----
+export const LIBRARY_KINDS = ["paper", "book", "pdf", "article"] as const;
+export type LibraryKind = (typeof LIBRARY_KINDS)[number];
+
+export const LIBRARY_KIND_LABELS: Record<LibraryKind, string> = {
+  paper: "Paper",
+  book: "Book",
+  pdf: "PDF",
+  article: "Article",
+};
+
+export function isLibraryKind(value: unknown): value is LibraryKind {
+  return typeof value === "string" && (LIBRARY_KINDS as readonly string[]).includes(value);
+}
+
+export type LibraryItem = {
+  id: number;
+  kind: LibraryKind;
+  title: string;
+  authors: string;
+  year: number | null;
+  url: string | null;
+  category: Category | null;
+  tags: string[];
+  summary: string;
+  commentary: string;
   created_at: string;
 };

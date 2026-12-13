@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 import { Markdown } from "@/components/Markdown";
 import { Stars } from "@/components/Stars";
 import { Comments } from "@/components/Comments";
+import { TagList } from "@/components/TagList";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -24,17 +25,20 @@ export default async function PostPage({ params }: Props) {
   return (
     <div className="band">
       <article>
-        <Link className="back" href={`/?cat=${post.category}`}>
+        <Link className="back" href={`/topics/${post.category}`}>
           ← {CATEGORIES[post.category]}
         </Link>
         <div className="meta">
-          <span className={`tag t-${post.category}`}>{CATEGORIES[post.category]}</span>
+          <Link className={`tag t-${post.category}`} href={`/topics/${post.category}`}>
+            {CATEGORIES[post.category]}
+          </Link>
           <span>{formatDate(post.created_at)}</span>
           <span>{post.read_mins} min read</span>
           {post.rating ? <Stars value={post.rating} /> : null}
         </div>
         <h1>{post.title}</h1>
         <Markdown>{post.body}</Markdown>
+        <TagList tags={post.tags ?? []} />
         <Comments postId={post.id} slug={post.slug} />
       </article>
     </div>

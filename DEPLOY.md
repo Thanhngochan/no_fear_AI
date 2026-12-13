@@ -16,7 +16,7 @@ Trong tài liệu này, `example.com` là tên miền mẫu và `your-app.vercel
 ## 0. Database
 
 - Cài mới: chạy `supabase/schema.sql` trong Supabase **SQL Editor**.
-- Database tạo từ `schema.sql` bản trước: chạy lần lượt `supabase/migrations/002_admin.sql` và `003_signup_fix.sql`. Các file này chạy lại nhiều lần vẫn an toàn.
+- Database tạo từ `schema.sql` bản trước: chạy lần lượt `supabase/migrations/002_admin.sql`, `003_signup_fix.sql` và `004_topics_tags_library.sql`. Các file này chạy lại nhiều lần vẫn an toàn.
 - Kiểm tra trên máy: `npm run dev`, đăng nhập bằng tài khoản admin, menu có mục **Admin** (viết/sửa bài, **Reports**).
 
 ## 1. Vercel

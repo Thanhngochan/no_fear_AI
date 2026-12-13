@@ -6,11 +6,12 @@ Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but 
 
 ## Features
 
-- **Blog** with categories (books, AI, security), Markdown posts and drafts
+- **Blog** with five fixed topics (AI basics, AI for learning, research methods, book & paper reviews, security), tags, topic and tag pages, Markdown posts and drafts
+- **Library** of original sources (papers, books, PDFs, articles), each with a short summary and a personal take
 - **Passwordless sign-in**: magic link by email, or GitHub / Google
 - **Comments** and a **forum** (threads + replies) for signed-in readers
 - **Reporting**: content reported by 3 different people is hidden automatically until reviewed
-- **Admin area**: write and edit posts, review reports (hide, unhide, delete, dismiss)
+- **Admin area**: write and edit posts, manage library sources, review reports (hide, unhide, delete, dismiss)
 - **Demo mode**: without Supabase credentials the site runs on sample data (7 posts, 3 forum threads)
 
 ## Stack

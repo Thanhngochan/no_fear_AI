@@ -1,7 +1,7 @@
 /* Giao diện chung của blog. Đổi màu ở khối :root bên dưới. */
 
 /* VOICE: a student's personal blog, warm and curious, honest reviews; calm reading, clear safety notes.
-   IDEA: a library shelf. Each post is a book spine/card coloured by its shelf (Books, AI tools, Security).
+   IDEA: a library shelf. Each post is a book spine/card coloured by its topic (AI basics, AI for learning, Research methods, Book & paper reviews, Security).
    PICTURE: an illustrated shelf of three leaning books and a padlock in the cobalt hero band.
    COLOUR and TYPE: cobalt field #2340e0 dominant, pale sky support, tangerine accent; Fraunces titles, Inter body.
    LAYOUT: full-width cobalt hero, filter row, card grid; post view is one reading column with comments below. */
@@ -10,6 +10,7 @@
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
  --cobalt:#2340e0;--cobaltInk:light-dark(#2340e0,#8fa2ff);--sky:light-dark(#e7ecff,#1a2250);
  --tan:#ff7a1a;--tanSoft:light-dark(#fff0e4,#3a2412);--sec:light-dark(#151826,#f4d03f);--secSoft:light-dark(#eceef4,#2a2a18);
+ --learn:light-dark(#0b6b5c,#5fd3bf);--learnSoft:light-dark(#e2f5f1,#12302b);--res:light-dark(#6b2fb3,#c9a2ff);--resSoft:light-dark(#f1e8fd,#2a1b40);
  --ok:light-dark(#0f7a43,#5fd39a);--bad:light-dark(#c62828,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -46,8 +47,10 @@ nav.main a.on{color:var(--cobaltInk);box-shadow:inset 0 -2px 0 var(--cobaltInk)}
 .card p{margin:0;color:var(--mute)}
 .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
-.t-books{background:var(--tanSoft);color:light-dark(#9a3f00,#ffb27a)}.s-books{background:var(--tan)}
-.t-ai{background:var(--sky);color:var(--cobaltInk)}.s-ai{background:var(--cobalt)}
+.t-reviews{background:var(--tanSoft);color:light-dark(#9a3f00,#ffb27a)}.s-reviews{background:var(--tan)}
+.t-ai-basics{background:var(--sky);color:var(--cobaltInk)}.s-ai-basics{background:var(--cobalt)}
+.t-ai-learning{background:var(--learnSoft);color:var(--learn)}.s-ai-learning{background:var(--learn)}
+.t-research{background:var(--resSoft);color:var(--res)}.s-research{background:var(--res)}
 .t-security{background:var(--secSoft);color:var(--sec)}.s-security{background:var(--sec)}
 .empty{padding:40px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px}
 article{max-width:720px;margin:0 auto}
@@ -101,3 +104,19 @@ article ul{padding-left:22px}
 textarea.short{min-height:70px}.preview{margin-top:8px}.check{display:flex;gap:10px;align-items:center;margin-top:16px;font-weight:600}
 .check input{width:22px;height:22px}.danger{margin-top:28px;border-color:var(--bad)}
 .turnstile{margin-top:10px;min-height:65px}
+
+/* Chủ đề, tag và Thư viện */
+a.tag{text-decoration:none}
+.tags{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px}
+.tags a,.tags span{color:var(--mute);text-decoration:none}.tags a:hover{color:var(--cobaltInk);text-decoration:underline}
+.tags.big{font-size:15px;gap:10px}.tags.big a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;color:var(--ink)}
+.tags .n{color:var(--mute);font-size:12px}
+.sub{font-size:28px;margin:40px 0 14px}.sub a{color:inherit}
+.chip.sm{min-height:36px;font-size:14px;padding:0 12px}
+.libs{display:grid;gap:16px}
+.lib{max-width:none;margin:0;border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card)}
+.lib h3{font-size:22px;margin:8px 0 2px}.lib h3 a{color:var(--ink);text-decoration:none}.lib h3 a:hover{color:var(--cobaltInk);text-decoration:underline}
+.lib .by{margin:0;color:var(--mute);font-size:14px}.lib .sum p{margin:8px 0}
+.take{margin-top:10px;padding:8px 14px;border-left:4px solid var(--tan);background:var(--tanSoft);border-radius:0 10px 10px 0}
+.take p{margin:4px 0}
+.k-paper,.k-pdf,.k-book,.k-article{background:var(--secSoft);color:var(--ink)}

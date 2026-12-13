@@ -4,22 +4,75 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { MOCK_POSTS } from "@/lib/mock-posts";
-import type { Category, Comment, Post } from "@/lib/types";
+import { MOCK_LIBRARY } from "@/lib/mock-library";
+import type { Category, Comment, LibraryItem, LibraryKind, Post } from "@/lib/types";
 
-const POST_COLUMNS = "id, slug, title, excerpt, body, category, rating, read_mins, created_at";
+const POST_COLUMNS = "id, slug, title, excerpt, body, category, tags, rating, read_mins, created_at";
 
-export async function getPosts(category?: Category): Promise<Post[]> {
+export type PostFilter = { category?: Category; tag?: string };
+
+export async function getPosts(filter: PostFilter = {}): Promise<Post[]> {
+  const { category, tag } = filter;
   if (!isSupabaseConfigured) {
-    return MOCK_POSTS.filter((p) => !category || p.category === category).sort((a, b) =>
-      b.created_at.localeCompare(a.created_at),
-    );
+    return MOCK_POSTS.filter(
+      (p) => (!category || p.category === category) && (!tag || p.tags.includes(tag)),
+    ).sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
   const supabase = await createClient();
   let query = supabase.from("posts").select(POST_COLUMNS).order("created_at", { ascending: false });
   if (category) query = query.eq("category", category);
+  if (tag) query = query.contains("tags", [tag]);
   const { data, error } = await query;
   if (error) throw new Error("Could not load posts");
   return data as Post[];
+}
+
+// Đếm số bài + mục thư viện theo từng tag và từng chủ đề (blog nhỏ => đếm ngay trong code)
+export async function getTagCounts(): Promise<{ tags: [string, number][]; categories: Partial<Record<Category, number>> }> {
+  let rows: { category: string | null; tags: string[] }[];
+  if (!isSupabaseConfigured) {
+    rows = [...MOCK_POSTS, ...MOCK_LIBRARY];
+  } else {
+    const supabase = await createClient();
+    const [posts, library] = await Promise.all([
+      supabase.from("posts").select("category, tags"),
+      supabase.from("library_items").select("category, tags"),
+    ]);
+    rows = [...(posts.data ?? []), ...(library.data ?? [])] as typeof rows;
+  }
+  const tags = new Map<string, number>();
+  const categories: Partial<Record<Category, number>> = {};
+  for (const r of rows) {
+    for (const t of r.tags ?? []) tags.set(t, (tags.get(t) ?? 0) + 1);
+    if (r.category) categories[r.category as Category] = (categories[r.category as Category] ?? 0) + 1;
+  }
+  return {
+    tags: [...tags.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+    categories,
+  };
+}
+
+const LIBRARY_COLUMNS = "id, kind, title, authors, year, url, category, tags, summary, commentary, created_at";
+
+export type LibraryFilter = { kind?: LibraryKind; category?: Category; tag?: string };
+
+export async function getLibraryItems(filter: LibraryFilter = {}): Promise<LibraryItem[]> {
+  const { kind, category, tag } = filter;
+  if (!isSupabaseConfigured) {
+    return MOCK_LIBRARY.filter(
+      (i) =>
+        (!kind || i.kind === kind) && (!category || i.category === category) && (!tag || i.tags.includes(tag)),
+    );
+  }
+  const supabase = await createClient();
+  let query = supabase.from("library_items").select(LIBRARY_COLUMNS).order("created_at", { ascending: false });
+  if (kind) query = query.eq("kind", kind);
+  if (category) query = query.eq("category", category);
+  if (tag) query = query.contains("tags", [tag]);
+  const { data, error } = await query;
+  // Bảng chưa tạo (chưa chạy migration 004) => trang vẫn hiện, chỉ là trống
+  if (error) return [];
+  return data as LibraryItem[];
 }
 
 export async function getPost(slug: string): Promise<Post | null> {

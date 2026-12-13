@@ -28,9 +28,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </Link>
           <nav className="main" aria-label="Main">
             <Link href="/">Home</Link>
-            <Link href="/?cat=books">Books</Link>
-            <Link href="/?cat=ai">AI tools</Link>
-            <Link href="/?cat=security">Security</Link>
+            <Link href="/topics">Topics</Link>
+            <Link href="/library">Library</Link>
             <Link href="/forum">Forum</Link>
           </nav>
           <div className="who">

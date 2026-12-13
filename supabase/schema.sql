@@ -99,14 +99,30 @@ on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------
 -- 2. POSTS: bài viết (chỉ admin viết/sửa/xoá)
+-- Chủ đề cố định (cột category): ai-basics, ai-learning, research, reviews, security.
 -- ---------------------------------------------------------------------
+-- Kiểm tra tag: chữ thường, số, gạch nối; mỗi tag tối đa 30 ký tự.
+-- immutable => dùng được trong CHECK constraint.
+create or replace function public.tags_are_valid(tags text[])
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(bool_and(t ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(t) <= 30), true)
+  from unnest(tags) as t;
+$$;
+
 create table public.posts (
   id          uuid primary key default gen_random_uuid(),
   slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 80),
   title       text not null check (char_length(title) between 3 and 140),
   excerpt     text not null default '' check (char_length(excerpt) <= 300),
   body        text not null check (char_length(body) <= 50000),
-  category    text not null check (category in ('books', 'ai', 'security')),
+  category    text not null constraint posts_category_check
+                check (category in ('ai-basics', 'ai-learning', 'research', 'reviews', 'security')),
+  tags        text[] not null default '{}' constraint posts_tags_check
+                check (cardinality(tags) <= 8 and public.tags_are_valid(tags)),
   rating      smallint check (rating between 1 and 5),
   read_mins   smallint not null default 3 check (read_mins between 1 and 120),
   published   boolean not null default false,
@@ -114,6 +130,9 @@ create table public.posts (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+
+create index posts_tags_idx on public.posts using gin (tags);
+create index posts_category_idx on public.posts (category, created_at desc);
 
 alter table public.posts enable row level security;
 
@@ -402,23 +421,97 @@ create trigger reports_auto_hide
 
 
 -- ---------------------------------------------------------------------
--- 6. Dữ liệu mẫu (xoá khi có bài thật)
+-- 6. LIBRARY: tài liệu gốc (paper, sách, PDF, bài báo) + tóm tắt + nhận xét.
+-- Chỉ admin viết/sửa/xoá; khách chỉ thấy mục đã xuất bản.
+-- ---------------------------------------------------------------------
+create table public.library_items (
+  id          bigint generated always as identity primary key,
+  kind        text not null check (kind in ('paper', 'book', 'pdf', 'article')),
+  title       text not null check (char_length(trim(title)) between 2 and 200),
+  authors     text not null default '' check (char_length(authors) <= 200),
+  year        smallint check (year between 1500 and 2100),
+  -- Chỉ nhận link http(s): chặn javascript:, data: ...
+  url         text check (url ~ '^https?://[^\s]+$' and char_length(url) <= 500),
+  category    text check (category in ('ai-basics', 'ai-learning', 'research', 'reviews', 'security')),
+  tags        text[] not null default '{}' check (cardinality(tags) <= 8 and public.tags_are_valid(tags)),
+  summary     text not null default '' check (char_length(summary) <= 3000),
+  commentary  text not null default '' check (char_length(commentary) <= 3000),
+  published   boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index library_items_created_idx on public.library_items (created_at desc);
+create index library_items_tags_idx on public.library_items using gin (tags);
+
+alter table public.library_items enable row level security;
+
+create policy "Published library items are public"
+  on public.library_items for select
+  using (published or (select public.is_admin()));
+
+create policy "Only admins insert library items"
+  on public.library_items for insert
+  to authenticated
+  with check ((select public.is_admin()));
+
+create policy "Only admins update library items"
+  on public.library_items for update
+  to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+create policy "Only admins delete library items"
+  on public.library_items for delete
+  to authenticated
+  using ((select public.is_admin()));
+
+-- Khách (anon) chỉ được đọc. Người đăng nhập có quyền ghi ở mức bảng,
+-- nhưng RLS ở trên chỉ cho admin dùng. id, created_at không ai sửa được.
+revoke all on public.library_items from anon, authenticated;
+grant select on public.library_items to anon, authenticated;
+grant insert (kind, title, authors, year, url, category, tags, summary, commentary, published)
+  on public.library_items to authenticated;
+grant update (kind, title, authors, year, url, category, tags, summary, commentary, published, updated_at)
+  on public.library_items to authenticated;
+grant delete on public.library_items to authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 7. Dữ liệu mẫu (xoá khi có bài thật)
 -- Forum để trống: chủ đề đầu tiên sẽ do người dùng thật đăng.
 -- ---------------------------------------------------------------------
-insert into public.posts (slug, title, excerpt, body, category, rating, read_mins, published, author_id) values
+insert into public.posts (slug, title, excerpt, body, category, tags, rating, read_mins, published, author_id) values
 ('psychology-of-money-exam', 'The Psychology of Money was in the 2026 THPT Quốc gia English exam. Here''s the lesson.',
  'Beat the competition while scrolling in bed: learn the idea behind a real exam passage in 4 minutes.',
  E'One reading passage in the 2026 THPT Quốc gia English exam, Vietnam''s national high school exam (exam code 1101, questions 12 to 16) was adapted from **The Psychology of Money** by Morgan Housel.\n\n## Where opportunity cost comes in\nThe next passage (questions 17 to 26) was about **opportunity cost**: the value of the best option you give up when you choose another.',
- 'books', 5, 4, true, null),
+ 'reviews', '{psychology-of-money,morgan-housel,thpt-exam,english}', 5, 4, true, null),
 ('hamlet-doctrine', 'The Hamlet Doctrine: why knowing is not the same as doing',
  'A philosopher and a psychoanalyst read Hamlet as a play about being stuck. It hit close to home.',
  E'The Hamlet Doctrine: Knowing Too Much, Doing Nothing (2013) is written by philosopher Simon Critchley and psychoanalyst Jamieson Webster.\n\n## The big idea\nHamlet knows what he should do, yet he does not act: **knowing something does not move us to act on it**.\n\n> I can read ten tutorials and still not build the thing.',
- 'books', 4, 5, true, null),
+ 'reviews', '{hamlet,philosophy,procrastination}', 4, 5, true, null),
 ('art-of-spending-money', 'The Art of Spending Money, read on a student budget',
  'Morgan Housel on spending as a reflection of what you value. Calm, practical, no budgeting spreadsheets.',
  E'Morgan Housel, author of The Psychology of Money, turns to a harder question: how to spend well.\n\n## Ideas I keep coming back to\n- **Spending shows your values.**\n- **Enough is a skill.**\n- **Time is the real return.**',
- 'books', 5, 4, true, null),
+ 'reviews', '{morgan-housel,personal-finance}', 5, 4, true, null),
 ('fraud-detection-basics', 'How fraud detection spots unusual transactions',
  'Rules, behaviour baselines and human review: a defender''s overview.',
  E'Payment fraud detection is mostly about one question: does this action look like this customer?\n\n## Layer 1: rules\nSimple checks catch obvious cases, such as a **velocity** check.\n\n## Layer 2: behaviour models\nEach new transaction gets a **risk score**.',
- 'security', null, 5, true, null);
+ 'security', '{fraud-detection,machine-learning,defensive-security}', null, 5, true, null);
+
+-- Vài mục mẫu, để ở dạng NHÁP (published = false): điền link + nhận xét rồi mới xuất bản.
+insert into public.library_items (kind, title, authors, year, category, tags, summary, published)
+select * from (values
+  ('book', 'The Psychology of Money', 'Morgan Housel', 2020::smallint, 'reviews',
+   '{psychology-of-money,morgan-housel,personal-finance}'::text[],
+   'Short essays on how behaviour, not intelligence, shapes money decisions. The chapter "Wealth is what you don''t see" was adapted for the 2026 THPT English exam.',
+   false),
+  ('book', 'The Hamlet Doctrine: Knowing Too Much, Doing Nothing', 'Simon Critchley, Jamieson Webster', 2013::smallint, 'reviews',
+   '{hamlet,philosophy}'::text[],
+   'A philosopher and a psychoanalyst read Hamlet as a play about why knowing what to do does not make us act.',
+   false),
+  ('book', 'The Art of Spending Money', 'Morgan Housel', 2025::smallint, 'reviews',
+   '{morgan-housel,personal-finance}'::text[],
+   'A follow-up to The Psychology of Money about spending in line with your values.',
+   false)
+) as v(kind, title, authors, year, category, tags, summary, published);
