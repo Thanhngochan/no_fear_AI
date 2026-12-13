@@ -1,0 +1,400 @@
+-- =====================================================================
+-- No Fear AI: database schema + Row Level Security (RLS)
+-- Chạy toàn bộ file này 1 lần trong Supabase Dashboard > SQL Editor.
+--
+-- Nguyên tắc "xây ít nhưng chắc":
+--   1. Bật RLS cho MỌI bảng. Không có policy = không ai đọc/ghi được.
+--   2. Database là lớp bảo vệ cuối cùng: giới hạn độ dài, chống spam,
+--      quyền sở hữu đều kiểm tra ở đây, kể cả khi code web có lỗi.
+--   3. Chỉ cấp đúng những cột người dùng cần (column privileges).
+-- =====================================================================
+
+
+-- ---------------------------------------------------------------------
+-- 1. PROFILES: thông tin công khai của mỗi tài khoản
+-- ---------------------------------------------------------------------
+create table public.profiles (
+  id           uuid primary key references auth.users (id) on delete cascade,
+  display_name text not null check (char_length(display_name) between 2 and 30),
+  role         text not null default 'user' check (role in ('user', 'admin')),
+  created_at   timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+-- Hàm kiểm tra "người đang đăng nhập có phải admin không".
+-- security definer: chạy với quyền của chủ hàm để đọc cột role,
+-- set search_path = '': chặn kiểu tấn công đánh tráo schema.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role = 'admin'
+  );
+$$;
+
+-- Ai cũng xem được tên hiển thị (để hiện cạnh bình luận)
+create policy "Profiles are readable by everyone"
+  on public.profiles for select
+  using (true);
+
+-- Mỗi người chỉ sửa được hồ sơ của chính mình
+create policy "Users update their own profile"
+  on public.profiles for update
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
+
+-- Chỉ cho xem các cột công khai, và chỉ cho sửa display_name.
+-- => Người dùng KHÔNG thể tự đổi role thành 'admin'.
+revoke all on public.profiles from anon, authenticated;
+grant select (id, display_name, created_at) on public.profiles to anon, authenticated;
+grant update (display_name) on public.profiles to authenticated;
+
+-- Tự tạo profile khi có người đăng ký
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, display_name)
+  values (
+    new.id,
+    coalesce(
+      nullif(left(trim(new.raw_user_meta_data ->> 'full_name'), 30), ''),
+      'reader-' || left(new.id::text, 6)
+    )
+  );
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+
+-- ---------------------------------------------------------------------
+-- 2. POSTS: bài viết (chỉ admin = chị viết/sửa/xoá)
+-- ---------------------------------------------------------------------
+create table public.posts (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 80),
+  title       text not null check (char_length(title) between 3 and 140),
+  excerpt     text not null default '' check (char_length(excerpt) <= 300),
+  body        text not null check (char_length(body) <= 50000),
+  category    text not null check (category in ('books', 'ai', 'security')),
+  rating      smallint check (rating between 1 and 5),
+  read_mins   smallint not null default 3 check (read_mins between 1 and 120),
+  published   boolean not null default false,
+  author_id   uuid references public.profiles (id) on delete set null default auth.uid(),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.posts enable row level security;
+
+-- Khách xem được bài đã xuất bản; admin xem được cả bản nháp
+create policy "Published posts are public"
+  on public.posts for select
+  using (published or (select public.is_admin()));
+
+create policy "Only admins insert posts"
+  on public.posts for insert
+  with check ((select public.is_admin()));
+
+create policy "Only admins update posts"
+  on public.posts for update
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+create policy "Only admins delete posts"
+  on public.posts for delete
+  using ((select public.is_admin()));
+
+
+-- ---------------------------------------------------------------------
+-- 3. COMMENTS: bình luận của người đọc đã đăng nhập
+-- ---------------------------------------------------------------------
+create table public.comments (
+  id          bigint generated always as identity primary key,
+  post_id     uuid not null references public.posts (id) on delete cascade,
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  body        text not null check (char_length(trim(body)) between 2 and 1000),
+  is_hidden   boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+create index comments_post_id_idx on public.comments (post_id, created_at);
+create index comments_user_id_idx on public.comments (user_id, created_at);
+
+alter table public.comments enable row level security;
+
+-- Ai cũng đọc được bình luận chưa bị ẩn, của bài đã xuất bản.
+-- Người viết vẫn thấy bình luận bị ẩn của chính mình (để có thể tự xoá).
+create policy "Visible comments are public"
+  on public.comments for select
+  using (
+    (not is_hidden and exists (
+      select 1 from public.posts p where p.id = post_id and p.published
+    ))
+    or (select auth.uid()) = user_id
+    or (select public.is_admin())
+  );
+
+-- Chỉ người đã đăng nhập mới bình luận, và chỉ dưới tên của chính mình
+create policy "Signed-in users comment as themselves"
+  on public.comments for insert
+  to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (select 1 from public.posts p where p.id = post_id and p.published)
+  );
+
+-- Xoá: bình luận của chính mình, hoặc admin xoá bất kỳ
+create policy "Users delete own comments, admins delete any"
+  on public.comments for delete
+  using ((select auth.uid()) = user_id or (select public.is_admin()));
+
+-- Sửa (ẩn/hiện): chỉ admin
+create policy "Only admins update comments"
+  on public.comments for update
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+-- Người dùng chỉ được gửi post_id và body. user_id tự lấy từ auth.uid(),
+-- is_hidden luôn là false => không ai giả mạo người khác hoặc tự "mở khoá".
+revoke all on public.comments from anon, authenticated;
+grant select on public.comments to anon, authenticated;
+grant insert (post_id, body) on public.comments to authenticated;
+grant delete on public.comments to authenticated;
+grant update (is_hidden) on public.comments to authenticated; -- RLS ở trên chỉ cho admin dùng
+
+-- Chống spam ngay trong database, dùng chung cho bình luận và diễn đàn.
+-- Cách dùng: execute function public.rate_limit('<số giây chờ>', '<tối đa mỗi ngày>')
+create or replace function public.rate_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  wait_seconds int := tg_argv[0]::int;
+  daily_max    int := tg_argv[1]::int;
+  recent int;
+  today  int;
+begin
+  -- Đếm bài của người này: trong vài giây gần đây, và trong 24 giờ qua
+  execute format(
+    'select count(*) filter (where created_at > now() - make_interval(secs => $2)), count(*)
+       from %I.%I where user_id = $1 and created_at > now() - interval ''1 day''',
+    tg_table_schema, tg_table_name)
+  into recent, today
+  using new.user_id, wait_seconds;
+
+  if recent > 0 then
+    raise exception 'rate_limited: please wait before posting again';
+  end if;
+  if today >= daily_max then
+    raise exception 'rate_limited: daily limit reached';
+  end if;
+  return new;
+end;
+$$;
+
+-- Bình luận: 1 lần / 20 giây, tối đa 30 / ngày
+create trigger comments_rate_limit
+  before insert on public.comments
+  for each row execute function public.rate_limit('20', '30');
+
+
+-- ---------------------------------------------------------------------
+-- 4. FORUM: mọi người đã đăng nhập đều được mở chủ đề và trả lời
+-- ---------------------------------------------------------------------
+create table public.threads (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  topic       text not null check (topic in ('study', 'ai', 'books', 'security', 'other')),
+  title       text not null check (char_length(trim(title)) between 5 and 120),
+  body        text not null check (char_length(trim(body)) between 10 and 5000),
+  is_hidden   boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+create index threads_created_idx on public.threads (created_at desc);
+create index threads_user_idx on public.threads (user_id, created_at);
+
+alter table public.threads enable row level security;
+
+create policy "Visible threads are public"
+  on public.threads for select
+  using (not is_hidden or (select auth.uid()) = user_id or (select public.is_admin()));
+
+create policy "Signed-in users post threads as themselves"
+  on public.threads for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+create policy "Users delete own threads, admins delete any"
+  on public.threads for delete
+  using ((select auth.uid()) = user_id or (select public.is_admin()));
+
+create policy "Only admins update threads"
+  on public.threads for update
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+revoke all on public.threads from anon, authenticated;
+grant select on public.threads to anon, authenticated;
+grant insert (topic, title, body) on public.threads to authenticated;
+grant delete on public.threads to authenticated;
+grant update (is_hidden) on public.threads to authenticated; -- RLS chỉ cho admin dùng
+
+-- Mở chủ đề: 1 lần / 60 giây, tối đa 5 / ngày
+create trigger threads_rate_limit
+  before insert on public.threads
+  for each row execute function public.rate_limit('60', '5');
+
+
+create table public.replies (
+  id          bigint generated always as identity primary key,
+  thread_id   bigint not null references public.threads (id) on delete cascade,
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  body        text not null check (char_length(trim(body)) between 2 and 2000),
+  is_hidden   boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+create index replies_thread_idx on public.replies (thread_id, created_at);
+create index replies_user_idx on public.replies (user_id, created_at);
+
+alter table public.replies enable row level security;
+
+create policy "Visible replies are public"
+  on public.replies for select
+  using (
+    (not is_hidden and exists (
+      select 1 from public.threads t where t.id = thread_id and not t.is_hidden
+    ))
+    or (select auth.uid()) = user_id
+    or (select public.is_admin())
+  );
+
+create policy "Signed-in users reply as themselves"
+  on public.replies for insert
+  to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (select 1 from public.threads t where t.id = thread_id and not t.is_hidden)
+  );
+
+create policy "Users delete own replies, admins delete any"
+  on public.replies for delete
+  using ((select auth.uid()) = user_id or (select public.is_admin()));
+
+create policy "Only admins update replies"
+  on public.replies for update
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+revoke all on public.replies from anon, authenticated;
+grant select on public.replies to anon, authenticated;
+grant insert (thread_id, body) on public.replies to authenticated;
+grant delete on public.replies to authenticated;
+grant update (is_hidden) on public.replies to authenticated; -- RLS chỉ cho admin dùng
+
+-- Trả lời: 1 lần / 20 giây, tối đa 50 / ngày
+create trigger replies_rate_limit
+  before insert on public.replies
+  for each row execute function public.rate_limit('20', '50');
+
+
+-- ---------------------------------------------------------------------
+-- 5. REPORTS: báo cáo nội dung xấu (kiểm duyệt)
+-- ---------------------------------------------------------------------
+create table public.reports (
+  id           bigint generated always as identity primary key,
+  -- Mỗi báo cáo trỏ tới ĐÚNG MỘT thứ: bình luận, chủ đề hoặc câu trả lời
+  comment_id   bigint references public.comments (id) on delete cascade,
+  thread_id    bigint references public.threads (id) on delete cascade,
+  reply_id     bigint references public.replies (id) on delete cascade,
+  reporter_id  uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  reason       text not null default '' check (char_length(reason) <= 300),
+  created_at   timestamptz not null default now(),
+  check (num_nonnulls(comment_id, thread_id, reply_id) = 1),
+  -- mỗi người chỉ báo cáo 1 nội dung 1 lần
+  unique (comment_id, reporter_id),
+  unique (thread_id, reporter_id),
+  unique (reply_id, reporter_id)
+);
+
+alter table public.reports enable row level security;
+
+create policy "Signed-in users report as themselves"
+  on public.reports for insert
+  to authenticated
+  with check ((select auth.uid()) = reporter_id);
+
+create policy "Only admins read reports"
+  on public.reports for select
+  using ((select public.is_admin()));
+
+revoke all on public.reports from anon, authenticated;
+grant insert (comment_id, thread_id, reply_id, reason) on public.reports to authenticated;
+grant select on public.reports to authenticated; -- RLS chỉ cho admin thấy
+
+-- Nội dung bị 3 người khác nhau báo cáo sẽ tự ẩn, chờ chị xem lại.
+-- (Dùng 3 thay vì 1 để một người không thể tự ý ẩn bài của người khác.)
+create or replace function public.auto_hide_reported()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.comment_id is not null
+     and (select count(*) from public.reports where comment_id = new.comment_id) >= 3 then
+    update public.comments set is_hidden = true where id = new.comment_id;
+  elsif new.thread_id is not null
+     and (select count(*) from public.reports where thread_id = new.thread_id) >= 3 then
+    update public.threads set is_hidden = true where id = new.thread_id;
+  elsif new.reply_id is not null
+     and (select count(*) from public.reports where reply_id = new.reply_id) >= 3 then
+    update public.replies set is_hidden = true where id = new.reply_id;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger reports_auto_hide
+  after insert on public.reports
+  for each row execute function public.auto_hide_reported();
+
+
+-- ---------------------------------------------------------------------
+-- 6. Dữ liệu mẫu (xoá đi khi chị viết bài thật)
+-- Forum để trống: chủ đề đầu tiên sẽ do người dùng thật đăng.
+-- ---------------------------------------------------------------------
+insert into public.posts (slug, title, excerpt, body, category, rating, read_mins, published, author_id) values
+('psychology-of-money-exam', 'The Psychology of Money was in the 2026 THPT Quốc gia English exam. Here''s the lesson.',
+ 'Beat the competition while scrolling in bed: learn the idea behind a real exam passage in 4 minutes.',
+ E'One reading passage in the 2026 THPT Quốc gia English exam, Vietnam''s national high school exam (exam code 1101, questions 12 to 16) was adapted from **The Psychology of Money** by Morgan Housel.\n\n## Where opportunity cost comes in\nThe next passage (questions 17 to 26) was about **opportunity cost**: the value of the best option you give up when you choose another.',
+ 'books', 5, 4, true, null),
+('hamlet-doctrine', 'The Hamlet Doctrine: why knowing is not the same as doing',
+ 'A philosopher and a psychoanalyst read Hamlet as a play about being stuck. It hit close to home.',
+ E'The Hamlet Doctrine: Knowing Too Much, Doing Nothing (2013) is written by philosopher Simon Critchley and psychoanalyst Jamieson Webster.\n\n## The big idea\nHamlet knows what he should do, yet he does not act: **knowing something does not move us to act on it**.\n\n> I can read ten tutorials and still not build the thing.',
+ 'books', 4, 5, true, null),
+('art-of-spending-money', 'The Art of Spending Money, read on a student budget',
+ 'Morgan Housel on spending as a reflection of what you value. Calm, practical, no budgeting spreadsheets.',
+ E'Morgan Housel, author of The Psychology of Money, turns to a harder question: how to spend well.\n\n## Ideas I keep coming back to\n- **Spending shows your values.**\n- **Enough is a skill.**\n- **Time is the real return.**',
+ 'books', 5, 4, true, null),
+('fraud-detection-basics', 'How fraud detection spots unusual transactions',
+ 'Rules, behaviour baselines and human review: a defender''s overview.',
+ E'Payment fraud detection is mostly about one question: does this action look like this customer?\n\n## Layer 1: rules\nSimple checks catch obvious cases, such as a **velocity** check.\n\n## Layer 2: behaviour models\nEach new transaction gets a **risk score**.',
+ 'security', null, 5, true, null);
