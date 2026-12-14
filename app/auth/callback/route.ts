@@ -13,7 +13,17 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${next}`);
+    // Ghi lý do vào log Vercel (không ghi code hay token)
+    console.error("auth callback: exchange failed", { status: error.status, code: error.code, message: error.message });
+  } else {
+    // Không có code: Supabase/Google/Apple trả lỗi về qua query (ví dụ người dùng bấm Huỷ)
+    console.error("auth callback: no code", {
+      error: searchParams.get("error")?.slice(0, 100),
+      error_code: searchParams.get("error_code")?.slice(0, 100),
+      error_description: searchParams.get("error_description")?.slice(0, 300),
+    });
   }
+
   // Link hỏng/hết hạn, hoặc người dùng bấm Huỷ ở Google: về trang đăng nhập, vẫn nhớ trang cũ
   const back = next === "/" ? "" : `&next=${encodeURIComponent(next)}`;
   return NextResponse.redirect(`${origin}/login?error=1${back}`);
