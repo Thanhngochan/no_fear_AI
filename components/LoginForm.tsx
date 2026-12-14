@@ -8,6 +8,19 @@ import { emailSchema } from "@/lib/validation";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { OAuthButtons, OAUTH_ENABLED } from "@/components/OAuthButtons";
 
+// Lỗi gửi email -> câu báo dễ hiểu. Supabase trả 429 khi chạm giới hạn gửi email:
+//  - "after N seconds": cùng một email gửi lại quá nhanh (chờ vài chục giây)
+//  - còn lại: hết hạn mức email của cả web trong giờ này (SMTP mặc định rất thấp)
+function sendErrorText(error: { status?: number; code?: string; message: string }): string {
+  const limited = error.status === 429 || error.code?.startsWith("over_") === true;
+  if (!limited) return "Could not send the link. Please try again in a moment.";
+  const wait = /after (\d+) seconds?/i.exec(error.message)?.[1];
+  if (wait) return `A link was just sent. You can request another one in ${wait} seconds.`;
+  return OAUTH_ENABLED
+    ? "Too many sign-in emails were sent in the last hour. Please use a sign-in button above, or try email again later."
+    : "Too many sign-in emails were sent in the last hour. Please try again later. If you already received a link, you can still use it.";
+}
+
 export function LoginForm({ next }: { next: string }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -33,11 +46,7 @@ export function LoginForm({ next }: { next: string }) {
     setCaptcha(null);
     setRound((r) => r + 1);
     // Thông báo chung chung: không tiết lộ email đó đã có tài khoản hay chưa
-    setStatus(
-      error
-        ? { ok: false, text: "Could not send the link. Please wait a minute and try again." }
-        : { ok: true, text: "Check your inbox for a sign-in link." },
-    );
+    setStatus(error ? { ok: false, text: sendErrorText(error) } : { ok: true, text: "Check your inbox for a sign-in link." });
   }
 
   return (
