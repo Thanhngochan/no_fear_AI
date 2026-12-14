@@ -9,12 +9,27 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const next = safeNextPath(searchParams.get("next"));
 
+  let reason = "session";
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${next}`);
+    // Thường gặp: mở link email ở trình duyệt khác (thiếu cookie PKCE), hoặc code đã dùng rồi.
+    // Ghi lý do vào log Vercel (không ghi code hay token)
+    console.error("auth callback: exchange failed", { status: error.status, code: error.code, message: error.message });
+  } else {
+    // Không có code: Supabase/Google/Apple trả lỗi về qua query
+    const err = searchParams.get("error");
+    const errCode = searchParams.get("error_code");
+    console.error("auth callback: no code", {
+      error: err?.slice(0, 100),
+      error_code: errCode?.slice(0, 100),
+      error_description: searchParams.get("error_description")?.slice(0, 300),
+    });
+    reason = errCode === "otp_expired" ? "expired" : err === "access_denied" ? "cancelled" : "provider";
   }
-  // Link hỏng/hết hạn, hoặc người dùng bấm Huỷ ở Google: về trang đăng nhập, vẫn nhớ trang cũ
+
+  // Về trang đăng nhập với mã lý do cố định (không đưa chữ từ URL lên trang), vẫn nhớ trang cũ
   const back = next === "/" ? "" : `&next=${encodeURIComponent(next)}`;
-  return NextResponse.redirect(`${origin}/login?error=1${back}`);
+  return NextResponse.redirect(`${origin}/login?error=${reason}${back}`);
 }
