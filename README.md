@@ -7,7 +7,7 @@ Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but 
 ## Features
 
 - **Blog** with categories (books, AI, security), Markdown posts and drafts
-- **Passwordless sign-in**: one click with Google, or a magic link by email
+- **Passwordless sign-in**: magic link by email, or GitHub / Google
 - **Comments** and a **forum** (threads + replies) for signed-in readers
 - **Reporting**: content reported by 3 different people is hidden automatically until reviewed
 - **Admin area**: write and edit posts, review reports (hide, unhide, delete, dismiss)
