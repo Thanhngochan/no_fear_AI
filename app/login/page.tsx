@@ -7,6 +7,15 @@ import { safeNextPath } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = { title: "Sign in" };
 
+// Mã lý do do /auth/callback đặt (không hiện chữ lấy từ URL, tránh bị lợi dụng để lừa người đọc)
+const ERRORS: Record<string, string> = {
+  expired: "That sign-in link has expired or was already used. Please request a new one.",
+  cancelled: "Sign-in was cancelled. Please try again.",
+  provider: "Google or Apple could not complete the sign-in. Please try again in a moment, or use email instead.",
+  session:
+    "Sign-in could not be completed in this browser. Open the link in the same browser where you asked for it, then try again.",
+};
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -21,7 +30,7 @@ export default async function LoginPage({
       <article className="narrow">
         <h1>Sign in</h1>
         <p className="meta">No password needed. Reading is open to everyone; signing in lets you comment and post in the forum. You will come back to the page you were on.</p>
-        {error ? <p className="err">Sign-in did not finish. The link may have expired or the sign-in was cancelled. Please try again.</p> : null}
+        {error ? <p className="err" role="alert">{Object.hasOwn(ERRORS, error) ? ERRORS[error] : ERRORS.session}</p> : null}
         {isSupabaseConfigured ? (
           <LoginForm next={nextPath} />
         ) : (
