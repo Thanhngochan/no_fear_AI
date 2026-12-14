@@ -11,6 +11,7 @@ import { TOPICS } from "@/lib/types";
 import { Markdown } from "@/components/Markdown";
 import { ReplyForm } from "@/components/ReplyForm";
 import { ForumRules } from "@/components/ForumRules";
+import { SignInPrompt } from "@/components/SignInPrompt";
 import { deleteReply, deleteThread, reportReply, reportThread } from "@/app/forum/actions";
 
 type Props = { params: Promise<{ id: string }> };
@@ -78,10 +79,11 @@ export default async function ThreadPage({ params }: Props) {
           ) : thread.is_hidden ? null : user ? (
             <ReplyForm threadId={thread.id} userName={user.name} />
           ) : (
-            <div className="box">
-              <p className="lead">Sign in to reply. Reading is open to everyone.</p>
-              <Link className="btn" href={`/login?next=/forum/${thread.id}`}>Sign in to reply</Link>
-            </div>
+            <SignInPrompt
+              text="Sign in to reply. Reading is open to everyone."
+              action="Sign in to reply"
+              next={`/forum/${thread.id}#replies-title`}
+            />
           )}
         </section>
         <ForumRules />
