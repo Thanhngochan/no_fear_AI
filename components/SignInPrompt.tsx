@@ -1,7 +1,7 @@
 // Hộp mời đăng nhập ngay tại chỗ cần (bình luận, trả lời, mở chủ đề).
-// Có Google thì đăng nhập 1 cú bấm; email là phương án phụ. Xong việc quay về `next`.
+// Có Google/Apple thì đăng nhập 1 cú bấm; email là phương án phụ. Xong việc quay về `next`.
 import Link from "next/link";
-import { GoogleButton, GOOGLE_SIGNIN } from "@/components/GoogleButton";
+import { OAuthButtons, OAUTH_ENABLED } from "@/components/OAuthButtons";
 import { loginHref } from "@/lib/safe-redirect";
 
 export function SignInPrompt({ text, action, next }: { text: string; action: string; next: string }) {
@@ -9,9 +9,9 @@ export function SignInPrompt({ text, action, next }: { text: string; action: str
     <div className="box">
       <p className="lead">{text}</p>
       <div className="row start">
-        {GOOGLE_SIGNIN ? (
+        {OAUTH_ENABLED ? (
           <>
-            <GoogleButton next={next} />
+            <OAuthButtons next={next} />
             <Link className="btn ghost" href={loginHref(next)}>Use email instead</Link>
           </>
         ) : (

@@ -1,12 +1,12 @@
 "use client";
 // Đăng nhập không mật khẩu:
-//  - Google (OAuth): 1 cú bấm, hiện khi NEXT_PUBLIC_GOOGLE_SIGNIN=on.
+//  - Google / Apple (OAuth): 1 cú bấm, hiện khi NEXT_PUBLIC_GOOGLE_SIGNIN / NEXT_PUBLIC_APPLE_SIGNIN = on.
 //  - Magic link: Supabase gửi email chứa link đăng nhập 1 lần (phương án phụ).
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { emailSchema } from "@/lib/validation";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
-import { GoogleButton, GOOGLE_SIGNIN } from "@/components/GoogleButton";
+import { OAuthButtons, OAUTH_ENABLED } from "@/components/OAuthButtons";
 
 export function LoginForm({ next }: { next: string }) {
   const [email, setEmail] = useState("");
@@ -42,10 +42,10 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <div className="box">
-      {GOOGLE_SIGNIN ? (
+      {OAUTH_ENABLED ? (
         <>
           <div className="row start">
-            <GoogleButton next={next} />
+            <OAuthButtons next={next} />
           </div>
           <p className="meta note">Or get a sign-in link by email</p>
         </>
@@ -65,7 +65,7 @@ export function LoginForm({ next }: { next: string }) {
         <Turnstile key={round} onToken={setCaptcha} />
         <div className="row">
           <span />
-          <button className={GOOGLE_SIGNIN ? "btn ghost" : "btn"} disabled={sending}>
+          <button className={OAUTH_ENABLED ? "btn ghost" : "btn"} disabled={sending}>
             {sending ? "Sending…" : "Send magic link"}
           </button>
         </div>

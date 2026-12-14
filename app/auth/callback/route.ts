@@ -1,4 +1,4 @@
-// Người dùng bấm link trong email (hoặc quay về từ Google) sẽ tới đây.
+// Người dùng bấm link trong email (hoặc quay về từ Google/Apple) sẽ tới đây.
 // Ta đổi "code" một lần lấy phiên đăng nhập, rồi đưa họ về trang cũ.
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
