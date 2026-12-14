@@ -1,45 +1,41 @@
-// Trang chủ: danh sách bài viết, lọc theo chuyên mục bằng ?cat=books|ai|security
+// Trang chủ: tất cả bài viết. Lọc theo chủ đề ở /topics/<chủ đề>, theo tag ở /tags/<tag>.
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { getPosts } from "@/lib/data";
-import { CATEGORIES, type Category } from "@/lib/types";
+import { isCategory, type Category } from "@/lib/types";
 import { PostCard } from "@/components/PostCard";
 import { Shelf } from "@/components/Shelf";
+import { TopicChips } from "@/components/TopicChips";
+
+// Link cũ dạng /?cat=books vẫn dùng được: chuyển sang trang chủ đề mới
+const LEGACY_CATEGORIES: Record<string, Category> = { books: "reviews", ai: "ai-basics", security: "security" };
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
   const { cat } = await searchParams;
-  // Chỉ chấp nhận giá trị nằm trong danh sách cho phép
-  const category = cat && cat in CATEGORIES ? (cat as Category) : undefined;
-  const posts = await getPosts(category);
+  if (cat) {
+    const topic = isCategory(cat) ? cat : LEGACY_CATEGORIES[cat];
+    permanentRedirect(topic ? `/topics/${topic}` : "/");
+  }
+  const posts = await getPosts();
 
   return (
     <>
-      {!category ? (
-        <section className="hero">
-          <div>
-            <h1>Building an academic forum for everyone.</h1>
-            {/* TODO: đoạn giới thiệu, đặt trong thẻ <p> ở đây */}
-            <div className="ctas">
-              <Link className="btn light" href="/forum">Go to the forum</Link>
-            </div>
-            {/* Bài "hook" nổi bật: đổi link và chữ khi có bài mới */}
-            <Link className="pill" href="/posts/psychology-of-money-exam">
-              Beat the competition while scrolling in bed: The Psychology of Money in the 2026 THPT exam →
-            </Link>
+      <section className="hero">
+        <div>
+          <h1>Building an academic forum for everyone.</h1>
+          {/* TODO: đoạn giới thiệu, đặt trong thẻ <p> ở đây */}
+          <div className="ctas">
+            <Link className="btn light" href="/forum">Go to the forum</Link>
           </div>
-          <Shelf />
-        </section>
-      ) : null}
-      <div className="band">
-        <div className="tools" aria-label="Filter posts">
-          <Link className={`chip${!category ? " on" : ""}`} href="/">
-            All posts
+          {/* Bài "hook" nổi bật: đổi link và chữ khi có bài mới */}
+          <Link className="pill" href="/posts/psychology-of-money-exam">
+            Beat the competition while scrolling in bed: The Psychology of Money in the 2026 THPT exam →
           </Link>
-          {(Object.keys(CATEGORIES) as Category[]).map((c) => (
-            <Link key={c} className={`chip${category === c ? " on" : ""}`} href={`/?cat=${c}`}>
-              {CATEGORIES[c]}
-            </Link>
-          ))}
         </div>
+        <Shelf />
+      </section>
+      <div className="band">
+        <TopicChips />
         {posts.length ? (
           <div className="grid">
             {posts.map((p) => (

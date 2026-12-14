@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminClient } from "@/lib/admin";
-import { contentKindSchema, idSchema, postSchema } from "@/lib/validation";
+import { contentKindSchema, idSchema, libraryItemSchema, postSchema } from "@/lib/validation";
 
 export type FormState = { ok: boolean; message: string } | null;
 
@@ -23,6 +23,7 @@ export async function savePost(_prev: FormState, formData: FormData): Promise<Fo
     excerpt: formData.get("excerpt") ?? "",
     body: formData.get("body"),
     category: formData.get("category"),
+    tags: formData.get("tags") ?? "",
     rating: formData.get("rating") ?? "",
     published: formData.get("published") === "on",
   });
@@ -47,6 +48,8 @@ export async function savePost(_prev: FormState, formData: FormData): Promise<Fo
 
   revalidatePath("/");
   revalidatePath(`/posts/${row.slug}`);
+  revalidatePath("/topics", "layout");
+  revalidatePath("/tags", "layout");
   revalidatePath("/admin");
   if (!id) redirect(`/admin/posts/${result.data.id}?saved=1`);
   return { ok: true, message: row.published ? "Saved and published." : "Saved as draft." };
@@ -99,4 +102,64 @@ export async function dismissReports(formData: FormData) {
   if (!supabase || !item) return;
   await supabase.from("reports").delete().eq(REPORT_COLUMN[item.kind], item.id);
   revalidatePath("/admin/reports");
+}
+
+// ----- Thư viện -----
+function revalidateLibrary() {
+  revalidatePath("/library");
+  revalidatePath("/topics", "layout");
+  revalidatePath("/tags", "layout");
+  revalidatePath("/admin/library", "layout");
+}
+
+export async function saveLibraryItem(_prev: FormState, formData: FormData): Promise<FormState> {
+  const supabase = await getAdminClient();
+  if (!supabase) return { ok: false, message: "Admins only." };
+
+  const parsed = libraryItemSchema.safeParse({
+    id: formData.get("id") ?? "",
+    kind: formData.get("kind"),
+    title: formData.get("title"),
+    authors: formData.get("authors") ?? "",
+    year: formData.get("year") ?? "",
+    url: String(formData.get("url") ?? "").trim(),
+    category: formData.get("category") ?? "",
+    tags: formData.get("tags") ?? "",
+    summary: formData.get("summary") ?? "",
+    commentary: formData.get("commentary") ?? "",
+    published: formData.get("published") === "on",
+  });
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid item." };
+
+  const { id, year, url, category, ...rest } = parsed.data;
+  const row = {
+    ...rest,
+    year: year === "" ? null : year,
+    url: url === "" ? null : url,
+    category: category === "" ? null : category,
+  };
+
+  const result = id
+    ? await supabase
+        .from("library_items")
+        .update({ ...row, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select("id")
+        .single()
+    : await supabase.from("library_items").insert(row).select("id").single();
+
+  if (result.error || !result.data) return { ok: false, message: "Could not save. Please try again." };
+
+  revalidateLibrary();
+  if (!id) redirect(`/admin/library/${result.data.id}?saved=1`);
+  return { ok: true, message: row.published ? "Saved and published." : "Saved as draft." };
+}
+
+export async function deleteLibraryItem(formData: FormData) {
+  const supabase = await getAdminClient();
+  const id = idSchema.safeParse(formData.get("id"));
+  if (!supabase || !id.success) return;
+  await supabase.from("library_items").delete().eq("id", id.data);
+  revalidateLibrary();
+  redirect("/admin/library");
 }

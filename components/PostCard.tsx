@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CATEGORIES, type Post } from "@/lib/types";
 import { Stars } from "@/components/Stars";
+import { TagList } from "@/components/TagList";
 import { formatDate } from "@/lib/format";
 
 export function PostCard({ post }: { post: Post }) {
@@ -16,6 +17,7 @@ export function PostCard({ post }: { post: Post }) {
         <h3>{post.title}</h3>
         <p>{post.excerpt}</p>
         {post.rating ? <Stars value={post.rating} /> : null}
+        <TagList tags={post.tags ?? []} linked={false} />
       </div>
     </Link>
   );

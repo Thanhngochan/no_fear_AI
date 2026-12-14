@@ -12,6 +12,7 @@ type PostInput = {
   excerpt: string;
   body: string;
   category: string;
+  tags: string[] | null;
   rating: number | null;
   published: boolean;
 };
@@ -54,7 +55,7 @@ export function PostEditor({ post }: { post?: PostInput }) {
 
       <div className="cols">
         <div>
-          <label htmlFor="category" className="lbl gap">Category</label>
+          <label htmlFor="category" className="lbl gap">Topic</label>
           <select id="category" name="category" className="input" required defaultValue={post?.category ?? ""}>
             <option value="" disabled>Choose</option>
             {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -68,6 +69,11 @@ export function PostEditor({ post }: { post?: PostInput }) {
           </select>
         </div>
       </div>
+
+      <label htmlFor="tags" className="lbl gap">Tags (comma separated, max 8)</label>
+      <input id="tags" name="tags" className="input" maxLength={400} defaultValue={post?.tags?.join(", ") ?? ""}
+        placeholder="machine-learning, study-tools" />
+      <p className="meta">Saved in lowercase with dashes: &quot;Machine Learning&quot; becomes machine-learning.</p>
 
       <label htmlFor="excerpt" className="lbl gap">Excerpt (shown on the post card)</label>
       <textarea id="excerpt" name="excerpt" maxLength={300} defaultValue={post?.excerpt ?? ""} className="short" />
