@@ -1,11 +1,11 @@
 // Danh sách bình luận (Server Component: chạy trên server, không gửi JS thừa xuống trình duyệt).
 // Nội dung bình luận được in ra dưới dạng {text}: React tự "escape",
 // nên "<script>" chỉ hiện ra như chữ, không chạy được.
-import Link from "next/link";
 import { getComments, getCurrentUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/env";
 import { formatDate } from "@/lib/format";
 import { CommentForm } from "@/components/CommentForm";
+import { SignInPrompt } from "@/components/SignInPrompt";
 import { deleteComment, reportComment } from "@/app/posts/[slug]/actions";
 
 export async function Comments({ postId, slug }: { postId: string; slug: string }) {
@@ -46,12 +46,11 @@ export async function Comments({ postId, slug }: { postId: string; slug: string 
       ) : user ? (
         <CommentForm postId={postId} slug={slug} userName={user.name} />
       ) : (
-        <div className="box">
-          <p className="lead">Sign in to join the conversation. Reading is open to everyone.</p>
-          <Link className="btn" href={`/login?next=/posts/${slug}`}>
-            Sign in to comment
-          </Link>
-        </div>
+        <SignInPrompt
+          text="Sign in to join the conversation. Reading is open to everyone."
+          action="Sign in to comment"
+          next={`/posts/${slug}#comments-title`}
+        />
       )}
     </section>
   );

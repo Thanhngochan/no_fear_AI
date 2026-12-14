@@ -1,11 +1,12 @@
 "use client";
 // Đăng nhập không mật khẩu:
-//  - Magic link: Supabase gửi email chứa link đăng nhập 1 lần.
-//  - OAuth: đăng nhập bằng GitHub/Google (bật provider trong Supabase trước).
+//  - Google / Apple (OAuth): 1 cú bấm, hiện khi NEXT_PUBLIC_GOOGLE_SIGNIN / NEXT_PUBLIC_APPLE_SIGNIN = on.
+//  - Magic link: Supabase gửi email chứa link đăng nhập 1 lần (phương án phụ).
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { emailSchema } from "@/lib/validation";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import { OAuthButtons, OAUTH_ENABLED } from "@/components/OAuthButtons";
 
 export function LoginForm({ next }: { next: string }) {
   const [email, setEmail] = useState("");
@@ -39,12 +40,16 @@ export function LoginForm({ next }: { next: string }) {
     );
   }
 
-  async function oauth(provider: "github" | "google") {
-    await createClient().auth.signInWithOAuth({ provider, options: { redirectTo: callbackUrl() } });
-  }
-
   return (
     <div className="box">
+      {OAUTH_ENABLED ? (
+        <>
+          <div className="row start">
+            <OAuthButtons next={next} />
+          </div>
+          <p className="meta note">Or get a sign-in link by email</p>
+        </>
+      ) : null}
       <form onSubmit={sendMagicLink} noValidate>
         <label htmlFor="email" className="lbl">
           Email
@@ -60,17 +65,12 @@ export function LoginForm({ next }: { next: string }) {
         <Turnstile key={round} onToken={setCaptcha} />
         <div className="row">
           <span />
-          <button className="btn" disabled={sending}>
+          <button className={OAUTH_ENABLED ? "btn ghost" : "btn"} disabled={sending}>
             {sending ? "Sending…" : "Send magic link"}
           </button>
         </div>
       </form>
       {status ? <p className={status.ok ? "okm" : "err"} role="status">{status.text}</p> : null}
-      <p className="meta note">Or continue with</p>
-      <div className="row start">
-        <button className="btn ghost" onClick={() => oauth("github")}>GitHub</button>
-        <button className="btn ghost" onClick={() => oauth("google")}>Google</button>
-      </div>
     </div>
   );
 }

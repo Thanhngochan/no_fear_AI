@@ -5,6 +5,7 @@ import { getThreads } from "@/lib/forum";
 import { getCurrentUser } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { TOPICS, type Topic } from "@/lib/types";
+import { loginHref } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = { title: "Forum" };
 
@@ -20,7 +21,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
           <h1 className="ft">Forum</h1>
           <p className="meta">Ask questions, share what you&apos;re learning, help each other.</p>
         </div>
-        <Link className="btn" href={user ? "/forum/new" : "/login?next=/forum/new"}>
+        <Link className="btn" href={user ? "/forum/new" : loginHref("/forum/new")}>
           Start a thread
         </Link>
       </div>

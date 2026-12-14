@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fraunces, Inter } from "next/font/google";
 import { getCurrentUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/env";
+import { SignInLink } from "@/components/SignInLink";
 import "./globals.css";
 
 const serif = Fraunces({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-serif" });
@@ -45,9 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </form>
               </>
             ) : (
-              <Link className="btn" href="/login">
-                Sign in
-              </Link>
+              <SignInLink />
             )}
           </div>
         </header>

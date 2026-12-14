@@ -37,7 +37,7 @@ Trong tài liệu này, `example.com` là tên miền mẫu và `your-app.vercel
 Supabase > **Authentication > URL Configuration**:
 
 - **Site URL**: `https://your-app.vercel.app`
-- **Redirect URLs**: thêm `https://your-app.vercel.app/auth/callback`, giữ `http://localhost:3000/auth/callback` cho môi trường máy.
+- **Redirect URLs**: thêm `https://your-app.vercel.app/**` và `http://localhost:3000/**` cho môi trường máy. Dấu `/**` cần có vì link quay về mang theo `?next=` (trang người đọc đang xem); thiếu nó Supabase sẽ đưa người dùng về Site URL.
 
 Giới hạn: email mặc định của Supabase chỉ gửi cho thành viên team Supabase, tối đa 2 email/giờ. Người dùng bên ngoài chỉ đăng nhập được sau bước 4.
 
@@ -87,10 +87,67 @@ Bản thật:
 
 CAPTCHA cho bước gửi email đăng nhập: Supabase > **Authentication > Attack Protection** > **Enable CAPTCHA protection** > Turnstile + Secret Key. Chỉ bật sau khi Site Key đã chạy trên web; nếu bật trước, đăng nhập bằng email sẽ bị chặn cho đến khi tắt lại.
 
-## 6. Kiểm tra sau khi deploy
+## 6. Đăng nhập bằng Google và Apple
+
+Nút **Continue with Google** chỉ hiện khi `NEXT_PUBLIC_GOOGLE_SIGNIN=on`, nút **Continue with Apple** chỉ hiện khi `NEXT_PUBLIC_APPLE_SIGNIN=on`. Magic link qua email vẫn giữ làm phương án phụ, nằm dưới hai nút.
+
+### 6a. Google
+
+**Google Cloud** (console.cloud.google.com):
+
+1. Tạo project mới, ví dụ `No Fear AI`.
+2. **Google Auth Platform > Branding**: App name `No Fear AI`, email hỗ trợ, Authorized domains: `example.com` và `supabase.co`.
+3. **Audience**: User type **External**, sau đó **Publish app** (chế độ Testing chỉ cho tài khoản trong danh sách test users đăng nhập).
+4. **Data Access**: scope `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. Không thêm scope khác (scope nhạy cảm cần Google xét duyệt).
+5. **Clients > Create client** > Application type **Web application**:
+   - Authorized JavaScript origins: `https://example.com`, `http://localhost:3000`
+   - Authorized redirect URIs: `https://<project-ref>.supabase.co/auth/v1/callback` (lấy đúng địa chỉ ở trang provider Google trong Supabase)
+6. Lưu **Client ID** và **Client secret**. Client secret là khoá bí mật: chỉ dán vào Supabase.
+
+**Supabase**:
+
+1. **Authentication > Sign In / Providers > Google** > bật, dán Client ID và Client secret > **Save**.
+2. Kiểm tra **URL Configuration** như bước 2 (Redirect URLs có `/**`).
+
+**Vercel**:
+
+1. **Environment Variables**: `NEXT_PUBLIC_GOOGLE_SIGNIN` = `on` (Production và Preview).
+2. **Redeploy**.
+
+Màn hình chọn tài khoản của Google sẽ ghi "tiếp tục tới `<project-ref>.supabase.co`". Muốn hiện tên miền riêng cần Supabase Custom Domain (gói trả phí).
+
+### 6b. Apple
+
+Cần tài khoản **Apple Developer Program** (trả phí theo năm) và Apple Account bật xác minh 2 bước.
+
+**Apple Developer** (developer.apple.com > Certificates, Identifiers & Profiles):
+
+1. Ghi lại **Team ID** (10 ký tự, góc trên bên phải trang Membership).
+2. **Identifiers > + > App IDs**: Description `No Fear AI`, Bundle ID `dev.nofear.app`, bật **Sign in with Apple** > Register.
+3. **Identifiers > + > Services IDs**: Identifier `dev.nofear.web` (đây là Client ID) > Register. Mở lại, tích **Sign in with Apple** > **Configure**:
+   - Primary App ID: App ID ở bước 2
+   - Domains and Subdomains: `<project-ref>.supabase.co`
+   - Return URLs: `https://<project-ref>.supabase.co/auth/v1/callback`
+4. **Keys > +**: tên `No Fear AI Sign in`, tích **Sign in with Apple** > Configure > chọn App ID > Register. Tải file `AuthKey_XXXXXXXXXX.p8` (chỉ tải được 1 lần) và ghi lại **Key ID**. File `.p8` là khoá bí mật: không đưa vào repo.
+
+**Supabase**:
+
+1. **Authentication > Sign In / Providers > Apple** > bật.
+2. **Client IDs**: Services ID ở bước 3 (`dev.nofear.web`).
+3. **Secret Key (for OAuth)**: tạo bằng công cụ trong trang hướng dẫn Apple của Supabase (dùng Chrome hoặc Firefox) từ Team ID, Key ID, Services ID và file `.p8` > dán vào > **Save**.
+
+**Vercel**: `NEXT_PUBLIC_APPLE_SIGNIN` = `on` (Production và Preview) > **Redeploy**.
+
+Lưu ý:
+
+- Secret Key của Apple **hết hạn sau khoảng 6 tháng**. Đặt lịch nhắc tạo lại từ file `.p8`, nếu không nút Apple sẽ ngừng hoạt động.
+- Apple không gửi tên người dùng qua luồng này, nên tài khoản Apple có tên mặc định `reader-xxxxxx`. Người dùng có thể chọn "Hide My Email", khi đó email là địa chỉ chuyển tiếp `...@privaterelay.appleid.com`.
+
+## 7. Kiểm tra sau khi deploy
 
 - [ ] Tab ẩn danh: đọc bài được, không có mục Admin.
 - [ ] Tài khoản thường: bình luận và mở chủ đề forum được.
+- [ ] Tab ẩn danh, mở một bài > **Continue with Google** (và **Continue with Apple**) ở phần bình luận: đăng nhập xong quay lại đúng bài, cuộn tới phần bình luận.
 - [ ] Bình luận 2 lần liên tiếp: lần 2 bị chặn với thông báo "Slow down".
 - [ ] Tài khoản admin: thấy Admin, tạo bài nháp, bật Published thì bài hiện ở trang chủ.
 - [ ] 3 tài khoản khác nhau báo cáo cùng một bình luận: bình luận tự ẩn và xuất hiện trong **Admin > Reports**.
