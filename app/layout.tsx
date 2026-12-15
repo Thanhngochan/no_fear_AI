@@ -32,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/topics">Topics</Link>
             <Link href="/library">Library</Link>
             <Link href="/forum">Forum</Link>
+            <Link href="/tools">Tools</Link>
           </nav>
           <div className="who">
             {user ? (

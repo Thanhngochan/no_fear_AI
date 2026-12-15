@@ -143,7 +143,15 @@ Lưu ý:
 - Secret Key của Apple **hết hạn sau khoảng 6 tháng**. Đặt lịch nhắc tạo lại từ file `.p8`, nếu không nút Apple sẽ ngừng hoạt động.
 - Apple không gửi tên người dùng qua luồng này, nên tài khoản Apple có tên mặc định `reader-xxxxxx`. Người dùng có thể chọn "Hide My Email", khi đó email là địa chỉ chuyển tiếp `...@privaterelay.appleid.com`.
 
-## 7. Kiểm tra sau khi deploy
+## 7. Paper Check (/tools/paper-check)
+
+Công cụ gọi Crossref và OpenAlex từ server, không cần database.
+
+- `OPENALEX_API_KEY`: khoá miễn phí của OpenAlex (tạo tài khoản tại openalex.org, lấy key trong phần cài đặt). Không có key, OpenAlex chỉ cho khoảng 100 lượt mỗi ngày; khi hết lượt, báo cáo vẫn chạy bằng Crossref nhưng thiếu số trích dẫn và kiểm tra tạp chí. Thêm vào Vercel > Settings > Environment Variables (Production + Preview), đánh dấu **Sensitive**.
+- `CROSSREF_MAILTO` (tuỳ chọn): email liên hệ gửi kèm trong User-Agent, theo khuyến nghị của Crossref, để được vào nhóm "polite" ổn định hơn.
+- Kết quả cho mỗi DOI được cache 1 ngày.
+
+## 8. Kiểm tra sau khi deploy
 
 - [ ] Tab ẩn danh: đọc bài được, không có mục Admin.
 - [ ] Tài khoản thường: bình luận và mở chủ đề forum được.
@@ -151,3 +159,4 @@ Lưu ý:
 - [ ] Bình luận 2 lần liên tiếp: lần 2 bị chặn với thông báo "Slow down".
 - [ ] Tài khoản admin: thấy Admin, tạo bài nháp, bật Published thì bài hiện ở trang chủ.
 - [ ] 3 tài khoản khác nhau báo cáo cùng một bình luận: bình luận tự ẩn và xuất hiện trong **Admin > Reports**.
+- [ ] `/tools/paper-check`: thử 3 ví dụ (bài báo bình thường, preprint, bài bị rút) và tìm theo tên bài.
