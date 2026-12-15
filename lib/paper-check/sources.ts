@@ -79,7 +79,7 @@ export type OpenAlexWork = {
   primary_location?: OpenAlexLocation | null;
   best_oa_location?: OpenAlexLocation | null;
   open_access?: { is_oa?: boolean; oa_url?: string | null } | null;
-  authorships?: { institutions?: { display_name?: string; country_code?: string | null }[] }[];
+  authorships?: { author?: { display_name?: string } }[];
   funders?: { display_name?: string }[];
 };
 
@@ -135,11 +135,25 @@ export async function fetchOpenAlexWork(doi: string): Promise<Fetched<OpenAlexWo
   return getJson<OpenAlexWork>(`${OPENALEX}/works/doi:${doiPath(doi)}`, openAlexHeaders());
 }
 
-// Tìm bài theo tên: lấy 5 kết quả gần nhất từ Crossref để người dùng tự chọn đúng bài
+// Tìm bài theo tên: lấy vài kết quả gần nhất từ OpenAlex (có cả arXiv, xếp theo độ liên quan)
+// và Crossref, bỏ trùng DOI, để người dùng tự chọn đúng bài.
 export async function searchByTitle(query: string): Promise<Fetched<SearchHit[]>> {
+  const [oa, cr] = await Promise.all([searchOpenAlex(query), searchCrossref(query)]);
+  if (oa.status !== "ok" && cr.status !== "ok") return oa.status === "error" ? oa : cr;
+  const seen = new Set<string>();
+  const hits: SearchHit[] = [];
+  for (const h of [...(oa.status === "ok" ? oa.data : []), ...(cr.status === "ok" ? cr.data : [])]) {
+    if (seen.has(h.doi)) continue;
+    seen.add(h.doi);
+    hits.push(h);
+  }
+  return { status: "ok", data: hits.slice(0, 6) };
+}
+
+async function searchCrossref(query: string): Promise<Fetched<SearchHit[]>> {
   const params = new URLSearchParams({
     "query.bibliographic": query,
-    rows: "5",
+    rows: "4",
     select: "DOI,title,container-title,issued,author,type",
   });
   const r = await getJson<{ message?: { items?: CrossrefWork[] } }>(
@@ -157,6 +171,31 @@ export async function searchByTitle(query: string): Promise<Fetched<SearchHit[]>
         journal: cleanText(w["container-title"]?.[0]) || undefined,
         year: w.issued?.["date-parts"]?.[0]?.[0] ?? undefined,
         firstAuthor: a ? cleanText(a.family ?? a.name) || undefined : undefined,
+        type: w.type,
+      };
+    });
+  return { status: "ok", data: hits };
+}
+
+async function searchOpenAlex(query: string): Promise<Fetched<SearchHit[]>> {
+  const params = new URLSearchParams({
+    search: query,
+    per_page: "4",
+    select: "doi,display_name,publication_year,primary_location,authorships,type",
+  });
+  const r = await getJson<{ results?: OpenAlexWork[] }>(`${OPENALEX}/works?${params}`, openAlexHeaders());
+  if (r.status !== "ok") return r;
+  const hits = (r.data.results ?? [])
+    .filter((w) => w.doi && w.display_name)
+    .map((w) => {
+      const name = w.authorships?.[0]?.author?.display_name;
+      return {
+        doi: w.doi!.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").toLowerCase(),
+        title: cleanText(w.display_name),
+        journal: cleanText(w.primary_location?.source?.display_name) || undefined,
+        year: w.publication_year ?? undefined,
+        // Chỉ lấy họ (từ cuối) cho gọn, giống kết quả Crossref
+        firstAuthor: name ? cleanText(name).split(" ").pop() : undefined,
         type: w.type,
       };
     });
