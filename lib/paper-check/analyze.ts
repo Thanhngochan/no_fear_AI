@@ -152,7 +152,13 @@ export function buildReport(
   now: Date = new Date(),
 ): Report | null {
   const c = cr.status === "ok" ? cr.data : undefined;
-  const o = oa.status === "ok" ? oa.data : undefined;
+  const oaAny = oa.status === "ok" ? oa.data : undefined;
+  // OpenAlex gộp preprint với bản đã xuất bản thành một bản ghi. Khi DOI của bản ghi khác DOI
+  // người dùng hỏi, dữ liệu tạp chí/trích dẫn là của bài khác, nên chỉ dùng Crossref cho bài này.
+  const oaDoi = oaAny?.doi?.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").toLowerCase();
+  const crossrefPreprint = c?.type === "posted-content" || c?.subtype === "preprint";
+  const merged = Boolean(crossrefPreprint && oaDoi && oaDoi !== doi);
+  const o = merged ? undefined : oaAny;
   if (!c && !o) return null;
 
   const unavailable: string[] = [];
@@ -169,6 +175,7 @@ export function buildReport(
     undefined;
   const publisher = cleanText(c?.publisher) || cleanText(source?.host_organization_name) || undefined;
   const typeLabel =
+    (crossrefPreprint && "Preprint") ||
     (o?.type && OPENALEX_TYPES[o.type]) || (c?.type && CROSSREF_TYPES[c.type]) || cleanText(c?.type ?? o?.type) || "Unknown type";
 
   const names = (c?.author ?? []).map((a) => cleanText(a.family ? `${a.given ?? ""} ${a.family}` : a.name)).filter(Boolean);
@@ -278,6 +285,9 @@ export function buildReport(
 
   // 2. Đã bình duyệt (peer review) hay chưa
   const preprintOf = relationDois(c, "is-preprint-of");
+  if (merged && oaDoi && !preprintOf.includes(oaDoi)) {
+    preprintOf.push(oaDoi);
+  }
   const hasReview = relationDois(c, "has-review");
   const isPreprint =
     o?.type === "preprint" ||
@@ -401,6 +411,7 @@ export function buildReport(
     if (typeof o?.fwci === "number") {
       details.push(`Field-weighted citation impact: ${o.fwci.toFixed(2)} (1.00 = average for similar papers; above 1 = cited more than average).`);
     }
+    if (merged) details.push("This count is for the preprint only. The published version is counted separately.");
     if (age !== undefined && age <= 2) details.push("The paper is recent, so a low count is normal: citations take years to build up.");
     signals.push({
       key: "citations",
@@ -450,15 +461,17 @@ export function buildReport(
   });
 
   // 7. Đọc bản miễn phí
-  const oaUrl = o?.best_oa_location?.landing_page_url ?? o?.best_oa_location?.pdf_url ?? o?.open_access?.oa_url ?? undefined;
-  if (o) {
+  // Bản miễn phí của bản ghi đã gộp (thường là bản đã xuất bản) vẫn hữu ích cho người đọc
+  const oaUrl =
+    oaAny?.best_oa_location?.landing_page_url ?? oaAny?.best_oa_location?.pdf_url ?? oaAny?.open_access?.oa_url ?? undefined;
+  if (oaAny) {
     signals.push({
       key: "access",
       label: "Read it yourself",
       level: "info",
-      title: o.open_access?.is_oa ? "A free version is available." : "No free version found.",
+      title: oaAny.open_access?.is_oa ? "A free version is available." : "No free version found.",
       details: [
-        o.open_access?.is_oa
+        oaAny.open_access?.is_oa
           ? "The best check is still reading the paper: who was studied, how many, and whether the conclusion matches the data."
           : "The paper seems to be behind a paywall. Try your library, or email the author: most are happy to share a copy.",
       ],
