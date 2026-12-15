@@ -2,17 +2,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getThreads } from "@/lib/forum";
-import { getCurrentUser } from "@/lib/data";
+import { getCurrentUser, parsePage } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { TOPICS, type Topic } from "@/lib/types";
 import { loginHref } from "@/lib/safe-redirect";
+import { Pager } from "@/components/Pager";
 
 export const metadata: Metadata = { title: "Forum" };
 
-export default async function ForumPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
-  const { topic: raw } = await searchParams;
-  const topic = raw && raw in TOPICS ? (raw as Topic) : undefined;
-  const [threads, user] = await Promise.all([getThreads(topic), getCurrentUser()]);
+export default async function ForumPage({ searchParams }: { searchParams: Promise<{ topic?: string; page?: string }> }) {
+  const { topic: raw, page: rawPage } = await searchParams;
+  const topic = raw && Object.hasOwn(TOPICS, raw) ? (raw as Topic) : undefined;
+  const page = parsePage(rawPage);
+  const [{ items: threads, hasMore }, user] = await Promise.all([getThreads(topic, page), getCurrentUser()]);
+  const pageHref = (n: number) => {
+    const qs = new URLSearchParams();
+    if (topic) qs.set("topic", topic);
+    if (n > 1) qs.set("page", String(n));
+    const s = qs.toString();
+    return s ? `/forum?${s}` : "/forum";
+  };
 
   return (
     <div className="band">
@@ -56,6 +65,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
       ) : (
         <div className="empty">No threads here yet. Start the first one!</div>
       )}
+      <Pager page={page} hasMore={hasMore} href={pageHref} />
     </div>
   );
 }
