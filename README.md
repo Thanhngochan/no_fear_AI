@@ -12,6 +12,7 @@ Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but 
 - **Comments** and a **forum** (threads + replies) for signed-in readers
 - **Reporting**: content reported by 3 different people is hidden automatically until reviewed
 - **Admin area**: write and edit posts, manage library sources, review reports (hide, unhide, delete, dismiss)
+- **Paper Check** (`/tools/paper-check`): paste a DOI or a title and get a plain-English credibility report (retractions incl. Retraction Watch data, preprint vs peer-reviewed, journal checks, citations, funding), built on the free Crossref and OpenAlex APIs
 - **Demo mode**: without Supabase credentials the site runs on sample data (7 posts, 3 forum threads)
 
 ## Stack
@@ -47,9 +48,10 @@ The database is the last line of defence, so the rules live there rather than on
 ## Project structure
 
 ```
-app/                  Pages, route handlers and Server Actions (posts, forum, admin, auth)
+app/                  Pages, route handlers and Server Actions (posts, forum, admin, auth, tools)
 components/           UI components
 lib/                  Supabase clients, data access, validation, admin check
+lib/paper-check/      Paper Check: DOI parsing, Crossref/OpenAlex calls, report rules
 supabase/schema.sql   Tables, RLS policies, triggers (fresh install)
 supabase/migrations/  Incremental database changes (002, 003, ...)
 proxy.ts              Refreshes the auth session on each request
