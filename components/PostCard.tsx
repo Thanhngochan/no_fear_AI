@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { CATEGORIES, type Post } from "@/lib/types";
+import { CATEGORIES, type PostSummary } from "@/lib/types";
 import { Stars } from "@/components/Stars";
 import { TagList } from "@/components/TagList";
 import { formatDate } from "@/lib/format";
 
-export function PostCard({ post }: { post: Post }) {
+export function PostCard({ post }: { post: PostSummary }) {
   return (
     <Link className="card" href={`/posts/${post.slug}`}>
       <div className={`spine s-${post.category}`} />

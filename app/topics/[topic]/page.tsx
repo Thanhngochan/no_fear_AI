@@ -2,24 +2,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getLibraryItems, getPosts } from "@/lib/data";
+import { getLibraryItems, getPosts, parsePage } from "@/lib/data";
 import { CATEGORIES, CATEGORY_BLURBS, isCategory } from "@/lib/types";
 import { PostCard } from "@/components/PostCard";
+import { Pager } from "@/components/Pager";
 import { LibraryCard } from "@/components/LibraryCard";
 import { TopicChips } from "@/components/TopicChips";
 
-type Props = { params: Promise<{ topic: string }> };
+type Props = { params: Promise<{ topic: string }>; searchParams?: Promise<{ page?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { topic } = await params;
   return isCategory(topic) ? { title: CATEGORIES[topic], description: CATEGORY_BLURBS[topic] } : {};
 }
 
-export default async function TopicPage({ params }: Props) {
+export default async function TopicPage({ params, searchParams }: Props) {
   const { topic } = await params;
   // Chỉ chấp nhận chủ đề nằm trong danh sách cố định
   if (!isCategory(topic)) notFound();
-  const [posts, items] = await Promise.all([getPosts({ category: topic }), getLibraryItems({ category: topic })]);
+  const page = parsePage((await searchParams)?.page);
+  const [{ items: posts, hasMore }, items] = await Promise.all([
+    getPosts({ category: topic, page }),
+    // Thư viện chỉ hiện ở trang đầu
+    page === 1 ? getLibraryItems({ category: topic }) : Promise.resolve([]),
+  ]);
 
   return (
     <div className="band">
@@ -39,6 +45,7 @@ export default async function TopicPage({ params }: Props) {
       ) : (
         <div className="empty">No posts in this topic yet.</div>
       )}
+      <Pager page={page} hasMore={hasMore} href={(n) => (n === 1 ? `/topics/${topic}` : `/topics/${topic}?page=${n}`)} />
       {items.length ? (
         <>
           <h2 className="sub">

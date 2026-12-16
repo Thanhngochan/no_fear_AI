@@ -5,26 +5,47 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { MOCK_POSTS } from "@/lib/mock-posts";
 import { MOCK_LIBRARY } from "@/lib/mock-library";
-import type { Category, Comment, LibraryItem, LibraryKind, Post } from "@/lib/types";
+import type { Category, Comment, LibraryItem, LibraryKind, Page, Post, PostSummary } from "@/lib/types";
 
 const POST_COLUMNS = "id, slug, title, excerpt, body, category, tags, rating, read_mins, created_at";
+// Danh sách chỉ cần phần tóm tắt: không tải "body" (mỗi bài có thể tới 50.000 ký tự)
+const POST_LIST_COLUMNS = "id, slug, title, excerpt, category, tags, rating, read_mins, created_at";
 
-export type PostFilter = { category?: Category; tag?: string };
+// Số bài mỗi trang ở trang chủ / chủ đề / tag
+export const POSTS_PER_PAGE = 24;
+// Giới hạn số mục Thư viện tải một lần (Thư viện do admin tự thêm nên còn nhỏ)
+const LIBRARY_LIMIT = 100;
 
-export async function getPosts(filter: PostFilter = {}): Promise<Post[]> {
-  const { category, tag } = filter;
+// ?page=2 => 2. Giá trị lạ (chữ, số âm, quá lớn) => trang 1
+export function parsePage(raw: unknown): number {
+  const n = Number(Array.isArray(raw) ? raw[0] : raw);
+  return Number.isInteger(n) && n >= 1 && n <= 1000 ? n : 1;
+}
+
+export type PostFilter = { category?: Category; tag?: string; page?: number };
+
+export async function getPosts(filter: PostFilter = {}): Promise<Page<PostSummary>> {
+  const { category, tag, page = 1 } = filter;
+  const from = (page - 1) * POSTS_PER_PAGE;
   if (!isSupabaseConfigured) {
-    return MOCK_POSTS.filter(
+    const all = MOCK_POSTS.filter(
       (p) => (!category || p.category === category) && (!tag || p.tags.includes(tag)),
     ).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return { items: all.slice(from, from + POSTS_PER_PAGE), hasMore: all.length > from + POSTS_PER_PAGE };
   }
   const supabase = await createClient();
-  let query = supabase.from("posts").select(POST_COLUMNS).order("created_at", { ascending: false });
+  // Lấy thừa 1 bài để biết còn trang sau hay không
+  let query = supabase
+    .from("posts")
+    .select(POST_LIST_COLUMNS)
+    .order("created_at", { ascending: false })
+    .range(from, from + POSTS_PER_PAGE);
   if (category) query = query.eq("category", category);
   if (tag) query = query.contains("tags", [tag]);
   const { data, error } = await query;
   if (error) throw new Error("Could not load posts");
-  return data as Post[];
+  const rows = data as PostSummary[];
+  return { items: rows.slice(0, POSTS_PER_PAGE), hasMore: rows.length > POSTS_PER_PAGE };
 }
 
 // Đếm số bài + mục thư viện theo từng tag và từng chủ đề (blog nhỏ => đếm ngay trong code)
@@ -65,7 +86,11 @@ export async function getLibraryItems(filter: LibraryFilter = {}): Promise<Libra
     );
   }
   const supabase = await createClient();
-  let query = supabase.from("library_items").select(LIBRARY_COLUMNS).order("created_at", { ascending: false });
+  let query = supabase
+    .from("library_items")
+    .select(LIBRARY_COLUMNS)
+    .order("created_at", { ascending: false })
+    .limit(LIBRARY_LIMIT);
   if (kind) query = query.eq("kind", kind);
   if (category) query = query.eq("category", category);
   if (tag) query = query.contains("tags", [tag]);

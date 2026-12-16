@@ -265,6 +265,7 @@ create table public.threads (
 
 create index threads_created_idx on public.threads (created_at desc);
 create index threads_user_idx on public.threads (user_id, created_at);
+create index threads_topic_idx on public.threads (topic, created_at desc);
 
 alter table public.threads enable row level security;
 
@@ -392,24 +393,72 @@ create policy "Only admins delete reports"
 grant delete on public.reports to authenticated; -- RLS ở trên chỉ cho admin dùng
 grant execute on function public.is_admin() to anon, authenticated;
 
+-- Báo cáo: 1 lần / 5 giây, tối đa 30 / ngày mỗi tài khoản
+create index reports_reporter_idx on public.reports (reporter_id, created_at);
+
+create or replace function public.report_rate_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  recent int;
+  today  int;
+begin
+  select count(*) filter (where created_at > now() - interval '5 seconds'), count(*)
+    into recent, today
+    from public.reports
+   where reporter_id = new.reporter_id
+     and created_at > now() - interval '1 day';
+
+  if recent > 0 then
+    raise exception 'rate_limited: please wait before reporting again';
+  end if;
+  if today >= 30 then
+    raise exception 'rate_limited: daily report limit reached';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger reports_rate_limit
+  before insert on public.reports
+  for each row execute function public.report_rate_limit();
+
 -- Nội dung bị 3 người khác nhau báo cáo sẽ tự ẩn, chờ admin xem lại.
 -- (Dùng 3 thay vì 1 để một người không thể tự ý ẩn bài của người khác.)
+-- Chỉ tính tài khoản đã tạo hơn 24 giờ: vài tài khoản tạo vội không thể ẩn bài người khác.
 create or replace function public.auto_hide_reported()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  trusted int;
 begin
-  if new.comment_id is not null
-     and (select count(*) from public.reports where comment_id = new.comment_id) >= 3 then
-    update public.comments set is_hidden = true where id = new.comment_id;
-  elsif new.thread_id is not null
-     and (select count(*) from public.reports where thread_id = new.thread_id) >= 3 then
-    update public.threads set is_hidden = true where id = new.thread_id;
-  elsif new.reply_id is not null
-     and (select count(*) from public.reports where reply_id = new.reply_id) >= 3 then
-    update public.replies set is_hidden = true where id = new.reply_id;
+  if new.comment_id is not null then
+    select count(*) into trusted
+      from public.reports r join public.profiles p on p.id = r.reporter_id
+     where r.comment_id = new.comment_id and p.created_at < now() - interval '1 day';
+    if trusted >= 3 then
+      update public.comments set is_hidden = true where id = new.comment_id;
+    end if;
+  elsif new.thread_id is not null then
+    select count(*) into trusted
+      from public.reports r join public.profiles p on p.id = r.reporter_id
+     where r.thread_id = new.thread_id and p.created_at < now() - interval '1 day';
+    if trusted >= 3 then
+      update public.threads set is_hidden = true where id = new.thread_id;
+    end if;
+  elsif new.reply_id is not null then
+    select count(*) into trusted
+      from public.reports r join public.profiles p on p.id = r.reporter_id
+     where r.reply_id = new.reply_id and p.created_at < now() - interval '1 day';
+    if trusted >= 3 then
+      update public.replies set is_hidden = true where id = new.reply_id;
+    end if;
   end if;
   return new;
 end;

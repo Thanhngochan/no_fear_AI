@@ -36,6 +36,9 @@ export type Post = {
   created_at: string;
 };
 
+// Bài viết trong danh sách (trang chủ, chủ đề, tag): không kèm nội dung đầy đủ
+export type PostSummary = Omit<Post, "body">;
+
 export type Comment = {
   id: number;
   body: string;
@@ -67,6 +70,12 @@ export type Thread = {
   created_at: string;
   reply_count: number;
 };
+
+// Chủ đề trong danh sách Forum: không kèm nội dung đầy đủ
+export type ThreadSummary = Omit<Thread, "body">;
+
+// Một trang của danh sách dài (phân trang)
+export type Page<T> = { items: T[]; hasMore: boolean };
 
 export type Reply = {
   id: number;

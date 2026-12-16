@@ -2,24 +2,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getLibraryItems, getPosts } from "@/lib/data";
+import { getLibraryItems, getPosts, parsePage } from "@/lib/data";
 import { tagSchema } from "@/lib/validation";
 import { PostCard } from "@/components/PostCard";
+import { Pager } from "@/components/Pager";
 import { LibraryCard } from "@/components/LibraryCard";
 
-type Props = { params: Promise<{ tag: string }> };
+type Props = { params: Promise<{ tag: string }>; searchParams?: Promise<{ page?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tag = tagSchema.safeParse((await params).tag);
   return tag.success ? { title: `#${tag.data}`, robots: { index: false } } : {};
 }
 
-export default async function TagPage({ params }: Props) {
+export default async function TagPage({ params, searchParams }: Props) {
   // Tag lạ (chữ hoa, ký tự đặc biệt, quá dài) => 404, không gửi xuống database
   const parsed = tagSchema.safeParse((await params).tag);
   if (!parsed.success) notFound();
   const tag = parsed.data;
-  const [posts, items] = await Promise.all([getPosts({ tag }), getLibraryItems({ tag })]);
+  const page = parsePage((await searchParams)?.page);
+  const [{ items: posts, hasMore }, items] = await Promise.all([
+    getPosts({ tag, page }),
+    // Thư viện chỉ hiện ở trang đầu
+    page === 1 ? getLibraryItems({ tag }) : Promise.resolve([]),
+  ]);
 
   return (
     <div className="band">
@@ -34,6 +40,7 @@ export default async function TagPage({ params }: Props) {
           ))}
         </div>
       ) : null}
+      <Pager page={page} hasMore={hasMore} href={(n) => (n === 1 ? `/tags/${tag}` : `/tags/${tag}?page=${n}`)} />
       {items.length ? (
         <>
           <h2 className="sub">From the library</h2>
