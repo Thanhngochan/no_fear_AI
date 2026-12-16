@@ -6,7 +6,7 @@ export function TopicChips({ active }: { active?: Category }) {
   return (
     <nav className="tools" aria-label="Topics">
       <Link className={`chip${!active ? " on" : ""}`} href="/">
-        All posts
+        All articles
       </Link>
       {CATEGORY_KEYS.map((c) => (
         <Link key={c} className={`chip${active === c ? " on" : ""}`} href={`/topics/${c}`}>

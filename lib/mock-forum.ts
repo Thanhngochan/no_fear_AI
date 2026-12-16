@@ -17,9 +17,9 @@ export const MOCK_THREADS: Thread[] = [
   },
   {
     id: 2,
-    topic: "study",
-    title: "Study group for THPT English reading passages?",
-    body: "Anyone want to practise reading passages together? I'm thinking 3 passages a week, then we share **new words** and how we found the answers.",
+    topic: "sources",
+    title: "ChatGPT gave me a study to cite. How do I know it's real?",
+    body: "It gave me a title, authors and a year, but I can't find the paper on Google Scholar. Is the study made up, or am I searching wrong?",
     user_id: U,
     author: "Linh",
     is_hidden: false,

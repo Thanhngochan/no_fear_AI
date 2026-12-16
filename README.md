@@ -1,19 +1,22 @@
 # No Fear AI
 
-A small, security-first blog and academic forum: book reviews, AI learning tools and defensive security topics, plus a forum where readers ask and answer study questions.
+Clear answers about AI for students and working people, with sources you can check. A lot of what people read about AI has no source, no date and plenty of hype or fear; every article here lists its sources and shows when it was last updated, and a forum lets readers ask questions and check claims together.
 
 Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but build it solid": a short feature list where every write path is checked twice, once in the app and once in the database.
 
 ## Features
 
-- **Blog** with five fixed topics (AI basics, AI for learning, research methods, book & paper reviews, security), tags, topic and tag pages, Markdown posts and drafts
-- **Library** of original sources (papers, books, PDFs, articles), each with a short summary and a personal take
-- **Passwordless sign-in**: magic link by email, or GitHub / Google
+- **Articles** with five fixed topics (AI basics, AI for study, AI at work, checking sources, AI scams & safety), tags, topic and tag pages, Markdown and drafts
+- **Sources on every article**: a published article must list at least one source (enforced in the app and in the database) and shows its published and last-updated dates
+- **Start here** (`/start`): a short, sourced guide for people new to AI
+- **About** (`/about`): the site's purpose, how articles are checked, how AI is used, and how to report a mistake
+- **Library** of original sources (papers, reports, articles, PDFs), each with a plain-English summary
+- **Passwordless sign-in**: Google, or a magic link by email
 - **Comments** and a **forum** (threads + replies) for signed-in readers
 - **Reporting**: content reported by 3 different people is hidden automatically until reviewed
 - **Admin area**: write and edit posts, manage library sources, review reports (hide, unhide, delete, dismiss)
 - **Paper Check** (`/tools/paper-check`): paste a DOI or a title and get a plain-English credibility report (retractions incl. Retraction Watch data, preprint vs peer-reviewed, journal checks, citations, funding), built on the free Crossref and OpenAlex APIs
-- **Demo mode**: without Supabase credentials the site runs on sample data (7 posts, 3 forum threads)
+- **Demo mode**: without Supabase credentials the site runs on sample data (2 articles, 3 forum threads)
 
 ## Stack
 
@@ -36,6 +39,7 @@ The database is the last line of defence, so the rules live there rather than on
 | Self-promotion to admin | Column-level grants: users can only update `display_name` | `supabase/schema.sql` |
 | Posting as another user | `user_id` comes from `auth.uid()`, never from the client | `supabase/schema.sql` |
 | XSS | Markdown rendered without raw HTML (`skipHtml`) | `components/Markdown.tsx` |
+| Articles without sources | Published posts must have at least one http(s) source (`posts_published_needs_source`) | `lib/validation.ts`, `supabase/schema.sql` |
 | Oversized or junk input | Zod on the server + length checks in the database | `lib/validation.ts`, `supabase/schema.sql` |
 | Spam | Rate-limit triggers: comments 1/20 s (30/day), threads 1/60 s (5/day), replies 1/20 s (50/day) | `supabase/schema.sql` |
 | Bots | Turnstile widget, token verified on the server (rejects on verification errors) | `components/Turnstile.tsx`, `lib/turnstile.ts` |

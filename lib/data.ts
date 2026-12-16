@@ -7,9 +7,9 @@ import { MOCK_POSTS } from "@/lib/mock-posts";
 import { MOCK_LIBRARY } from "@/lib/mock-library";
 import type { Category, Comment, LibraryItem, LibraryKind, Page, Post, PostSummary } from "@/lib/types";
 
-const POST_COLUMNS = "id, slug, title, excerpt, body, category, tags, rating, read_mins, created_at";
+const POST_COLUMNS = "id, slug, title, excerpt, body, category, tags, sources, read_mins, created_at, updated_at";
 // Danh sách chỉ cần phần tóm tắt: không tải "body" (mỗi bài có thể tới 50.000 ký tự)
-const POST_LIST_COLUMNS = "id, slug, title, excerpt, category, tags, rating, read_mins, created_at";
+const POST_LIST_COLUMNS = "id, slug, title, excerpt, category, tags, sources, read_mins, created_at, updated_at";
 
 // Số bài mỗi trang ở trang chủ / chủ đề / tag
 export const POSTS_PER_PAGE = 24;

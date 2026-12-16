@@ -24,17 +24,13 @@ export async function savePost(_prev: FormState, formData: FormData): Promise<Fo
     body: formData.get("body"),
     category: formData.get("category"),
     tags: formData.get("tags") ?? "",
-    rating: formData.get("rating") ?? "",
+    sources: formData.get("sources") ?? "",
     published: formData.get("published") === "on",
   });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid post." };
 
-  const { id, rating, ...rest } = parsed.data;
-  const row = {
-    ...rest,
-    rating: rating === "" || rating === undefined ? null : rating,
-    read_mins: readMinutes(rest.body),
-  };
+  const { id, ...rest } = parsed.data;
+  const row = { ...rest, read_mins: readMinutes(rest.body) };
 
   const result = id
     ? await supabase.from("posts").update({ ...row, updated_at: new Date().toISOString() }).eq("id", id).select("id").single()
@@ -43,6 +39,8 @@ export async function savePost(_prev: FormState, formData: FormData): Promise<Fo
   if (result.error || !result.data) {
     // 23505 = trùng giá trị unique (slug đã có bài khác dùng)
     if (result.error?.code === "23505") return { ok: false, message: "This slug is already used by another post." };
+    // 23514 = vi phạm CHECK (ví dụ: xuất bản khi chưa có nguồn, hoặc chưa chạy migration 006)
+    if (result.error?.code === "23514") return { ok: false, message: "The database refused this post. Check the topic and sources." };
     return { ok: false, message: "Could not save. Please try again." };
   }
 

@@ -6,7 +6,7 @@ import { getPost } from "@/lib/data";
 import { CATEGORIES } from "@/lib/types";
 import { formatDate } from "@/lib/format";
 import { Markdown } from "@/components/Markdown";
-import { Stars } from "@/components/Stars";
+import { SourceList } from "@/components/SourceList";
 import { Comments } from "@/components/Comments";
 import { TagList } from "@/components/TagList";
 
@@ -32,12 +32,14 @@ export default async function PostPage({ params }: Props) {
           <Link className={`tag t-${post.category}`} href={`/topics/${post.category}`}>
             {CATEGORIES[post.category]}
           </Link>
-          <span>{formatDate(post.created_at)}</span>
+          <span>Published {formatDate(post.created_at)}</span>
+          <span>Updated {formatDate(post.updated_at)}</span>
           <span>{post.read_mins} min read</span>
-          {post.rating ? <Stars value={post.rating} /> : null}
+          <span>{post.sources.length} {post.sources.length === 1 ? "source" : "sources"}</span>
         </div>
         <h1>{post.title}</h1>
         <Markdown>{post.body}</Markdown>
+        <SourceList sources={post.sources ?? []} updatedAt={post.updated_at} />
         <TagList tags={post.tags ?? []} />
         <Comments postId={post.id} slug={post.slug} />
       </article>
