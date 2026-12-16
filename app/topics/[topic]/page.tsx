@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getLibraryItems, getPosts, parsePage } from "@/lib/data";
+import { getLibraryItems, getPostCategoryCounts, getPosts, parsePage } from "@/lib/data";
 import { CATEGORIES, CATEGORY_BLURBS, isCategory } from "@/lib/types";
 import { PostCard } from "@/components/PostCard";
 import { Pager } from "@/components/Pager";
@@ -21,10 +21,11 @@ export default async function TopicPage({ params, searchParams }: Props) {
   // Chỉ chấp nhận chủ đề nằm trong danh sách cố định
   if (!isCategory(topic)) notFound();
   const page = parsePage((await searchParams)?.page);
-  const [{ items: posts, hasMore }, items] = await Promise.all([
+  const [{ items: posts, hasMore }, items, counts] = await Promise.all([
     getPosts({ category: topic, page }),
     // Thư viện chỉ hiện ở trang đầu
     page === 1 ? getLibraryItems({ category: topic }) : Promise.resolve([]),
+    getPostCategoryCounts(),
   ]);
 
   return (
@@ -35,7 +36,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
           <p className="meta">{CATEGORY_BLURBS[topic]}</p>
         </div>
       </div>
-      <TopicChips active={topic} />
+      <TopicChips active={topic} counts={counts} />
       {posts.length ? (
         <div className="grid">
           {posts.map((p) => (
@@ -43,7 +44,10 @@ export default async function TopicPage({ params, searchParams }: Props) {
           ))}
         </div>
       ) : (
-        <div className="empty">No posts in this topic yet.</div>
+        <div className="empty">
+          Articles on this topic are being written and source-checked. Meanwhile, read{" "}
+          <Link href="/start">Getting started with AI</Link> or try <Link href="/tools/paper-check">Paper Check</Link>.
+        </div>
       )}
       <Pager page={page} hasMore={hasMore} href={(n) => (n === 1 ? `/topics/${topic}` : `/topics/${topic}?page=${n}`)} />
       {items.length ? (

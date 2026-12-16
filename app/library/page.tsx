@@ -43,22 +43,27 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           </p>
         </div>
       </div>
-      <nav className="tools" aria-label="Filter by type">
-        <Link className={`chip${!kind ? " on" : ""}`} href={href({ topic })}>All types</Link>
-        {LIBRARY_KINDS.map((k) => (
-          <Link key={k} className={`chip${kind === k ? " on" : ""}`} href={href({ kind: k, topic })}>
-            {LIBRARY_KIND_LABELS[k]}
-          </Link>
-        ))}
-      </nav>
-      <nav className="tools" aria-label="Filter by topic">
-        <Link className={`chip sm${!topic ? " on" : ""}`} href={href({ kind })}>All topics</Link>
-        {CATEGORY_KEYS.map((c) => (
-          <Link key={c} className={`chip sm${topic === c ? " on" : ""}`} href={href({ kind, topic: c })}>
-            {CATEGORIES[c]}
-          </Link>
-        ))}
-      </nav>
+      {/* Thư viện còn trống thì không hiện hàng nút lọc */}
+      {items.length || kind || topic ? (
+        <>
+          <nav className="tools" aria-label="Filter by type">
+            <Link className={`chip${!kind ? " on" : ""}`} href={href({ topic })}>All types</Link>
+            {LIBRARY_KINDS.map((k) => (
+              <Link key={k} className={`chip${kind === k ? " on" : ""}`} href={href({ kind: k, topic })}>
+                {LIBRARY_KIND_LABELS[k]}
+              </Link>
+            ))}
+          </nav>
+          <nav className="tools" aria-label="Filter by topic">
+            <Link className={`chip sm${!topic ? " on" : ""}`} href={href({ kind })}>All topics</Link>
+            {CATEGORY_KEYS.map((c) => (
+              <Link key={c} className={`chip sm${topic === c ? " on" : ""}`} href={href({ kind, topic: c })}>
+                {CATEGORIES[c]}
+              </Link>
+            ))}
+          </nav>
+        </>
+      ) : null}
       {items.length ? (
         <div className="libs">
           {items.map((i) => (
@@ -66,7 +71,19 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           ))}
         </div>
       ) : (
-        <div className="empty">Nothing here yet.</div>
+        <div className="empty">
+          {kind || topic ? (
+            <>
+              Nothing matches this filter yet. <Link href="/library">See the whole library</Link>.
+            </>
+          ) : (
+            <>
+              The library is being filled with the sources behind each article. Until then, the sources for{" "}
+              <Link href="/start">Getting started with AI</Link> are listed at the end of that page, and{" "}
+              <Link href="/tools/paper-check">Paper Check</Link> can tell you whether a paper holds up.
+            </>
+          )}
+        </div>
       )}
     </div>
   );

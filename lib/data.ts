@@ -1,6 +1,7 @@
 // Mọi chỗ lấy dữ liệu đều đi qua file này.
 // Có Supabase => đọc database (RLS tự lọc bài chưa xuất bản).
 // Chưa có    => dùng dữ liệu mẫu để xem giao diện trước.
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { MOCK_POSTS } from "@/lib/mock-posts";
@@ -144,4 +145,43 @@ export async function getCurrentUser() {
     supabase.rpc("is_admin"),
   ]);
   return { id: user.id, name: profile?.display_name ?? "Reader", isAdmin: isAdmin === true };
+}
+
+// Số bài / mục thư viện / chủ đề Forum đang hiện công khai.
+// Dùng để ẩn những mục còn trống (thanh menu, trang chủ), tránh người mới thấy toàn "0".
+export type SiteCounts = { posts: number; library: number; threads: number };
+
+// cache(): layout và trang gọi cùng lúc thì chỉ đếm một lần cho mỗi request
+export const getSiteCounts = cache(async (): Promise<SiteCounts> => {
+  if (!isSupabaseConfigured) {
+    return { posts: MOCK_POSTS.length, library: MOCK_LIBRARY.length, threads: 1 };
+  }
+  const supabase = await createClient();
+  // head: true => chỉ đếm, không tải dòng nào. Lỗi (bảng chưa có...) => coi như 0.
+  const count = async (table: "posts" | "library_items" | "threads") => {
+    let q = supabase.from(table).select("id", { count: "exact", head: true });
+    // Admin cũng thấy bản nháp qua RLS: chỉ đếm mục đã xuất bản
+    if (table !== "threads") q = q.eq("published", true);
+    if (table === "threads") q = q.eq("is_hidden", false);
+    const { count: n, error } = await q;
+    return error ? 0 : (n ?? 0);
+  };
+  const [posts, library, threads] = await Promise.all([count("posts"), count("library_items"), count("threads")]);
+  return { posts, library, threads };
+});
+
+// Số bài đã xuất bản theo từng chủ đề: chỉ hiện nút chủ đề nào đã có bài
+export async function getPostCategoryCounts(): Promise<Partial<Record<Category, number>>> {
+  let rows: { category: string }[];
+  if (!isSupabaseConfigured) {
+    rows = MOCK_POSTS;
+  } else {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("posts").select("category").eq("published", true);
+    if (error || !data) return {};
+    rows = data;
+  }
+  const counts: Partial<Record<Category, number>> = {};
+  for (const r of rows) counts[r.category as Category] = (counts[r.category as Category] ?? 0) + 1;
+  return counts;
 }

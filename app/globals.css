@@ -165,3 +165,26 @@ a.tag{text-decoration:none}
 .sources a{overflow-wrap:anywhere}
 article .lead{font-size:18px;color:var(--mute)}
 .steps{padding-left:22px;display:grid;gap:12px}
+/* Thanh menu kiểu navbar-collapse của Bootstrap: màn hình hẹp thu gọn sau nút ☰ */
+.navbar-collapse{display:flex;flex:1 1 auto;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+.navbar-toggler{display:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.navbar-toggler[aria-expanded=true]{border-color:var(--ink)}
+@media(max-width:960px){
+  header.top{flex-wrap:wrap}
+  .navbar-toggler{display:inline-flex}
+  .navbar-collapse{display:none;flex-basis:100%;flex-direction:column;align-items:stretch;gap:10px;padding:4px 0 6px}
+  .navbar-collapse.show{display:flex}
+  nav.main{flex-direction:column;align-items:stretch;gap:0}
+  nav.main a{padding:12px 4px;border-bottom:1px solid var(--line)}
+  nav.main a.on{box-shadow:inset 4px 0 0 var(--cobaltInk);padding-left:14px}
+  .who{flex-wrap:wrap;padding-top:4px}
+}
+/* Ô Paper Check trên trang chủ: nền trắng cả khi giao diện tối */
+.hero-check{color-scheme:light;margin-top:24px;background:#fff;color:#151826;border-radius:16px;padding:20px 22px;box-shadow:0 10px 30px rgba(10,12,40,.25);max-width:640px}
+.hero-check h2{font-size:clamp(22px,3vw,28px);margin:0 0 6px}
+.hero .hero-check p{color:#3b4060;font-size:15px;margin:0;max-width:none}
+.hero-check a{color:#2340e0;font-weight:600}
+.hero-check .pc-form{margin:14px 0 6px}
+.hero-check .pc-examples{margin:6px 0 0}
+.hero-check .pc-examples .chip{font-weight:500}
+.sub.first{margin-top:0}
