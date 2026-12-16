@@ -13,7 +13,7 @@ export default async function TopicsPage() {
       <div className="fhead">
         <div>
           <h1 className="ft">Topics</h1>
-          <p className="meta">Every post and library source sits in one topic and can carry a few tags.</p>
+          <p className="meta">Every article and library source sits in one topic and can carry a few tags.</p>
         </div>
       </div>
       <div className="grid">

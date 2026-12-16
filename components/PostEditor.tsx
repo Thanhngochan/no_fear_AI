@@ -2,7 +2,7 @@
 // Trình soạn bài cho admin: viết Markdown, bấm "Preview" để xem trước.
 import { useActionState, useState } from "react";
 import { savePost, type FormState } from "@/app/admin/actions";
-import { CATEGORIES } from "@/lib/types";
+import { CATEGORIES, type Source } from "@/lib/types";
 import { Markdown } from "@/components/Markdown";
 
 type PostInput = {
@@ -13,11 +13,16 @@ type PostInput = {
   body: string;
   category: string;
   tags: string[] | null;
-  rating: number | null;
+  sources: Source[] | null;
   published: boolean;
 };
 
-// Tự tạo slug từ tiêu đề: "Atomic Habits review" -> "atomic-habits-review"
+// Danh sách nguồn -> nội dung ô "Sources": mỗi dòng "Tên | link"
+function sourcesToText(sources: Source[] | null | undefined) {
+  return (sources ?? []).map((s) => `${s.title} | ${s.url}`).join("\n");
+}
+
+// Tự tạo slug từ tiêu đề: "How to check an AI answer" -> "how-to-check-an-ai-answer"
 function slugify(text: string) {
   return text
     .normalize("NFD")
@@ -53,26 +58,15 @@ export function PostEditor({ post }: { post?: PostInput }) {
         onChange={(e) => { setSlug(e.target.value); setSlugTouched(true); }} />
       <p className="meta">Address: /posts/{slug || "..."}</p>
 
-      <div className="cols">
-        <div>
-          <label htmlFor="category" className="lbl gap">Topic</label>
-          <select id="category" name="category" className="input" required defaultValue={post?.category ?? ""}>
-            <option value="" disabled>Choose</option>
-            {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="rating" className="lbl gap">Rating (optional)</label>
-          <select id="rating" name="rating" className="input" defaultValue={post?.rating?.toString() ?? ""}>
-            <option value="">No rating</option>
-            {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}
-          </select>
-        </div>
-      </div>
+      <label htmlFor="category" className="lbl gap">Topic</label>
+      <select id="category" name="category" className="input" required defaultValue={post?.category ?? ""}>
+        <option value="" disabled>Choose</option>
+        {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
 
       <label htmlFor="tags" className="lbl gap">Tags (comma separated, max 8)</label>
       <input id="tags" name="tags" className="input" maxLength={400} defaultValue={post?.tags?.join(", ") ?? ""}
-        placeholder="machine-learning, study-tools" />
+        placeholder="chatgpt, fact-checking" />
       <p className="meta">Saved in lowercase with dashes: &quot;Machine Learning&quot; becomes machine-learning.</p>
 
       <label htmlFor="excerpt" className="lbl gap">Excerpt (shown on the post card)</label>
@@ -90,6 +84,11 @@ export function PostEditor({ post }: { post?: PostInput }) {
       <textarea id="body" name="body" required className="tall" hidden={preview} value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder={"Use ## for headings, - for lists, **bold**, > for quotes."} />
+
+      <label htmlFor="sources" className="lbl gap">Sources (one per line, required to publish)</label>
+      <textarea id="sources" name="sources" className="short" maxLength={12000} defaultValue={sourcesToText(post?.sources)}
+        placeholder={"NIST AI 600-1: Generative AI Profile (2024) | https://doi.org/10.6028/NIST.AI.600-1"} />
+      <p className="meta">Format: Title | https://link. Prefer the original source (the study, the official page) over a news story about it.</p>
 
       <label className="check">
         <input type="checkbox" name="published" defaultChecked={post?.published ?? false} />

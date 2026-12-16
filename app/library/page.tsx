@@ -1,4 +1,4 @@
-// Thư viện: tài liệu gốc (paper, sách, PDF, bài báo) kèm tóm tắt và nhận xét ngắn.
+// Thư viện: tài liệu gốc (paper, báo cáo PDF, bài báo...) kèm tóm tắt và nhận xét ngắn.
 // Lọc bằng ?kind=paper|book|pdf|article và ?topic=<chủ đề>
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,7 +15,7 @@ import { LibraryCard } from "@/components/LibraryCard";
 
 export const metadata: Metadata = {
   title: "Library",
-  description: "Original sources behind the posts: papers, books and PDFs, each with a short summary and a note.",
+  description: "The original sources behind the articles, each with a plain-English summary and a note on how far to trust it.",
 };
 
 type Search = { kind?: string; topic?: string };
@@ -39,7 +39,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         <div>
           <h1 className="ft">Library</h1>
           <p className="meta">
-            The original sources behind the posts: papers, books and PDFs, each with a short summary and my take.
+            The original sources behind the articles: papers, reports and official pages, each with a plain-English summary.
           </p>
         </div>
       </div>

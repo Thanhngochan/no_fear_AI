@@ -11,7 +11,7 @@ const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: { default: "No Fear AI", template: "%s · No Fear AI" },
-  description: "Building an academic forum for everyone.",
+  description: "Clear answers about AI for students and working people, with sources you can check.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -29,10 +29,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </Link>
           <nav className="main" aria-label="Main">
             <Link href="/">Home</Link>
+            <Link href="/start">Start here</Link>
             <Link href="/topics">Topics</Link>
             <Link href="/library">Library</Link>
             <Link href="/forum">Forum</Link>
             <Link href="/tools">Tools</Link>
+            <Link href="/about">About</Link>
           </nav>
           <div className="who">
             {user ? (
@@ -54,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <footer>
           <span>© {new Date().getFullYear()} No Fear AI</span>
           <span>
-            <Link href="/privacy">Privacy policy</Link> · Built with Next.js and Supabase
+            <Link href="/about#how-we-verify">How articles are checked</Link> · <Link href="/privacy">Privacy policy</Link>
           </span>
         </footer>
       </body>

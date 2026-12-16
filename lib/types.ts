@@ -1,22 +1,23 @@
 // Chủ đề cố định của bài viết (cột posts.category trong database).
+// Mọi chủ đề phục vụ một mục tiêu: giúp người đi làm và sinh viên dùng AI với nguồn rõ ràng, bớt hoang mang.
 // Thêm/bớt chủ đề: sửa cả danh sách này, lib/validation.ts và CHECK trong supabase/schema.sql.
-export const CATEGORY_KEYS = ["ai-basics", "ai-learning", "research", "reviews", "security"] as const;
+export const CATEGORY_KEYS = ["ai-basics", "ai-learning", "ai-work", "research", "security"] as const;
 export type Category = (typeof CATEGORY_KEYS)[number];
 
 export const CATEGORIES: Record<Category, string> = {
   "ai-basics": "AI basics",
-  "ai-learning": "AI for learning",
-  research: "Research methods",
-  reviews: "Book & paper reviews",
-  security: "Security",
+  "ai-learning": "AI for study",
+  "ai-work": "AI at work",
+  research: "Checking sources",
+  security: "AI scams & safety",
 };
 
 export const CATEGORY_BLURBS: Record<Category, string> = {
-  "ai-basics": "What AI is, how the tools work, and the words you keep hearing, explained without the hype.",
+  "ai-basics": "What AI tools can and can't do, and the words you keep hearing, explained without hype or fear.",
   "ai-learning": "Using AI to study, take notes and practise, without letting it do the thinking for you.",
-  research: "Finding sources, reading papers, checking claims and writing them up honestly.",
-  reviews: "Honest notes on books and papers: the big idea, what held up, and who should read it.",
-  security: "Fraud, scams and online threats from a defender's point of view.",
+  "ai-work": "Practical ways to use AI in everyday office work, and where to stop and check.",
+  research: "How to find where a claim comes from and whether the source holds up.",
+  security: "Deepfakes, voice clones, AI-powered scams and what is safe to paste into a chatbot.",
 };
 
 export function isCategory(value: unknown): value is Category {
@@ -31,10 +32,14 @@ export type Post = {
   body: string;
   category: Category;
   tags: string[];
-  rating: number | null;
+  sources: Source[];
   read_mins: number;
   created_at: string;
+  updated_at: string;
 };
+
+// Một nguồn trích dẫn trong bài (cột posts.sources, dạng jsonb)
+export type Source = { title: string; url: string };
 
 // Bài viết trong danh sách (trang chủ, chủ đề, tag): không kèm nội dung đầy đủ
 export type PostSummary = Omit<Post, "body">;
@@ -49,13 +54,16 @@ export type Comment = {
 };
 
 // ----- Forum -----
-export type Topic = "study" | "ai" | "books" | "security" | "other";
+// Thêm/bớt chủ đề Forum: sửa cả danh sách này và CHECK của threads.topic trong supabase/schema.sql.
+export const TOPIC_KEYS = ["ai", "study", "work", "sources", "security", "other"] as const;
+export type Topic = (typeof TOPIC_KEYS)[number];
 
 export const TOPICS: Record<Topic, string> = {
-  study: "Study help",
-  ai: "AI tools",
-  books: "Books",
-  security: "Security",
+  ai: "AI questions",
+  study: "AI for study",
+  work: "AI at work",
+  sources: "Is this source legit?",
+  security: "Scams & safety",
   other: "Other",
 };
 
@@ -86,15 +94,15 @@ export type Reply = {
   created_at: string;
 };
 
-// ----- Library: tài liệu gốc -----
-export const LIBRARY_KINDS = ["paper", "book", "pdf", "article"] as const;
+// ----- Library: tài liệu gốc (paper, báo cáo của tổ chức, bài viết, PDF) -----
+export const LIBRARY_KINDS = ["paper", "report", "article", "pdf"] as const;
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
 
 export const LIBRARY_KIND_LABELS: Record<LibraryKind, string> = {
   paper: "Paper",
-  book: "Book",
-  pdf: "PDF",
+  report: "Report",
   article: "Article",
+  pdf: "PDF",
 };
 
 export function isLibraryKind(value: unknown): value is LibraryKind {

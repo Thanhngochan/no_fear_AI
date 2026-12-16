@@ -1,4 +1,4 @@
-// Trang Forum: danh sách chủ đề, lọc bằng ?topic=study|ai|books|security|other
+// Trang Forum: danh sách chủ đề, lọc bằng ?topic=<khoá trong TOPICS, lib/types.ts>
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getThreads } from "@/lib/forum";
@@ -28,7 +28,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
       <div className="fhead">
         <div>
           <h1 className="ft">Forum</h1>
-          <p className="meta">Ask questions, share what you&apos;re learning, help each other.</p>
+          <p className="meta">Ask anything about using AI at school or at work. Share a source, ask if it holds up, help each other.</p>
         </div>
         <Link className="btn" href={user ? "/forum/new" : loginHref("/forum/new")}>
           Start a thread

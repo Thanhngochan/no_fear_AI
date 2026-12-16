@@ -1,7 +1,7 @@
 // Kiểm tra dữ liệu ở SERVER bằng Zod. Không bao giờ tin dữ liệu từ trình duyệt:
 // kẻ xấu có thể gửi request thẳng mà không qua form.
 import { z } from "zod";
-import { CATEGORY_KEYS, LIBRARY_KINDS } from "@/lib/types";
+import { CATEGORY_KEYS, LIBRARY_KINDS, TOPIC_KEYS } from "@/lib/types";
 
 export const COMMENT_MAX = 1000;
 
@@ -26,7 +26,6 @@ export const commentIdSchema = z.object({
 export const emailSchema = z.email("Enter a valid email.").max(254);
 
 // ----- Forum -----
-const TOPIC_KEYS = ["study", "ai", "books", "security", "other"] as const;
 const countLinks = (t: string) => (t.match(/https?:\/\//g) ?? []).length;
 
 export const threadSchema = z.object({
@@ -84,6 +83,42 @@ export const tagsInputSchema = z
       .max(TAG_MAX, `Max ${TAG_MAX} tags.`),
   );
 
+// ----- Nguồn của bài viết -----
+// Ô "Sources" trong admin: mỗi dòng một nguồn, dạng "Tên nguồn | https://link" (hoặc chỉ link).
+export const SOURCES_MAX = 20;
+const sourceUrl = z
+  .httpUrl("Each source needs a link that starts with https:// or http://")
+  .max(500, "Source link is too long (max 500).")
+  .refine((v) => !/\s/.test(v), "Source link cannot contain spaces.");
+
+export const sourcesInputSchema = z
+  .string()
+  .max(12000)
+  .transform((text) =>
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const cut = line.lastIndexOf("|");
+        const title = (cut === -1 ? "" : line.slice(0, cut)).trim();
+        const url = (cut === -1 ? line : line.slice(cut + 1)).trim();
+        return { title, url };
+      }),
+  )
+  .pipe(
+    z
+      .array(
+        z.object({
+          title: z.string().max(200, "Source title is too long (max 200)."),
+          url: sourceUrl,
+        }),
+      )
+      .max(SOURCES_MAX, `Max ${SOURCES_MAX} sources.`),
+  )
+  // Không ghi tên => dùng tên miền làm tên nguồn
+  .transform((list) => list.map((s) => ({ title: s.title || new URL(s.url).hostname, url: s.url })));
+
 // ----- Admin: viết / sửa bài -----
 export const postSchema = z.object({
   id: z.union([z.uuid(), z.literal("")]).optional(),
@@ -97,9 +132,13 @@ export const postSchema = z.object({
   body: z.string().trim().min(1, "Write something first.").max(50000, "Post is too long."),
   category: z.enum(CATEGORY_KEYS, "Pick a topic."),
   tags: tagsInputSchema,
-  rating: z.union([z.literal(""), z.coerce.number().int().min(1).max(5)]).optional(),
+  sources: sourcesInputSchema,
   published: z.boolean(),
-});
+})
+  // Cam kết của trang: bài đã xuất bản luôn có ít nhất một nguồn (database cũng kiểm tra điều này)
+  .refine((p) => !p.published || p.sources.length > 0, {
+    message: "Add at least one source before publishing.",
+  });
 
 export const contentKindSchema = z.enum(["comment", "thread", "reply"]);
 
