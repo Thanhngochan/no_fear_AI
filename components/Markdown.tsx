@@ -13,12 +13,17 @@ export function Markdown({ children, userContent = false }: { children: string; 
       disallowedElements={userContent ? ["img"] : undefined}
       unwrapDisallowed
       components={{
+        // Link trong trang (/posts/..., /tools/...): mở ngay tại tab này.
+        // "//x" và "/\x" là link ra trang khác nên không tính là link trong trang.
         // Link ra ngoài: mở tab mới, không gửi thông tin trang gốc (noopener, noreferrer)
-        a: ({ href, children }) => (
-          <a href={href} target="_blank" rel="noopener noreferrer nofollow">
-            {children}
-          </a>
-        ),
+        a: ({ href, children }) =>
+          href && /^\/(?![\/\\])/.test(href) ? (
+            <a href={href}>{children}</a>
+          ) : (
+            <a href={href} target="_blank" rel="noopener noreferrer nofollow">
+              {children}
+            </a>
+          ),
       }}
     >
       {children}

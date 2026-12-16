@@ -23,25 +23,30 @@ export default async function TopicsPage() {
             <div className="in">
               <h3>{CATEGORIES[c]}</h3>
               <p>{CATEGORY_BLURBS[c]}</p>
-              <span className="meta">{categories[c] ?? 0} {categories[c] === 1 ? "item" : "items"}</span>
+              {/* Chưa có gì thì không hiện "0 items" */}
+              {categories[c] ? (
+                <span className="meta">
+                  {categories[c]} {categories[c] === 1 ? "item" : "items"}
+                </span>
+              ) : null}
             </div>
           </Link>
         ))}
       </div>
-      <h2 className="sub">Tags</h2>
       {tags.length ? (
-        <ul className="tags big" aria-label="All tags">
-          {tags.map(([t, n]) => (
-            <li key={t}>
-              <Link href={`/tags/${t}`}>
-                #{t} <span className="n">{n}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="empty">No tags yet.</div>
-      )}
+        <>
+          <h2 className="sub">Tags</h2>
+          <ul className="tags big" aria-label="All tags">
+            {tags.map(([t, n]) => (
+              <li key={t}>
+                <Link href={`/tags/${t}`}>
+                  #{t} <span className="n">{n}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   );
 }

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fraunces, Inter } from "next/font/google";
-import { getCurrentUser } from "@/lib/data";
+import { getCurrentUser, getSiteCounts } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/env";
 import { SignInLink } from "@/components/SignInLink";
+import { SiteNav, type NavLink } from "@/components/SiteNav";
 import "./globals.css";
 
 const serif = Fraunces({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-serif" });
@@ -15,7 +16,17 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
+  const [user, counts] = await Promise.all([getCurrentUser(), getSiteCounts()]);
+  // Thư viện / Forum còn trống thì ẩn khỏi menu (admin vẫn thấy để thêm nội dung đầu tiên)
+  const links: NavLink[] = [
+    { href: "/", label: "Home" },
+    { href: "/start", label: "Start here" },
+    { href: "/tools/paper-check", label: "Paper Check" },
+    { href: "/topics", label: "Topics" },
+    ...(counts.library || user?.isAdmin ? [{ href: "/library", label: "Library" }] : []),
+    ...(counts.threads || user?.isAdmin ? [{ href: "/forum", label: "Forum" }] : []),
+    { href: "/about", label: "About" },
+  ];
 
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
@@ -27,16 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link className="logo" href="/">
             No Fear AI
           </Link>
-          <nav className="main" aria-label="Main">
-            <Link href="/">Home</Link>
-            <Link href="/start">Start here</Link>
-            <Link href="/topics">Topics</Link>
-            <Link href="/library">Library</Link>
-            <Link href="/forum">Forum</Link>
-            <Link href="/tools">Tools</Link>
-            <Link href="/about">About</Link>
-          </nav>
-          <div className="who">
+          <SiteNav links={links}>
             {user ? (
               <>
                 {user.isAdmin ? <Link href="/admin">Admin</Link> : null}
@@ -50,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             ) : (
               <SignInLink />
             )}
-          </div>
+          </SiteNav>
         </header>
         <main>{children}</main>
         <footer>

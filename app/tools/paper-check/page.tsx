@@ -1,12 +1,12 @@
 // Paper Check: dán DOI hoặc tên bài báo, nhận báo cáo dễ hiểu về độ tin cậy.
 // Dữ liệu lấy trên server từ Crossref (gồm Retraction Watch) và OpenAlex, xem lib/paper-check.
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { buildReport } from "@/lib/paper-check/analyze";
 import { MAX_QUERY_LENGTH, parseDoi } from "@/lib/paper-check/doi";
 import { fetchCrossrefWork, fetchOpenAlexWork, searchByTitle } from "@/lib/paper-check/sources";
 import { CredibilityReport, Limits } from "@/components/CredibilityReport";
+import { PaperCheckForm } from "@/components/PaperCheckForm";
 
 type Search = { q?: string | string[] };
 
@@ -23,12 +23,6 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   };
 }
 
-const EXAMPLES = [
-  { q: "10.1038/nature14539", text: "A highly cited journal article" },
-  { q: "10.1101/2020.04.14.20062463", text: "A preprint" },
-  { q: "10.1016/S0140-6736(97)11096-0", text: "A retracted paper" },
-];
-
 export default async function PaperCheckPage({ searchParams }: { searchParams: Promise<Search> }) {
   const raw = (await searchParams).q;
   const q = (Array.isArray(raw) ? raw[0] : raw ?? "").trim().slice(0, MAX_QUERY_LENGTH);
@@ -43,34 +37,7 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
         Is this paper trustworthy? Paste a DOI (like <code>10.1038/nature14539</code>), a doi.org link or the paper&apos;s title.
         You get a quick, plain-English report on the warning signs, with sources.
       </p>
-      <Form action="/tools/paper-check" className="pc-form">
-        <label htmlFor="pc-q" className="sr-only">
-          DOI or title
-        </label>
-        <input
-          id="pc-q"
-          name="q"
-          className="search"
-          defaultValue={q}
-          maxLength={MAX_QUERY_LENGTH}
-          placeholder="DOI, doi.org link or paper title"
-          required
-          autoComplete="off"
-        />
-        <button className="btn" type="submit">
-          Check paper
-        </button>
-      </Form>
-      {q ? null : (
-        <p className="meta pc-examples">
-          <span>Try:</span>
-          {EXAMPLES.map((e) => (
-            <Link key={e.q} className="chip sm" href={`/tools/paper-check?q=${encodeURIComponent(e.q)}`}>
-              {e.text}
-            </Link>
-          ))}
-        </p>
-      )}
+      <PaperCheckForm defaultValue={q} showExamples={!q} />
       {q ? <Result q={q} /> : null}
       <Limits />
     </div>
