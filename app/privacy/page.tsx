@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Privacy policy" };
+export const metadata: Metadata = pageMeta({ title: "Privacy policy", path: "/privacy" });
 
 // TODO: bản nháp, chỉnh cho đúng thực tế trước khi chạy thật.
 export default function Privacy() {

@@ -185,3 +185,22 @@ export async function getPostCategoryCounts(): Promise<Partial<Record<Category, 
   for (const r of rows) counts[r.category as Category] = (counts[r.category as Category] ?? 0) + 1;
   return counts;
 }
+
+// Dữ liệu cho sitemap.xml: chỉ những gì khách xem được (bài đã xuất bản, chủ đề Forum không bị ẩn)
+export async function getSitemapData(): Promise<{
+  posts: { slug: string; updated_at: string }[];
+  threads: { id: number; created_at: string }[];
+}> {
+  if (!isSupabaseConfigured) {
+    return { posts: MOCK_POSTS.map(({ slug, updated_at }) => ({ slug, updated_at })), threads: [] };
+  }
+  const supabase = await createClient();
+  const [posts, threads] = await Promise.all([
+    supabase.from("posts").select("slug, updated_at").eq("published", true).order("updated_at", { ascending: false }).limit(5000),
+    supabase.from("threads").select("id, created_at").eq("is_hidden", false).order("created_at", { ascending: false }).limit(5000),
+  ]);
+  return {
+    posts: (posts.data ?? []) as { slug: string; updated_at: string }[],
+    threads: (threads.data ?? []) as { id: number; created_at: string }[],
+  };
+}
