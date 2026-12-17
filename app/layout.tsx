@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fraunces, Inter } from "next/font/google";
 import { getCurrentUser, getSiteCounts } from "@/lib/data";
-import { isSupabaseConfigured } from "@/lib/env";
+import { env, isSupabaseConfigured } from "@/lib/env";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import { SignInLink } from "@/components/SignInLink";
 import { SiteNav, type NavLink } from "@/components/SiteNav";
 import "./globals.css";
@@ -11,8 +12,20 @@ const serif = Fraunces({ subsets: ["latin"], weight: ["600", "700"], variable: "
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: { default: "No Fear AI", template: "%s · No Fear AI" },
-  description: "Clear answers about AI for students and working people, with sources you can check.",
+  // Link tương đối trong metadata (ảnh xem trước, canonical) được ghép với tên miền này
+  metadataBase: new URL(env.siteUrl),
+  title: { default: SITE_TITLE, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    siteName: SITE_NAME,
+    locale: "en",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

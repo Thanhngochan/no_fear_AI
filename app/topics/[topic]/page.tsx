@@ -1,5 +1,6 @@
 // Trang một chủ đề: /topics/ai-basics. Gồm bài viết + tài liệu trong Thư viện cùng chủ đề.
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLibraryItems, getPostCategoryCounts, getPosts, parsePage } from "@/lib/data";
@@ -13,7 +14,9 @@ type Props = { params: Promise<{ topic: string }>; searchParams?: Promise<{ page
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { topic } = await params;
-  return isCategory(topic) ? { title: CATEGORIES[topic], description: CATEGORY_BLURBS[topic] } : {};
+  return isCategory(topic)
+    ? pageMeta({ title: CATEGORIES[topic], description: CATEGORY_BLURBS[topic], path: `/topics/${topic}` })
+    : {};
 }
 
 export default async function TopicPage({ params, searchParams }: Props) {

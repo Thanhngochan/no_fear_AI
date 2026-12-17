@@ -1,6 +1,7 @@
 // Trang "Start here": hướng dẫn ngắn cho người mới dùng AI. Mọi ý quan trọng đều có nguồn ở cuối trang.
 // Sửa nội dung: sửa trực tiếp file này, rồi đổi UPDATED thành ngày sửa.
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import type { Source } from "@/lib/types";
 import { SourceList } from "@/components/SourceList";
@@ -26,10 +27,11 @@ const SOURCES: Source[] = [
   },
 ];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Getting started with AI",
   description: "What AI chatbots actually do, why they can be confidently wrong, and five habits for using them safely at school and at work.",
-};
+  path: "/start",
+});
 
 export default function StartPage() {
   return (

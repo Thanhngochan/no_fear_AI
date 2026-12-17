@@ -1,6 +1,7 @@
 // Thư viện: tài liệu gốc (paper, báo cáo PDF, bài báo...) kèm tóm tắt và nhận xét ngắn.
 // Lọc bằng ?kind=paper|book|pdf|article và ?topic=<chủ đề>
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { getLibraryItems } from "@/lib/data";
 import {
@@ -13,10 +14,11 @@ import {
 } from "@/lib/types";
 import { LibraryCard } from "@/components/LibraryCard";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Library",
   description: "The original sources behind the articles, each with a plain-English summary and a note on how far to trust it.",
-};
+  path: "/library",
+});
 
 type Search = { kind?: string; topic?: string };
 

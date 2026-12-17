@@ -1,5 +1,6 @@
 // Trang Forum: danh sách chủ đề, lọc bằng ?topic=<khoá trong TOPICS, lib/types.ts>
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { getThreads } from "@/lib/forum";
 import { getCurrentUser, parsePage } from "@/lib/data";
@@ -8,7 +9,11 @@ import { TOPICS, type Topic } from "@/lib/types";
 import { loginHref } from "@/lib/safe-redirect";
 import { Pager } from "@/components/Pager";
 
-export const metadata: Metadata = { title: "Forum" };
+export const metadata: Metadata = pageMeta({
+  title: "Forum",
+  description: "Ask anything about using AI at school or at work. Share a source, ask if it holds up, help each other.",
+  path: "/forum",
+});
 
 export default async function ForumPage({ searchParams }: { searchParams: Promise<{ topic?: string; page?: string }> }) {
   const { topic: raw, page: rawPage } = await searchParams;

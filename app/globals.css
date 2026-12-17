@@ -188,3 +188,6 @@ article .lead{font-size:18px;color:var(--mute)}
 .hero-check .pc-examples{margin:6px 0 0}
 .hero-check .pc-examples .chip{font-weight:500}
 .sub.first{margin-top:0}
+/* Paper Check: cảnh báo khi không tìm thấy bài trùng tên */
+.pc-hits .pc-overall{margin:8px 0 4px}.pc-overall p{margin:6px 0 0}
+.pc-unrelated{margin-top:24px}.pc-unrelated summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center;font-weight:500}

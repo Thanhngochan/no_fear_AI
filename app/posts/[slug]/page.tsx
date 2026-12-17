@@ -1,5 +1,6 @@
 // Trang chi tiết bài viết: /posts/ten-bai-viet
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPost } from "@/lib/data";
@@ -14,7 +15,17 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPost((await params).slug);
-  return post ? { title: post.title, description: post.excerpt } : {};
+  return post
+    ? pageMeta({
+        title: post.title,
+        description: post.excerpt,
+        path: `/posts/${post.slug}`,
+        type: "article",
+        publishedTime: post.created_at,
+        modifiedTime: post.updated_at,
+        image: { url: `/posts/${post.slug}/opengraph-image`, alt: post.title },
+      })
+    : {};
 }
 
 export default async function PostPage({ params }: Props) {

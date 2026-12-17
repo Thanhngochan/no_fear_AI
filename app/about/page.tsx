@@ -1,15 +1,17 @@
 // Trang "About": mục tiêu của trang và cách kiểm chứng bài viết (minh bạch biên tập).
 // TODO: bản nháp, chỉnh cho đúng cách làm thực tế rồi đổi UPDATED thành ngày sửa.
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
 
 const UPDATED = "2026-12-16T00:00:00Z";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "About and how articles are checked",
   description: "Why No Fear AI exists, how every article is sourced and dated, and how to report a mistake.",
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

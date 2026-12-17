@@ -1,5 +1,6 @@
 // Trang một chủ đề: nội dung + các câu trả lời + form trả lời
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getReplies, getThread } from "@/lib/forum";
@@ -19,7 +20,15 @@ type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const id = idSchema.safeParse((await params).id);
   const thread = id.success ? await getThread(id.data) : null;
-  return thread && !thread.is_hidden ? { title: thread.title } : { title: "Forum" };
+  if (!thread || thread.is_hidden) return { title: "Forum" };
+  // Mô tả cho Google / bản xem trước: đoạn đầu của bài, bỏ ký hiệu Markdown
+  const description = thread.body
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[#>*_`]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+  return pageMeta({ title: thread.title, description, path: `/forum/${thread.id}`, type: "article" });
 }
 
 export default async function ThreadPage({ params }: Props) {
