@@ -195,3 +195,23 @@ test("Hiển thị: bài arXiv đã gộp với bản NeurIPS hiện 'Conference
   assert.equal(report?.paper.type, "Conference paper");
   assert.equal(report?.paper.venue, "Neural Information Processing Systems");
 });
+
+// ---------- Thống kê (/admin/stats) ----------
+
+test("Thống kê: cộng đúng lượt kiểm tra, 👍👎 và chia sẻ; bỏ dòng lạ", async () => {
+  const { summarizeStats } = await import("./stats");
+  const s = summarizeStats([
+    { event: "check", input_kind: "doi", result: "red", n: "3" }, // Postgres trả bigint dạng chuỗi
+    { event: "check", input_kind: "arxiv", result: "clear", n: 2 },
+    { event: "helpful", input_kind: "doi", result: "red", n: 1 },
+    { event: "not_helpful", input_kind: "title", result: "title_none", n: 4 },
+    { event: "share", input_kind: "doi", result: "red", n: 1 },
+    { event: "check", input_kind: "doi", result: "something-else", n: 9 },
+  ]);
+  assert.equal(s.checks, 5);
+  assert.equal(s.helpful, 1);
+  assert.equal(s.notHelpful, 4);
+  assert.equal(s.shares, 1);
+  assert.deepEqual(s.byKind.find((k) => k.kind === "arxiv"), { kind: "arxiv", checks: 2 });
+  assert.deepEqual(s.byResult.map((r) => r.result), ["red", "clear", "title_none"]);
+});

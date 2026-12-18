@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link className="chip" href="/admin/library">Library</Link>
         <Link className="chip" href="/admin/library/new">New source</Link>
         <Link className="chip" href="/admin/reports">Reports</Link>
+        <Link className="chip" href="/admin/stats">Stats</Link>
       </nav>
       {children}
     </div>
