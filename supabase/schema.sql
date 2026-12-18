@@ -550,7 +550,7 @@ create table if not exists public.paper_check_events (
   id          bigint generated always as identity primary key,
   created_at  timestamptz not null default now(),
   event       text not null check (event in ('check', 'helpful', 'not_helpful', 'share')),
-  input_kind  text not null check (input_kind in ('doi', 'arxiv', 'pmid', 'title')),
+  input_kind  text not null check (input_kind in ('doi', 'arxiv', 'pmid', 'title', 'list')), -- list = cả danh sách tài liệu tham khảo
   result      text not null check (result in (
                 'red', 'caution', 'clear', 'notice',          -- có báo cáo
                 'not_found', 'error', 'too_short',             -- không ra báo cáo

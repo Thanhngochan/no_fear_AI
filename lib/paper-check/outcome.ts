@@ -2,7 +2,7 @@
 // Phải khớp với CHECK trong supabase/migrations/007_paper_check_stats_subscribers.sql.
 // File này không gọi server, nên component chạy trên trình duyệt cũng import được.
 export const PC_EVENTS = ["check", "helpful", "not_helpful", "share"] as const;
-export const PC_INPUT_KINDS = ["doi", "arxiv", "pmid", "title"] as const;
+export const PC_INPUT_KINDS = ["doi", "arxiv", "pmid", "title", "list"] as const;
 export const PC_RESULTS = [
   "red",
   "caution",
@@ -41,4 +41,5 @@ export const PC_KIND_LABELS: Record<PcInputKind, string> = {
   arxiv: "arXiv ID",
   pmid: "PubMed ID",
   title: "Title",
+  list: "Reference list",
 };
