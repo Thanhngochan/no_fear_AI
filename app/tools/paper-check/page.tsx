@@ -58,6 +58,11 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
         You get a quick, plain-English report on the warning signs, with sources.
       </p>
       <PaperCheckForm defaultValue={q} showExamples={!q} />
+      {q ? null : (
+        <p className="meta">
+          Checking a whole reference list? Use <Link href="/tools/reference-check">Reference Check</Link>.
+        </p>
+      )}
       {q ? <Result q={q} /> : null}
       <Limits />
       <NewsletterForm source="paper-check" />

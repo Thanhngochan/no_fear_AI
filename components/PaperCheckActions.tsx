@@ -11,8 +11,9 @@ export function PaperCheckActions({
   shareTitle,
 }: {
   outcome: PcOutcome;
-  shareUrl: string;
-  shareTitle: string;
+  // Không có link (ví dụ kết quả kiểm tra cả danh sách) thì không hiện nút chia sẻ
+  shareUrl?: string;
+  shareTitle?: string;
 }) {
   const [vote, setVote] = useState<"helpful" | "not_helpful" | null>(null);
   const [shareMsg, setShareMsg] = useState("");
@@ -24,6 +25,7 @@ export function PaperCheckActions({
   }
 
   async function share() {
+    if (!shareUrl) return;
     let shared = false;
     try {
       // Điện thoại: mở bảng chia sẻ của máy. Máy tính: copy link.
@@ -65,16 +67,18 @@ export function PaperCheckActions({
           </>
         )}
       </div>
-      <div className="pc-share">
-        <button type="button" className="btn ghost" onClick={share}>
-          Share this result
-        </button>
-        {shareMsg ? (
-          <span className="meta" role="status">
-            {shareMsg}
-          </span>
-        ) : null}
-      </div>
+      {shareUrl ? (
+        <div className="pc-share">
+          <button type="button" className="btn ghost" onClick={share}>
+            Share this result
+          </button>
+          {shareMsg ? (
+            <span className="meta" role="status">
+              {shareMsg}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

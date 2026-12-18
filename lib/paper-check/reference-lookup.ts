@@ -1,0 +1,146 @@
+// Tra từng trích dẫn trong danh sách tài liệu tham khảo (chỉ chạy trên server).
+// Có DOI/arXiv/PMID: tra mã đó rồi xem tên bài có khớp không.
+// Không có mã: tìm theo tên bài (OpenAlex) và theo cả trích dẫn (Crossref), chọn kết quả giống nhất.
+// Bài tìm được còn được kiểm tra rút bài như Paper Check thường.
+import { buildReport, type Report } from "./analyze";
+import { cleanText } from "./text";
+import {
+  bareDoi,
+  fetchCrossrefWork,
+  fetchOpenAlexByPmid,
+  fetchOpenAlexWork,
+  searchCrossref,
+  searchOpenAlex,
+  type CrossrefWork,
+  type Fetched,
+  type OpenAlexWork,
+  type SearchHit,
+} from "./sources";
+import { judgeIdMatch, judgeMatch, scoreCandidate, type Candidate, type ParsedReference } from "./references";
+
+export type RefStatus = "found" | "check" | "not_found" | "retracted" | "error";
+
+export type RefResult = {
+  raw: string;
+  status: RefStatus;
+  match?: Candidate;
+  notes: string[];
+};
+
+// Gọi tối đa `limit` việc cùng lúc, giữ nguyên thứ tự kết quả
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
+function candidateFrom(doi: string, report: Report, cr: Fetched<CrossrefWork>, oa: Fetched<OpenAlexWork>): Candidate {
+  const a = cr.status === "ok" ? cr.data.author?.[0] : undefined;
+  const oaName = oa.status === "ok" ? oa.data.authorships?.[0]?.author?.display_name : undefined;
+  return {
+    doi,
+    title: report.paper.title,
+    year: report.paper.year,
+    firstAuthor: (a ? cleanText(a.family ?? a.name) : undefined) || (oaName ? cleanText(oaName).split(" ").pop() : undefined),
+    journal: report.paper.venue,
+  };
+}
+
+// Bài bị rút (hoặc là thông báo rút bài): ghi rõ, vì đây là điều quan trọng nhất cần biết
+function withFlags(result: RefResult, report: Report): RefResult {
+  if (report.overall.level === "red" && !report.noticeFor) {
+    return { ...result, status: "retracted", notes: [report.overall.reasons[0] ?? "Retracted.", ...result.notes] };
+  }
+  const concern = report.signals.find((s) => s.key === "retraction" && s.level === "caution");
+  if (concern) return { ...result, notes: [concern.title, ...result.notes] };
+  return result;
+}
+
+async function lookupById(ref: ParsedReference): Promise<RefResult> {
+  const id = ref.id!;
+  let doi: string | undefined;
+  let oa: Fetched<OpenAlexWork> | undefined;
+  if (id.kind === "pmid") {
+    oa = await fetchOpenAlexByPmid(id.pmid);
+    if (oa.status === "error") return { raw: ref.raw, status: "error", notes: [] };
+    doi = oa.status === "ok" ? bareDoi(oa.data.doi) : undefined;
+    if (!doi) {
+      return {
+        raw: ref.raw,
+        status: "not_found",
+        notes: [`PubMed ID ${id.pmid} was not found with a DOI in the open databases. Check it on PubMed.`],
+      };
+    }
+  } else {
+    doi = id.doi;
+  }
+  const [cr, oaData] = await Promise.all([fetchCrossrefWork(doi), oa ?? fetchOpenAlexWork(doi)]);
+  const report = buildReport(doi, cr, oaData);
+  if (!report) {
+    if (cr.status === "error" || oaData.status === "error") return { raw: ref.raw, status: "error", notes: [] };
+    return {
+      raw: ref.raw,
+      status: "not_found",
+      notes: [
+        `${id.kind === "doi" ? "This DOI" : id.kind === "arxiv" ? "This arXiv ID" : "This ID"} does not exist in Crossref or OpenAlex. Check it for typos. If the reference came from an AI chatbot, it may be made up.`,
+      ],
+    };
+  }
+  const match = candidateFrom(report.doi, report, cr, oaData);
+  const j = judgeIdMatch(ref, match);
+  return withFlags({ raw: ref.raw, status: j.status, match, notes: j.notes }, report);
+}
+
+async function lookupBySearch(ref: ParsedReference): Promise<RefResult> {
+  // OpenAlex tìm tốt theo tên bài; Crossref có chế độ tìm theo cả trích dẫn (query.bibliographic)
+  const [oa, cr] = await Promise.all([searchOpenAlex(ref.title ?? ref.raw), searchCrossref(ref.raw)]);
+  if (oa.status === "error" && cr.status === "error") return { raw: ref.raw, status: "error", notes: [] };
+  const seen = new Set<string>();
+  const hits: SearchHit[] = [];
+  for (const h of [...(oa.status === "ok" ? oa.data : []), ...(cr.status === "ok" ? cr.data : [])]) {
+    if (!seen.has(h.doi)) {
+      seen.add(h.doi);
+      hits.push(h);
+    }
+  }
+  const candidates: Candidate[] = hits.map((h) => ({
+    doi: h.doi,
+    title: h.title,
+    year: h.year,
+    firstAuthor: h.firstAuthor,
+    journal: h.journal,
+  }));
+  const best = candidates
+    .map((c) => ({ c, s: scoreCandidate(ref, c) }))
+    .sort((a, b) => b.s - a.s)[0]?.c;
+  const j = judgeMatch(ref, best);
+  if (j.status === "not_found" || !best) {
+    return {
+      raw: ref.raw,
+      status: "not_found",
+      notes: [
+        "No paper with this title was found in Crossref or OpenAlex. It may not exist, or it may be a book, report or web page that these databases do not cover.",
+      ],
+    };
+  }
+  // Kiểm tra rút bài cho bài tìm được
+  const [crWork, oaWork] = await Promise.all([fetchCrossrefWork(best.doi), fetchOpenAlexWork(best.doi)]);
+  const report = buildReport(best.doi, crWork, oaWork);
+  const result: RefResult = { raw: ref.raw, status: j.status, match: best, notes: j.notes };
+  return report ? withFlags(result, report) : result;
+}
+
+export async function lookupReference(ref: ParsedReference): Promise<RefResult> {
+  try {
+    return ref.id ? await lookupById(ref) : await lookupBySearch(ref);
+  } catch {
+    return { raw: ref.raw, status: "error", notes: [] };
+  }
+}

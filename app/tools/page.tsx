@@ -14,6 +14,12 @@ const TOOLS = [
     blurb: "Paste a DOI or a paper title. Get a plain-English report on retractions, peer review, the journal, citations and funding.",
     spine: "s-research",
   },
+  {
+    href: "/tools/reference-check",
+    name: "Reference Check",
+    blurb: "Paste a whole reference list. See which references exist, which were retracted, and which may be made up by an AI chatbot.",
+    spine: "s-ai-learning",
+  },
 ];
 
 export default function ToolsPage() {

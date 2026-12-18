@@ -1,0 +1,146 @@
+"use client";
+// Ô dán danh sách tài liệu tham khảo và bảng kết quả từng trích dẫn.
+import Link from "next/link";
+import { useActionState, useEffect, useState } from "react";
+import { checkReferenceList, type ReferenceCheckState } from "@/app/tools/reference-check/actions";
+import type { RefResult, RefStatus } from "@/lib/paper-check/reference-lookup";
+import { MAX_LIST_LENGTH, MAX_REFERENCES } from "@/lib/paper-check/references";
+import { Turnstile } from "@/components/Turnstile";
+import { PaperCheckActions } from "@/components/PaperCheckActions";
+
+const STATUS: Record<RefStatus, { label: string; level: string; icon: string }> = {
+  found: { label: "Found", level: "clear", icon: "✓" },
+  check: { label: "Check this", level: "caution", icon: "!" },
+  not_found: { label: "Not found", level: "red", icon: "✕" },
+  retracted: { label: "Retracted", level: "red", icon: "✕" },
+  error: { label: "Could not check", level: "unknown", icon: "?" },
+};
+
+const ORDER: RefStatus[] = ["retracted", "not_found", "check", "found", "error"];
+
+export function ReferenceCheckForm() {
+  const [state, formAction, pending] = useActionState<ReferenceCheckState, FormData>(checkReferenceList, null);
+  const [text, setText] = useState("");
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    if (state) setRound((r) => r + 1);
+  }, [state]);
+
+  return (
+    <>
+      <form action={formAction} className="box rc-form">
+        <label htmlFor="refs" className="lbl">
+          Paste your reference list (one reference per line, up to {MAX_REFERENCES})
+        </label>
+        <textarea
+          id="refs"
+          name="refs"
+          required
+          rows={10}
+          maxLength={MAX_LIST_LENGTH}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={
+            "LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521(7553), 436–444. https://doi.org/10.1038/nature14539\nVaswani, A., et al. (2017). Attention is all you need. arXiv:1706.03762"
+          }
+        />
+        <Turnstile key={round} />
+        <div className="row">
+          <span className="meta">Works with APA, Harvard, IEEE and Vancouver styles. DOIs make the check most reliable.</span>
+          <button className="btn" disabled={pending || text.trim().length < 15}>
+            {pending ? "Checking… (up to a minute)" : "Check references"}
+          </button>
+        </div>
+        {state && !state.ok ? (
+          <p className="err" role="status">
+            {state.message}
+          </p>
+        ) : null}
+      </form>
+      {pending ? (
+        <div className="empty" role="status">
+          Checking each reference against Crossref, Retraction Watch and OpenAlex…
+        </div>
+      ) : state?.ok ? (
+        <Results results={state.results} skipped={state.skipped} outcome={state.outcome} />
+      ) : null}
+    </>
+  );
+}
+
+function Results({
+  results,
+  skipped,
+  outcome,
+}: {
+  results: RefResult[];
+  skipped: number;
+  outcome: Extract<ReferenceCheckState, { ok: true }>["outcome"];
+}) {
+  const count = (s: RefStatus) => results.filter((r) => r.status === s).length;
+  const problems = count("retracted") + count("not_found");
+  return (
+    <section className="rc-results" aria-live="polite">
+      <section className={`pc-overall lv-${problems ? "red" : count("check") ? "caution" : "clear"}`}>
+        <span className="pc-icon" aria-hidden="true">
+          {problems ? "✕" : count("check") ? "!" : "✓"}
+        </span>
+        <div>
+          <h2>
+            {results.length} reference{results.length === 1 ? "" : "s"} checked
+          </h2>
+          <ul>
+            {ORDER.filter((s) => count(s)).map((s) => (
+              <li key={s}>
+                {STATUS[s].label}: {count(s)}
+              </li>
+            ))}
+          </ul>
+          {skipped ? (
+            <p>
+              Only the first {MAX_REFERENCES} references were checked. Paste the other {skipped} in a second round.
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <ol className="rc-list">
+        {results.map((r, i) => (
+          <li key={i} className={`pc-signal lv-${STATUS[r.status].level === "clear" ? "good" : STATUS[r.status].level}`}>
+            <div className="pc-head">
+              <h3>Reference {i + 1}</h3>
+              <span className={`pc-badge lv-${STATUS[r.status].level === "clear" ? "good" : STATUS[r.status].level}`}>
+                {STATUS[r.status].label}
+              </span>
+            </div>
+            <p className="rc-raw">{r.raw}</p>
+            {r.match ? (
+              <p className="pc-detail">
+                <strong>{r.status === "found" ? "Matches:" : "Closest paper found:"}</strong> {r.match.title}
+                {[r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).length ? " · " : ""}
+                {[r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).join(", ")}
+              </p>
+            ) : null}
+            {r.notes.map((n) => (
+              <p key={n} className="pc-detail">
+                {n}
+              </p>
+            ))}
+            {r.status === "error" ? (
+              <p className="pc-detail">The paper databases did not answer in time. Try this reference again later.</p>
+            ) : null}
+            {r.match ? (
+              <p className="pc-links">
+                <Link href={`/tools/paper-check?q=${encodeURIComponent(r.match.doi)}`} target="_blank">
+                  Full report for this paper →
+                </Link>
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <PaperCheckActions outcome={{ kind: "list", result: outcome }} />
+    </section>
+  );
+}
