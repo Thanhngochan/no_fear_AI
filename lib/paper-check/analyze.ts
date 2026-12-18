@@ -1,7 +1,7 @@
 // Biến dữ liệu thô từ Crossref + OpenAlex thành một báo cáo dễ đọc.
 // Hàm thuần (không gọi mạng) để dễ kiểm tra bằng dữ liệu mẫu.
 // Nguyên tắc: chỉ nói điều dữ liệu cho thấy, ghi rõ nguồn, và nói rõ khi không biết.
-import { cleanText } from "./text";
+import { cleanText, venueCase } from "./text";
 import type { CrossrefUpdate, CrossrefWork, DateParts, Fetched, OpenAlexWork } from "./sources";
 
 export type Level = "red" | "caution" | "good" | "info" | "unknown";
@@ -177,7 +177,7 @@ export function buildReport(
   const year = yearOf(c?.published) ?? yearOf(c?.issued) ?? o?.publication_year ?? undefined;
   const venue =
     cleanText(c?.["container-title"]?.[0]) ||
-    cleanText(source?.display_name) ||
+    venueCase(cleanText(source?.display_name)) ||
     cleanText(c?.institution?.[0]?.name) ||
     undefined;
   const publisher = cleanText(c?.publisher) || cleanText(source?.host_organization_name) || undefined;
@@ -361,7 +361,7 @@ export function buildReport(
   if (source && source.type === "journal") {
     const details: string[] = [];
     let level: Level = "info";
-    const line = `${cleanText(source.display_name)}${publisher ? `, published by ${publisher}` : ""}.`;
+    const line = `${venueCase(cleanText(source.display_name))}${publisher ? `, published by ${publisher}` : ""}.`;
     if (source.is_core) {
       level = "good";
       details.push("The journal is on the CWTS Core Sources list (used for the Leiden Ranking): an international scientific journal whose papers regularly cite and are cited by other core journals.");

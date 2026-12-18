@@ -6,6 +6,7 @@ import { parseDoi } from "./doi";
 import { parsePaperId } from "./ids";
 import { matchLevel, rankByTitle, titleSimilarity } from "./match";
 import { buildReport } from "./analyze";
+import { venueCase } from "./text";
 
 // ---------- DOI ----------
 
@@ -32,6 +33,7 @@ test("arXiv: các cách viết khác của cùng một mã", () => {
     "1706.03762",
     "1706.03762v5",
     "arxiv.org/abs/1706.03762",
+    "arxiv.org/abs/1706.03762v7", // Lucy thử trên production 2026-12-18
     "https://arxiv.org/abs/1706.03762v7",
     "https://www.arxiv.org/pdf/1706.03762",
     "https://arxiv.org/pdf/1706.03762v5.pdf",
@@ -82,6 +84,7 @@ test("PMID: có tiền tố hoặc link PubMed", () => {
   const want = { kind: "pmid", pmid: "31978945" };
   for (const input of [
     "PMID: 31978945",
+    "PMID:31978945",
     "pmid 31978945",
     "PMID31978945",
     "https://pubmed.ncbi.nlm.nih.gov/31978945/",
@@ -89,6 +92,10 @@ test("PMID: có tiền tố hoặc link PubMed", () => {
   ]) {
     assert.deepEqual(parsePaperId(input), want, input);
   }
+});
+
+test("PMID: PMID: 9500320 (Lucy thử trên production 2026-12-18)", () => {
+  assert.deepEqual(parsePaperId("PMID: 9500320"), { kind: "pmid", pmid: "9500320" });
 });
 
 test("PMID: DOI trong cùng trích dẫn được ưu tiên", () => {
@@ -163,4 +170,28 @@ test("Báo cáo: bài chỉ có trong OpenAlex lấy tên tác giả từ OpenAl
   assert.equal(report.paper.authors, "Ashish Vaswani, Noam Shazeer");
   assert.equal(report.paper.type, "Conference paper");
   assert.match(report.signals.find((s) => s.key === "funding")?.details.join(" ") ?? "", /only from OpenAlex/);
+});
+
+test("Hiển thị: tên hội nghị viết thường được viết hoa, tên có chữ hoa giữ nguyên", () => {
+  assert.equal(venueCase("neural information processing systems"), "Neural Information Processing Systems");
+  assert.equal(venueCase("journal of the american medical association"), "Journal of the American Medical Association");
+  assert.equal(venueCase("eLife"), "eLife");
+  assert.equal(venueCase("PLOS ONE"), "PLOS ONE");
+});
+
+test("Hiển thị: bài arXiv đã gộp với bản NeurIPS hiện 'Conference paper' và tên hội nghị viết hoa", () => {
+  const report = buildReport(
+    "10.48550/arxiv.1706.03762",
+    { status: "missing" },
+    {
+      status: "ok",
+      data: {
+        display_name: "Attention Is All You Need",
+        type: "conference-paper",
+        primary_location: { source: { display_name: "neural information processing systems", type: "conference" } },
+      },
+    },
+  );
+  assert.equal(report?.paper.type, "Conference paper");
+  assert.equal(report?.paper.venue, "Neural Information Processing Systems");
 });
