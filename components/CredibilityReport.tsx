@@ -1,5 +1,6 @@
 // Hiển thị báo cáo của Paper Check. Chỉ là component hiển thị, không gọi API.
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Level, Report } from "@/lib/paper-check/analyze";
 
 const LEVEL_TEXT: Record<Level, string> = {
@@ -17,7 +18,8 @@ function safeHref(href: string) {
   return /^https?:\/\//i.test(href) || href.startsWith("/") ? href : null;
 }
 
-export function CredibilityReport({ report }: { report: Report }) {
+// note: ghi chú ngắn về cách tra (ví dụ "mã arXiv này được tra bằng DOI ..."), hiện ngay dưới thông tin bài
+export function CredibilityReport({ report, note }: { report: Report; note?: ReactNode }) {
   const { paper, overall } = report;
   return (
     <div className="pc-report">
@@ -35,6 +37,8 @@ export function CredibilityReport({ report }: { report: Report }) {
           </a>
         </p>
       </section>
+
+      {note ? <p className="box pc-note">{note}</p> : null}
 
       {report.noticeFor ? (
         <p className="box pc-note">

@@ -1,11 +1,23 @@
 // Paper Check: dán DOI hoặc tên bài báo, nhận báo cáo dễ hiểu về độ tin cậy.
 // Dữ liệu lấy trên server từ Crossref (gồm Retraction Watch) và OpenAlex, xem lib/paper-check.
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { buildReport } from "@/lib/paper-check/analyze";
-import { MAX_QUERY_LENGTH, parseDoi } from "@/lib/paper-check/doi";
-import { fetchCrossrefWork, fetchOpenAlexWork, searchByTitle, type SearchHit } from "@/lib/paper-check/sources";
+import { MAX_QUERY_LENGTH } from "@/lib/paper-check/doi";
+import { arxivUrl, parsePaperId, pubmedUrl } from "@/lib/paper-check/ids";
+import {
+  bareDoi,
+  fetchCrossrefWork,
+  fetchOpenAlexByPmid,
+  fetchOpenAlexWork,
+  searchByTitle,
+  type CrossrefWork,
+  type Fetched,
+  type OpenAlexWork,
+  type SearchHit,
+} from "@/lib/paper-check/sources";
 import { CLOSE_THRESHOLD, rankByTitle } from "@/lib/paper-check/match";
 import { CredibilityReport, Limits } from "@/components/CredibilityReport";
 import { PaperCheckForm } from "@/components/PaperCheckForm";
@@ -35,7 +47,8 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
       </Link>
       <h1 className="ft">Paper Check</h1>
       <p className="lead">
-        Is this paper trustworthy? Paste a DOI (like <code>10.1038/nature14539</code>), a doi.org link or the paper&apos;s title.
+        Is this paper trustworthy? Paste a DOI (like <code>10.1038/nature14539</code>), a doi.org link, an arXiv ID (like{" "}
+        <code>arXiv:1706.03762</code>), a PubMed ID (PMID) or the paper&apos;s title.
         You get a quick, plain-English report on the warning signs, with sources.
       </p>
       <PaperCheckForm defaultValue={q} showExamples={!q} />
@@ -45,26 +58,68 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
   );
 }
 
-async function Result({ q }: { q: string }) {
-  const doi = parseDoi(q);
+const UNREACHABLE = "The paper databases could not be reached right now. Please try again in a minute.";
 
-  if (doi) {
-    const [cr, oa] = await Promise.all([fetchCrossrefWork(doi), fetchOpenAlexWork(doi)]);
-    const report = buildReport(doi, cr, oa);
-    if (report) return <CredibilityReport report={report} />;
-    if (cr.status === "error" || oa.status === "error") {
-      return <div className="empty">The paper databases could not be reached right now. Please try again in a minute.</div>;
+async function Result({ q }: { q: string }) {
+  const id = parsePaperId(q);
+
+  if (id?.kind === "pmid") {
+    // PubMed không có trong Crossref: hỏi OpenAlex DOI của bài này rồi kiểm tra như bình thường
+    const byPmid = await fetchOpenAlexByPmid(id.pmid);
+    if (byPmid.status === "error") return <div className="empty">{UNREACHABLE}</div>;
+    const doi = byPmid.status === "ok" ? bareDoi(byPmid.data.doi) : undefined;
+    const pubmed = (
+      <a href={pubmedUrl(id.pmid)} target="_blank" rel="noopener noreferrer">
+        Open PMID {id.pmid} on PubMed
+      </a>
+    );
+    if (!doi) {
+      return (
+        <div className="empty">
+          {byPmid.status === "ok"
+            ? "This PubMed record has no DOI in the open databases, so Paper Check cannot run its checks on it."
+            : `No paper found for PMID ${id.pmid}. Check the number for typos.`}{" "}
+          {pubmed} to see the record there.
+        </div>
+      );
     }
     return (
-      <div className="empty">
-        No paper found for DOI <code>{doi}</code>. Check for typos, or search by title instead. If this DOI came from an
-        AI chatbot, it may be made up.
-      </div>
+      <DoiResult
+        doi={doi}
+        oa={byPmid}
+        note={
+          <>
+            PubMed ID {id.pmid} was looked up as DOI <code>{doi}</code>. {pubmed}.
+          </>
+        }
+      />
     );
   }
 
+  if (id?.kind === "arxiv") {
+    const link = (
+      <a href={arxivUrl(id.arxivId)} target="_blank" rel="noopener noreferrer">
+        arXiv:{id.arxivId}
+      </a>
+    );
+    return (
+      <DoiResult
+        doi={id.doi}
+        note={<>{link} was looked up as its arXiv DOI.</>}
+        notFound={
+          <>
+            No paper found for {link} in the open databases. Open the link to check that the ID is right. If this
+            reference came from an AI chatbot, the ID may be made up. You can also search by the paper&apos;s title.
+          </>
+        }
+      />
+    );
+  }
+
+  if (id) return <DoiResult doi={id.doi} />;
+
   if (q.length < 10) {
-    return <div className="empty">That is too short to search. Paste a DOI or the full title of the paper.</div>;
+    return <div className="empty">That is too short to search. Paste a DOI, an arXiv ID or the full title of the paper.</div>;
   }
 
   const found = await searchByTitle(q);
@@ -129,6 +184,56 @@ async function Result({ q }: { q: string }) {
         </details>
       ) : null}
     </section>
+  );
+}
+
+// Kiểm tra một DOI. oa: bản ghi OpenAlex đã có sẵn (ví dụ tra từ PMID) để khỏi gọi lại.
+async function DoiResult({
+  doi,
+  oa: knownOa,
+  note,
+  notFound,
+}: {
+  doi: string;
+  oa?: Fetched<OpenAlexWork>;
+  note?: ReactNode;
+  notFound?: ReactNode;
+}) {
+  const [cr, oa] = await Promise.all([fetchCrossrefWork(doi), knownOa ?? fetchOpenAlexWork(doi)]);
+
+  // OpenAlex gộp bản arXiv với bản đã xuất bản: khi tra DOI arXiv mà nhận về bản ghi có DOI khác,
+  // kiểm tra bản đã xuất bản (dữ liệu tạp chí, trích dẫn là của bản đó) và nói rõ điều này.
+  const oaDoi = oa.status === "ok" ? bareDoi(oa.data.doi) : undefined;
+  if (doi.startsWith("10.48550/arxiv.") && oaDoi && oaDoi !== doi && cr.status !== "ok") {
+    const published: Fetched<CrossrefWork> = await fetchCrossrefWork(oaDoi);
+    const report = buildReport(oaDoi, published, oa);
+    if (report) {
+      return (
+        <CredibilityReport
+          report={report}
+          note={
+            <>
+              {note} This preprint also has a published version, so the report below is for that version (DOI{" "}
+              <code>{oaDoi}</code>).
+            </>
+          }
+        />
+      );
+    }
+  }
+
+  const report = buildReport(doi, cr, oa);
+  if (report) return <CredibilityReport report={report} note={note} />;
+  if (cr.status === "error" || oa.status === "error") return <div className="empty">{UNREACHABLE}</div>;
+  return (
+    <div className="empty">
+      {notFound ?? (
+        <>
+          No paper found for DOI <code>{doi}</code>. Check for typos, or search by title instead. If this DOI came from
+          an AI chatbot, it may be made up.
+        </>
+      )}
+    </div>
   );
 }
 

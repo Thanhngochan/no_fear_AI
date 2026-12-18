@@ -161,6 +161,12 @@ export function buildReport(
   const o = merged ? undefined : oaAny;
   if (!c && !o) return null;
 
+  // DOI của arXiv do DataCite cấp, không phải Crossref, nên Crossref không có bản ghi là bình thường
+  const isArxiv = doi.startsWith("10.48550/arxiv.");
+  const noCrossref = isArxiv
+    ? "This is an arXiv DOI. arXiv registers its DOIs with DataCite, not Crossref, so Crossref's retraction data (including Retraction Watch) does not cover it. arXiv marks withdrawn papers on the paper's own page."
+    : "Crossref has no record of this DOI (or could not be reached), so notices from Retraction Watch could not be checked.";
+
   const unavailable: string[] = [];
   if (cr.status === "error") unavailable.push("Crossref");
   if (oa.status === "error") unavailable.push("OpenAlex");
@@ -273,7 +279,7 @@ export function buildReport(
         title: c ? "No retraction, correction or expression of concern found." : "Could not check retraction notices.",
         details: c
           ? ["Checked against Crossref, which includes the Retraction Watch database, and OpenAlex. Databases can lag by weeks, so a very recent retraction might not show yet."]
-          : ["Crossref has no record of this DOI (or could not be reached), so notices from Retraction Watch could not be checked. OpenAlex does not mark it as retracted."],
+          : [`${noCrossref} OpenAlex does not mark it as retracted.`],
         source: c ? "Crossref (including Retraction Watch data) and OpenAlex" : "OpenAlex",
       });
     }
@@ -305,7 +311,9 @@ export function buildReport(
         "A preprint is shared before (or without) review by independent experts. It can be good science, but nobody outside the author team has formally checked it yet.",
         preprintOf.length
           ? "A published version is linked to this preprint. Check that version instead, since it went through a journal's review."
-          : "No published version is linked to it in Crossref. That can mean it is still under review, was rejected, or the link was simply not recorded.",
+          : isArxiv
+            ? "Many arXiv papers are later published in a journal or at a conference, sometimes under a different title or DOI. Search the title to look for that version."
+            : "No published version is linked to it in Crossref. That can mean it is still under review, was rejected, or the link was simply not recorded.",
       ],
       links: preprintOf.map((d) => ({ href: `/tools/paper-check?q=${encodeURIComponent(d)}`, text: `Check the published version (${d})` })),
       source: "Crossref and OpenAlex",
@@ -498,7 +506,13 @@ export function buildReport(
           headline: "No red flags found in the basic checks.",
           reasons: [
             "That does not prove the findings are right. It means no retraction or concern notice was found and none of the checks below raised a warning.",
-            ...(c ? [] : ["Crossref has no record of this DOI, so retraction notices could only be partly checked."]),
+            ...(c
+              ? []
+              : [
+                  isArxiv
+                    ? "This is an arXiv DOI, which Crossref does not cover, so retraction notices could only be partly checked."
+                    : "Crossref has no record of this DOI, so retraction notices could only be partly checked.",
+                ]),
           ],
         };
 

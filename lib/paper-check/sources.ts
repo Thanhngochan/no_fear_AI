@@ -135,6 +135,16 @@ export async function fetchOpenAlexWork(doi: string): Promise<Fetched<OpenAlexWo
   return getJson<OpenAlexWork>(`${OPENALEX}/works/doi:${doiPath(doi)}`, openAlexHeaders());
 }
 
+// Tra bài theo mã PubMed (PMID) để lấy DOI, rồi kiểm tra như bình thường
+export async function fetchOpenAlexByPmid(pmid: string): Promise<Fetched<OpenAlexWork>> {
+  return getJson<OpenAlexWork>(`${OPENALEX}/works/pmid:${encodeURIComponent(pmid)}`, openAlexHeaders());
+}
+
+// DOI trong bản ghi OpenAlex là link đầy đủ (https://doi.org/...): chỉ giữ phần mã, viết thường
+export function bareDoi(doi: string | null | undefined): string | undefined {
+  return doi ? doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").toLowerCase() : undefined;
+}
+
 // Tìm bài theo tên: lấy vài kết quả gần nhất từ OpenAlex (có cả arXiv, xếp theo độ liên quan)
 // và Crossref, bỏ trùng DOI, để người dùng tự chọn đúng bài.
 export async function searchByTitle(query: string): Promise<Fetched<SearchHit[]>> {

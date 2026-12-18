@@ -6,6 +6,7 @@ import { MAX_QUERY_LENGTH } from "@/lib/paper-check/doi";
 export const PAPER_CHECK_EXAMPLES = [
   { q: "10.1038/nature14539", text: "A highly cited journal article" },
   { q: "10.1101/2020.04.14.20062463", text: "A preprint" },
+  { q: "arXiv:1706.03762", text: "An arXiv ID" },
   { q: "10.1016/S0140-6736(97)11096-0", text: "A retracted paper" },
 ];
 
@@ -22,7 +23,7 @@ export function PaperCheckForm({
     <>
       <Form action="/tools/paper-check" className="pc-form">
         <label htmlFor={id} className="sr-only">
-          DOI or paper title
+          DOI, arXiv ID, PubMed ID or paper title
         </label>
         <input
           id={id}
@@ -30,7 +31,7 @@ export function PaperCheckForm({
           className="search"
           defaultValue={defaultValue}
           maxLength={MAX_QUERY_LENGTH}
-          placeholder="DOI, doi.org link or paper title"
+          placeholder="DOI, arXiv ID, PMID or paper title"
           required
           autoComplete="off"
         />
