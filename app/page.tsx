@@ -8,6 +8,7 @@ import { PostCard } from "@/components/PostCard";
 import { Pager } from "@/components/Pager";
 import { TopicChips } from "@/components/TopicChips";
 import { PaperCheckForm } from "@/components/PaperCheckForm";
+import { NewsletterForm } from "@/components/NewsletterForm";
 
 // Link cũ dạng /?cat=ai vẫn dùng được: chuyển sang trang chủ đề mới
 const LEGACY_CATEGORIES: Record<string, Category> = { ai: "ai-basics", security: "security" };
@@ -105,6 +106,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
           </>
         )}
         <Pager page={page} hasMore={hasMore} href={(n) => (n === 1 ? "/" : `/?page=${n}`)} />
+        <NewsletterForm source="home" />
       </div>
     </>
   );

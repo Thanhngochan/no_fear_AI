@@ -4,7 +4,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
-import { buildReport } from "@/lib/paper-check/analyze";
+import { after } from "next/server";
+import { env } from "@/lib/env";
+import { logPaperCheckEvent } from "@/lib/paper-check/events";
+import type { PcInputKind, PcOutcome } from "@/lib/paper-check/outcome";
+import { PaperCheckActions } from "@/components/PaperCheckActions";
+import { NewsletterForm } from "@/components/NewsletterForm";
+import { buildReport, type Report } from "@/lib/paper-check/analyze";
 import { MAX_QUERY_LENGTH } from "@/lib/paper-check/doi";
 import { arxivUrl, parsePaperId, pubmedUrl } from "@/lib/paper-check/ids";
 import {
@@ -54,6 +60,7 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
       <PaperCheckForm defaultValue={q} showExamples={!q} />
       {q ? <Result q={q} /> : null}
       <Limits />
+      <NewsletterForm source="paper-check" />
     </div>
   );
 }
@@ -66,7 +73,7 @@ async function Result({ q }: { q: string }) {
   if (id?.kind === "pmid") {
     // PubMed không có trong Crossref: hỏi OpenAlex DOI của bài này rồi kiểm tra như bình thường
     const byPmid = await fetchOpenAlexByPmid(id.pmid);
-    if (byPmid.status === "error") return <div className="empty">{UNREACHABLE}</div>;
+    if (byPmid.status === "error") return <Unreachable kind="pmid" />;
     const doi = byPmid.status === "ok" ? bareDoi(byPmid.data.doi) : undefined;
     const pubmed = (
       <a href={pubmedUrl(id.pmid)} target="_blank" rel="noopener noreferrer">
@@ -75,16 +82,20 @@ async function Result({ q }: { q: string }) {
     );
     if (!doi) {
       return (
-        <div className="empty">
-          {byPmid.status === "ok"
-            ? "This PubMed record has no DOI in the open databases, so Paper Check cannot run its checks on it."
-            : `No paper found for PMID ${id.pmid}. Check the number for typos.`}{" "}
-          {pubmed} to see the record there.
-        </div>
+        <Tracked outcome={{ kind: "pmid", result: "not_found" }} q={q}>
+          <div className="empty">
+            {byPmid.status === "ok"
+              ? "This PubMed record has no DOI in the open databases, so Paper Check cannot run its checks on it."
+              : `No paper found for PMID ${id.pmid}. Check the number for typos.`}{" "}
+            {pubmed} to see the record there.
+          </div>
+        </Tracked>
       );
     }
     return (
       <DoiResult
+        q={q}
+        kind="pmid"
         doi={doi}
         oa={byPmid}
         note={
@@ -104,6 +115,8 @@ async function Result({ q }: { q: string }) {
     );
     return (
       <DoiResult
+        q={q}
+        kind="arxiv"
         doi={id.doi}
         note={<>{link} was looked up as its arXiv DOI.</>}
         notFound={
@@ -116,14 +129,16 @@ async function Result({ q }: { q: string }) {
     );
   }
 
-  if (id) return <DoiResult doi={id.doi} />;
+  if (id) return <DoiResult q={q} kind="doi" doi={id.doi} />;
 
   if (q.length < 10) {
+    after(() => logPaperCheckEvent("check", { kind: "title", result: "too_short" }));
     return <div className="empty">That is too short to search. Paste a DOI, an arXiv ID or the full title of the paper.</div>;
   }
 
   const found = await searchByTitle(q);
   if (found.status !== "ok") {
+    after(() => logPaperCheckEvent("check", { kind: "title", result: "error" }));
     return <div className="empty">The search could not be completed right now. Please try again in a minute.</div>;
   }
   // Chấm độ giống giữa tên đã nhập và tên từng bài tìm được (lib/paper-check/match.ts)
@@ -132,68 +147,104 @@ async function Result({ q }: { q: string }) {
   const unrelated = ranked.filter((r) => r.score < CLOSE_THRESHOLD).map((r) => r.hit);
 
   return (
-    <section className="pc-hits">
-      {level === "none" ? (
-        <section className="pc-overall lv-red" aria-live="polite">
-          <span className="pc-icon" aria-hidden="true">
-            ✕
-          </span>
-          <div>
-            <h2>No paper with this title was found.</h2>
-            <p>It may not exist: AI chatbots sometimes make up references that look real.</p>
-            <ul>
-              <li>Check the spelling, or copy the title straight from where you saw it.</li>
-              <li>If you have the DOI, paste that instead. It is the most reliable way to find a paper.</li>
-              <li>
-                Paper Check searches Crossref and OpenAlex. They cover most journal articles and preprints, but not
-                every book, thesis or report, so a missing result is a warning sign, not final proof.
-              </li>
-            </ul>
-          </div>
-        </section>
-      ) : level === "close" ? (
-        <section className="pc-overall lv-caution" aria-live="polite">
-          <span className="pc-icon" aria-hidden="true">
-            !
-          </span>
-          <div>
-            <h2>No exact title match.</h2>
-            <p>
-              The papers below have similar titles. Check that the authors, journal and year match your reference
-              before you rely on it. If the reference came from an AI chatbot, it may be made up.
-            </p>
-          </div>
-        </section>
-      ) : null}
+    <Tracked outcome={{ kind: "title", result: `title_${level}` }} q={q}>
+      <section className="pc-hits">
+        {level === "none" ? (
+          <section className="pc-overall lv-red" aria-live="polite">
+            <span className="pc-icon" aria-hidden="true">
+              ✕
+            </span>
+            <div>
+              <h2>No paper with this title was found.</h2>
+              <p>It may not exist: AI chatbots sometimes make up references that look real.</p>
+              <ul>
+                <li>Check the spelling, or copy the title straight from where you saw it.</li>
+                <li>If you have the DOI, paste that instead. It is the most reliable way to find a paper.</li>
+                <li>
+                  Paper Check searches Crossref and OpenAlex. They cover most journal articles and preprints, but not
+                  every book, thesis or report, so a missing result is a warning sign, not final proof.
+                </li>
+              </ul>
+            </div>
+          </section>
+        ) : level === "close" ? (
+          <section className="pc-overall lv-caution" aria-live="polite">
+            <span className="pc-icon" aria-hidden="true">
+              !
+            </span>
+            <div>
+              <h2>No exact title match.</h2>
+              <p>
+                The papers below have similar titles. Check that the authors, journal and year match your reference
+                before you rely on it. If the reference came from an AI chatbot, it may be made up.
+              </p>
+            </div>
+          </section>
+        ) : null}
 
-      {similar.length ? (
-        <>
-          <h2 className="sub">{level === "match" ? "Which paper did you mean?" : "Similar titles"}</h2>
-          <p className="meta">Pick the one that matches the authors, journal and year.</p>
-          <HitList hits={similar} />
-        </>
-      ) : null}
+        {similar.length ? (
+          <>
+            <h2 className="sub">{level === "match" ? "Which paper did you mean?" : "Similar titles"}</h2>
+            <p className="meta">Pick the one that matches the authors, journal and year.</p>
+            <HitList hits={similar} />
+          </>
+        ) : null}
 
-      {unrelated.length ? (
-        <details className="pc-unrelated">
-          <summary>
-            {similar.length ? "Other search results" : "Show the closest search results anyway"} ({unrelated.length}, titles
-            don&apos;t match)
-          </summary>
-          <HitList hits={unrelated} />
-        </details>
-      ) : null}
-    </section>
+        {unrelated.length ? (
+          <details className="pc-unrelated">
+            <summary>
+              {similar.length ? "Other search results" : "Show the closest search results anyway"} ({unrelated.length}, titles
+              don&apos;t match)
+            </summary>
+            <HitList hits={unrelated} />
+          </details>
+        ) : null}
+      </section>
+    </Tracked>
   );
+}
+
+// Ghi một lượt kiểm tra (sau khi trang đã gửi đi, không làm chậm trang) và hiện nút 👍👎 + chia sẻ.
+function Tracked({
+  outcome,
+  q,
+  shareTitle = "Paper Check result",
+  children,
+}: {
+  outcome: PcOutcome;
+  q: string;
+  shareTitle?: string;
+  children: ReactNode;
+}) {
+  after(() => logPaperCheckEvent("check", outcome));
+  return (
+    <>
+      {children}
+      <PaperCheckActions
+        outcome={outcome}
+        shareTitle={shareTitle}
+        shareUrl={`${env.siteUrl}/tools/paper-check?q=${encodeURIComponent(q)}`}
+      />
+    </>
+  );
+}
+
+function Unreachable({ kind }: { kind: PcInputKind }) {
+  after(() => logPaperCheckEvent("check", { kind, result: "error" }));
+  return <div className="empty">{UNREACHABLE}</div>;
 }
 
 // Kiểm tra một DOI. oa: bản ghi OpenAlex đã có sẵn (ví dụ tra từ PMID) để khỏi gọi lại.
 async function DoiResult({
+  q,
+  kind,
   doi,
   oa: knownOa,
   note,
   notFound,
 }: {
+  q: string;
+  kind: PcInputKind;
   doi: string;
   oa?: Fetched<OpenAlexWork>;
   note?: ReactNode;
@@ -209,32 +260,46 @@ async function DoiResult({
     const report = buildReport(oaDoi, published, oa);
     if (report) {
       return (
-        <CredibilityReport
-          report={report}
-          note={
-            <>
-              {note} This preprint also has a published version, so the report below is for that version (DOI{" "}
-              <code>{oaDoi}</code>).
-            </>
-          }
-        />
+        <Tracked outcome={reportOutcome(kind, report)} q={report.doi} shareTitle={`Paper Check: ${report.paper.title}`}>
+          <CredibilityReport
+            report={report}
+            note={
+              <>
+                {note} This preprint also has a published version, so the report below is for that version (DOI{" "}
+                <code>{oaDoi}</code>).
+              </>
+            }
+          />
+        </Tracked>
       );
     }
   }
 
   const report = buildReport(doi, cr, oa);
-  if (report) return <CredibilityReport report={report} note={note} />;
-  if (cr.status === "error" || oa.status === "error") return <div className="empty">{UNREACHABLE}</div>;
+  if (report) {
+    return (
+      <Tracked outcome={reportOutcome(kind, report)} q={report.doi} shareTitle={`Paper Check: ${report.paper.title}`}>
+        <CredibilityReport report={report} note={note} />
+      </Tracked>
+    );
+  }
+  if (cr.status === "error" || oa.status === "error") return <Unreachable kind={kind} />;
   return (
-    <div className="empty">
-      {notFound ?? (
-        <>
-          No paper found for DOI <code>{doi}</code>. Check for typos, or search by title instead. If this DOI came from
-          an AI chatbot, it may be made up.
-        </>
-      )}
-    </div>
+    <Tracked outcome={{ kind, result: "not_found" }} q={q}>
+      <div className="empty">
+        {notFound ?? (
+          <>
+            No paper found for DOI <code>{doi}</code>. Check for typos, or search by title instead. If this DOI came
+            from an AI chatbot, it may be made up.
+          </>
+        )}
+      </div>
+    </Tracked>
   );
+}
+
+function reportOutcome(kind: PcInputKind, report: Report): PcOutcome {
+  return { kind, result: report.noticeFor ? "notice" : report.overall.level };
 }
 
 function HitList({ hits }: { hits: SearchHit[] }) {

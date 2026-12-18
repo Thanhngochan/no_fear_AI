@@ -191,3 +191,9 @@ article .lead{font-size:18px;color:var(--mute)}
 /* Paper Check: cảnh báo khi không tìm thấy bài trùng tên */
 .pc-hits .pc-overall{margin:8px 0 4px}.pc-overall p{margin:6px 0 0}
 .pc-unrelated{margin-top:24px}.pc-unrelated summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center;font-weight:500}
+/* Paper Check: 👍👎 và chia sẻ dưới kết quả; ô đăng ký nhận tin */
+.pc-actions{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin:16px 0 4px;padding:12px 0;border-top:1px solid var(--line)}
+.pc-vote{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pc-vote .okm{margin:0}
+.pc-share{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.newsletter{margin-top:28px}.newsletter h2{font-size:22px;margin:0 0 6px}.newsletter p{margin:6px 0}.newsletter .pc-form{margin:12px 0 6px}
+.stats{width:100%;border-collapse:collapse;margin:8px 0 20px;font-size:15px}.stats th,.stats td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.stats thead th{font-size:13px;color:var(--mute);font-weight:600}.stats td{font-variant-numeric:tabular-nums}
