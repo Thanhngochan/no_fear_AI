@@ -1,7 +1,7 @@
 // Biến dữ liệu thô từ Crossref + OpenAlex thành một báo cáo dễ đọc.
 // Hàm thuần (không gọi mạng) để dễ kiểm tra bằng dữ liệu mẫu.
 // Nguyên tắc: chỉ nói điều dữ liệu cho thấy, ghi rõ nguồn, và nói rõ khi không biết.
-import { cleanText } from "./text";
+import { cleanText, venueCase } from "./text";
 import type { CrossrefUpdate, CrossrefWork, DateParts, Fetched, OpenAlexWork } from "./sources";
 
 export type Level = "red" | "caution" | "good" | "info" | "unknown";
@@ -131,6 +131,7 @@ const CROSSREF_TYPES: Record<string, string> = {
 const OPENALEX_TYPES: Record<string, string> = {
   article: "Article",
   preprint: "Preprint",
+  "conference-paper": "Conference paper",
   review: "Review article",
   "book-chapter": "Book chapter",
   book: "Book",
@@ -161,6 +162,12 @@ export function buildReport(
   const o = merged ? undefined : oaAny;
   if (!c && !o) return null;
 
+  // DOI của arXiv do DataCite cấp, không phải Crossref, nên Crossref không có bản ghi là bình thường
+  const isArxiv = doi.startsWith("10.48550/arxiv.");
+  const noCrossref = isArxiv
+    ? "This is an arXiv DOI. arXiv registers its DOIs with DataCite, not Crossref, so Crossref's retraction data (including Retraction Watch) does not cover it. arXiv marks withdrawn papers on the paper's own page."
+    : "Crossref has no record of this DOI (or could not be reached), so notices from Retraction Watch could not be checked.";
+
   const unavailable: string[] = [];
   if (cr.status === "error") unavailable.push("Crossref");
   if (oa.status === "error") unavailable.push("OpenAlex");
@@ -170,7 +177,7 @@ export function buildReport(
   const year = yearOf(c?.published) ?? yearOf(c?.issued) ?? o?.publication_year ?? undefined;
   const venue =
     cleanText(c?.["container-title"]?.[0]) ||
-    cleanText(source?.display_name) ||
+    venueCase(cleanText(source?.display_name)) ||
     cleanText(c?.institution?.[0]?.name) ||
     undefined;
   const publisher = cleanText(c?.publisher) || cleanText(source?.host_organization_name) || undefined;
@@ -178,7 +185,11 @@ export function buildReport(
     (crossrefPreprint && "Preprint") ||
     (o?.type && OPENALEX_TYPES[o.type]) || (c?.type && CROSSREF_TYPES[c.type]) || cleanText(c?.type ?? o?.type) || "Unknown type";
 
-  const names = (c?.author ?? []).map((a) => cleanText(a.family ? `${a.given ?? ""} ${a.family}` : a.name)).filter(Boolean);
+  const crossrefNames = (c?.author ?? []).map((a) => cleanText(a.family ? `${a.given ?? ""} ${a.family}` : a.name)).filter(Boolean);
+  // Bài không có trong Crossref (ví dụ arXiv): lấy tên tác giả từ OpenAlex
+  const names = crossrefNames.length
+    ? crossrefNames
+    : (o?.authorships ?? []).map((a) => cleanText(a.author?.display_name)).filter(Boolean);
   const authors = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
 
   const signals: Signal[] = [];
@@ -273,7 +284,7 @@ export function buildReport(
         title: c ? "No retraction, correction or expression of concern found." : "Could not check retraction notices.",
         details: c
           ? ["Checked against Crossref, which includes the Retraction Watch database, and OpenAlex. Databases can lag by weeks, so a very recent retraction might not show yet."]
-          : ["Crossref has no record of this DOI (or could not be reached), so notices from Retraction Watch could not be checked. OpenAlex does not mark it as retracted."],
+          : [`${noCrossref} OpenAlex does not mark it as retracted.`],
         source: c ? "Crossref (including Retraction Watch data) and OpenAlex" : "OpenAlex",
       });
     }
@@ -305,7 +316,9 @@ export function buildReport(
         "A preprint is shared before (or without) review by independent experts. It can be good science, but nobody outside the author team has formally checked it yet.",
         preprintOf.length
           ? "A published version is linked to this preprint. Check that version instead, since it went through a journal's review."
-          : "No published version is linked to it in Crossref. That can mean it is still under review, was rejected, or the link was simply not recorded.",
+          : isArxiv
+            ? "Many arXiv papers are later published in a journal or at a conference, sometimes under a different title or DOI. Search the title to look for that version."
+            : "No published version is linked to it in Crossref. That can mean it is still under review, was rejected, or the link was simply not recorded.",
       ],
       links: preprintOf.map((d) => ({ href: `/tools/paper-check?q=${encodeURIComponent(d)}`, text: `Check the published version (${d})` })),
       source: "Crossref and OpenAlex",
@@ -348,7 +361,7 @@ export function buildReport(
   if (source && source.type === "journal") {
     const details: string[] = [];
     let level: Level = "info";
-    const line = `${cleanText(source.display_name)}${publisher ? `, published by ${publisher}` : ""}.`;
+    const line = `${venueCase(cleanText(source.display_name))}${publisher ? `, published by ${publisher}` : ""}.`;
     if (source.is_core) {
       level = "good";
       details.push("The journal is on the CWTS Core Sources list (used for the Leiden Ranking): an international scientific journal whose papers regularly cite and are cited by other core journals.");
@@ -442,12 +455,11 @@ export function buildReport(
   }
 
   // 6. Tài trợ và xung đột lợi ích
-  const funders = [
-    ...new Set([
-      ...(c?.funder ?? []).map((f) => cleanText(f.name)),
-      ...(o?.funders ?? []).map((f) => cleanText(f.display_name)),
-    ].filter(Boolean)),
-  ];
+  const crossrefFunders = (c?.funder ?? []).map((f) => cleanText(f.name)).filter(Boolean);
+  const openAlexFunders = (o?.funders ?? []).map((f) => cleanText(f.display_name)).filter(Boolean);
+  const funders = [...new Set([...crossrefFunders, ...openAlexFunders])];
+  // OpenAlex ghép nhà tài trợ tự động nên đôi khi sai (nhất là bài có nhiều phiên bản)
+  const fundersOnlyFromOpenAlex = funders.length > 0 && crossrefFunders.length === 0;
   signals.push({
     key: "funding",
     label: "Funding & conflicts of interest",
@@ -456,6 +468,9 @@ export function buildReport(
     details: [
       "Conflicts of interest are not available in open databases, so this tool cannot check them. Read the paper's \"Competing interests\" or \"Funding\" section, and ask: does the funder gain if the result comes out a certain way?",
       ...(funders.length ? [] : ["Missing funding data does not mean there was no funding; many publishers simply do not send it."]),
+      ...(fundersOnlyFromOpenAlex
+        ? ["This funder list comes only from OpenAlex, which matches funders to papers automatically and is sometimes wrong. Check the paper's acknowledgements to confirm."]
+        : []),
     ],
     source: "Crossref and OpenAlex",
   });
@@ -498,7 +513,13 @@ export function buildReport(
           headline: "No red flags found in the basic checks.",
           reasons: [
             "That does not prove the findings are right. It means no retraction or concern notice was found and none of the checks below raised a warning.",
-            ...(c ? [] : ["Crossref has no record of this DOI, so retraction notices could only be partly checked."]),
+            ...(c
+              ? []
+              : [
+                  isArxiv
+                    ? "This is an arXiv DOI, which Crossref does not cover, so retraction notices could only be partly checked."
+                    : "Crossref has no record of this DOI, so retraction notices could only be partly checked.",
+                ]),
           ],
         };
 
