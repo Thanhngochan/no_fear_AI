@@ -5,6 +5,7 @@ import { getCurrentUser, getSiteCounts } from "@/lib/data";
 import { env, isSupabaseConfigured } from "@/lib/env";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import { SignInLink } from "@/components/SignInLink";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { SiteNav, type NavLink } from "@/components/SiteNav";
 import "./globals.css";
 
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/about#how-we-verify">How articles are checked</Link> · <Link href="/privacy">Privacy policy</Link>
           </span>
         </footer>
+        <SiteAnalytics />
       </body>
     </html>
   );

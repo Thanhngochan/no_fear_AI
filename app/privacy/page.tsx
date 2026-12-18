@@ -15,6 +15,14 @@ export default function Privacy() {
           If you sign in: your email address (for the login link) and the display name you choose. If you post:
           your threads, replies and comments, and the time you posted them.
         </p>
+        <h2>Visitor statistics</h2>
+        <p>
+          To see which pages people read, this site uses Vercel Web Analytics. It does not use tracking cookies, does
+          not tie visits to your IP address, and does not follow you to other sites. A visit is counted with a
+          short-lived code that is thrown away after 24 hours. Search text you type into Paper Check is removed before
+          anything is counted. I only see totals: which pages were read, rough location (country or city), device,
+          browser, and which site sent visitors here.
+        </p>
         <h2>What I don&apos;t do</h2>
         <ul>
           <li>I don&apos;t sell or share your data.</li>
