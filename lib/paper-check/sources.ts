@@ -160,7 +160,7 @@ export async function searchByTitle(query: string): Promise<Fetched<SearchHit[]>
   return { status: "ok", data: hits.slice(0, 6) };
 }
 
-async function searchCrossref(query: string): Promise<Fetched<SearchHit[]>> {
+export async function searchCrossref(query: string): Promise<Fetched<SearchHit[]>> {
   const params = new URLSearchParams({
     "query.bibliographic": query,
     rows: "4",
@@ -187,7 +187,7 @@ async function searchCrossref(query: string): Promise<Fetched<SearchHit[]>> {
   return { status: "ok", data: hits };
 }
 
-async function searchOpenAlex(query: string): Promise<Fetched<SearchHit[]>> {
+export async function searchOpenAlex(query: string): Promise<Fetched<SearchHit[]>> {
   const params = new URLSearchParams({
     search: query,
     per_page: "4",

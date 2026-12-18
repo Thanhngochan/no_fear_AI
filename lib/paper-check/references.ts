@@ -1,0 +1,211 @@
+// Kiểm tra cả danh sách tài liệu tham khảo: tách danh sách thành từng trích dẫn,
+// đoán tên bài / năm / tác giả đầu, rồi so với bài tìm được.
+// File này chỉ có hàm thuần (không gọi mạng) để test được; phần gọi API nằm ở reference-lookup.ts.
+import { parsePaperId, type PaperId } from "./ids";
+import { normalizeTitle, titleSimilarity, CLOSE_THRESHOLD, MATCH_THRESHOLD } from "./match";
+
+export const MAX_REFERENCES = 25;
+export const MAX_LIST_LENGTH = 20000;
+
+// ---------- Tách danh sách ----------
+
+const NUMBERING = /^\s*(?:\[\d{1,3}\]|\(\d{1,3}\)|\d{1,3}[.)])\s+/;
+const HEADING = /^(?:references?|bibliography|works cited|reference list|sources|tài liệu tham khảo)\s*:?$/i;
+// Dòng nối tiếp của trích dẫn trước (khi dán từ PDF, một trích dẫn bị ngắt thành nhiều dòng)
+const CONTINUATION = /^(?:\p{Ll}|https?:|doi:|10\.\d{4,9}\/|&|\(|\d{1,4}[-–(:,])/u;
+
+export function splitReferences(text: string): string[] {
+  const clean = text.replace(/\r\n?/g, "\n").slice(0, MAX_LIST_LENGTH);
+  let items: string[];
+  if (/\n[ \t]*\n/.test(clean)) {
+    // Có dòng trống: mỗi khối là một trích dẫn
+    items = clean.split(/\n[ \t]*\n/).map((b) => b.replace(/\s*\n\s*/g, " "));
+  } else {
+    items = [];
+    for (const line of clean.split("\n")) {
+      const t = line.trim();
+      if (!t) continue;
+      const prev = items.length ? items[items.length - 1] : undefined;
+      if (prev !== undefined && !NUMBERING.test(t) && (CONTINUATION.test(t) || /[-–]$/.test(prev))) {
+        // Từ bị ngắt bằng dấu gạch nối ở cuối dòng thì nối liền, còn lại thêm khoảng trắng
+        items[items.length - 1] = /\p{L}-$/u.test(prev) ? prev.slice(0, -1) + t : `${prev} ${t}`;
+      } else {
+        items.push(t);
+      }
+    }
+  }
+  return items
+    .map((s) => s.replace(NUMBERING, "").replace(/\s+/g, " ").trim())
+    .filter((s) => s.length >= 15 && !HEADING.test(s));
+}
+
+// ---------- Đọc một trích dẫn ----------
+
+export type ParsedReference = {
+  raw: string;
+  id: PaperId | null;
+  title?: string;
+  year?: number;
+  firstAuthor?: string;
+};
+
+const NAME = String.raw`\p{Lu}[\p{L}'’\-]+`;
+// APA / Harvard: "Vaswani, A., ..." hoặc "van der Berg, J."
+const AUTHOR_COMMA = new RegExp(String.raw`^((?:(?:van|von|de|der|den|da|di|du|le|la)\s+)*${NAME}(?:[\s-]${NAME})?)\s*,\s*\p{Lu}`, "u");
+// IEEE: "A. Vaswani, N. Shazeer" hoặc "A. N. Gomez"
+const AUTHOR_INITIALS_FIRST = new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*(${NAME})`, "u");
+// Vancouver: "Vaswani A, Shazeer N" hoặc "Zhu N, Zhang D"
+const AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
+
+// Năm trong ngoặc kiểu APA: (2017), (2017a), (2020, March 3)
+const APA_YEAR = /\((\d{4})[a-z]?(?:,[^)]{0,30})?\)/;
+const ANY_YEAR = /\b(1[89]\d\d|20\d\d)[a-z]?\b/;
+
+function stripLinks(s: string) {
+  return s
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/\bdoi:\s*\S+/gi, " ")
+    .replace(/\b10\.\d{4,9}\/\S+/g, " ")
+    .replace(/\barxiv:\s*\S+/gi, " ")
+    .replace(/\bpmid:?\s*\d+/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cleanTitle(t: string | undefined): string | undefined {
+  const s = t
+    ?.replace(/^[\s"“”'‘’*_]+|[\s"“”'‘’*_,.;:]+$/g, "")
+    .replace(/\s*\[[^\]]*\]\s*$/, "") // [Preprint], [Conference presentation]
+    .trim();
+  return s && s.split(" ").length >= 2 && s.length >= 8 ? s : undefined;
+}
+
+// Câu đầu tiên của chuỗi: dừng ở ". " (không dừng ở chữ viết tắt một chữ cái như "J. ")
+function firstSentence(s: string): string {
+  const m = s.match(/^(.+?[?!]|.+?[^\s.]{2}(?=\.(?:\s|$)))/);
+  return (m ? m[1] : s).trim();
+}
+
+function isAuthorList(s: string): boolean {
+  // Toàn tên + chữ viết tắt: "Vaswani A, Shazeer N, Parmar N" hoặc "Smith, J., & Lee, K"
+  const words = s.replace(/[,&;]/g, " ").split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const initials = words.filter((w) => /^(?:\p{Lu}\.?){1,3}$/u.test(w) || /^(?:et|al\.?|and)$/i.test(w)).length;
+  return initials / words.length >= 0.35;
+}
+
+export function parseReference(raw: string): ParsedReference {
+  const text = raw.trim();
+  const id = parsePaperId(text);
+  const plain = stripLinks(text);
+
+  const firstAuthor = (plain.match(AUTHOR_COMMA) ?? plain.match(AUTHOR_INITIALS_FIRST) ?? plain.match(AUTHOR_VANCOUVER))?.[1];
+
+  let title: string | undefined;
+  // 1. Tên trong ngoặc kép (IEEE, MLA, Chicago)
+  const quoted = plain.match(/[“"]([^”"]{8,}?)[,.]?[”"]/);
+  if (quoted) title = cleanTitle(quoted[1]);
+  // 2. APA / Harvard: ngay sau "(năm)."
+  if (!title) {
+    const apa = plain.match(APA_YEAR);
+    if (apa?.index !== undefined) {
+      const rest = plain.slice(apa.index + apa[0].length).replace(/^[\s.,:]+/, "");
+      title = cleanTitle(firstSentence(rest));
+    }
+  }
+  // 3. Vancouver và kiểu khác: câu đầu tiên không phải danh sách tác giả
+  if (!title) {
+    for (const sentence of plain.split(/(?<=[^\s.]{2}[.?!])\s+/)) {
+      if (!isAuthorList(sentence) && sentence.split(" ").length >= 3) {
+        title = cleanTitle(firstSentence(sentence));
+        break;
+      }
+    }
+  }
+
+  // Năm: kiểu APA "(2017)" trước; nếu không có thì tìm SAU tên bài, vì tên bài có thể chứa năm
+  // (ví dụ "... pneumonia in China, 2019. N Engl J Med. 2020;382")
+  let yearMatch = plain.match(APA_YEAR);
+  if (!yearMatch && title) {
+    const at = plain.indexOf(title);
+    if (at >= 0) yearMatch = plain.slice(at + title.length).match(ANY_YEAR);
+  }
+  yearMatch ??= plain.match(ANY_YEAR);
+  const year = yearMatch ? Number(yearMatch[1]) : undefined;
+
+  return { raw: text, id, title, year, firstAuthor };
+}
+
+// ---------- So trích dẫn với bài tìm được ----------
+
+export type Candidate = { doi: string; title: string; year?: number; firstAuthor?: string; journal?: string };
+
+export type MatchJudgement = {
+  status: "found" | "check" | "not_found";
+  score: number;
+  notes: string[];
+};
+
+function sameAuthor(a: string | undefined, b: string | undefined): boolean | undefined {
+  if (!a || !b) return undefined;
+  const x = normalizeTitle(a).replace(/\s+/g, "");
+  const y = normalizeTitle(b).replace(/\s+/g, "");
+  if (!x || !y) return undefined;
+  return x === y || x.endsWith(y) || y.endsWith(x);
+}
+
+export function yearsMatch(cited: number | undefined, found: number | undefined): boolean | undefined {
+  if (!cited || !found) return undefined;
+  // Lệch 1 năm là bình thường (bản online trước, bản in sau; preprint rồi mới xuất bản)
+  return Math.abs(cited - found) <= 1;
+}
+
+// Điểm của một kết quả tìm kiếm cho trích dẫn này: độ giống tên bài, cộng thêm khi năm và tác giả khớp
+export function scoreCandidate(ref: ParsedReference, c: Candidate): number {
+  const title = titleSimilarity(ref.title ?? ref.raw, c.title);
+  const bonus = (yearsMatch(ref.year, c.year) ? 0.05 : 0) + (sameAuthor(ref.firstAuthor, c.firstAuthor) ? 0.05 : 0);
+  return title + bonus;
+}
+
+export function judgeMatch(ref: ParsedReference, c: Candidate | undefined): MatchJudgement {
+  if (!c) return { status: "not_found", score: 0, notes: [] };
+  const score = titleSimilarity(ref.title ?? ref.raw, c.title);
+  const year = yearsMatch(ref.year, c.year);
+  const author = sameAuthor(ref.firstAuthor, c.firstAuthor);
+  const notes: string[] = [];
+  if (year === false) notes.push(`Year differs: the reference says ${ref.year}, the paper found is from ${c.year}.`);
+  if (author === false) notes.push(`First author differs: the reference says ${ref.firstAuthor}, the paper found lists ${c.firstAuthor}.`);
+
+  // Tên bài khớp hẳn, hoặc gần khớp nhưng năm VÀ tác giả đều khớp (khi không tách được tên bài)
+  const titleOk = score >= MATCH_THRESHOLD || (score >= 0.75 && year === true && author === true);
+  if (titleOk && year !== false && author !== false) return { status: "found", score, notes };
+  if (score >= CLOSE_THRESHOLD) {
+    if (!titleOk) notes.unshift("Only a similar title was found. Compare the details before you rely on it.");
+    return { status: "check", score, notes };
+  }
+  return { status: "not_found", score, notes: [] };
+}
+
+// Trích dẫn có DOI/arXiv/PMID: mã dẫn tới một bài có thật, nhưng có đúng là bài được trích không?
+// (chatbot hay ghép một DOI có thật với một tên bài bịa)
+export function judgeIdMatch(ref: ParsedReference, c: Candidate): MatchJudgement {
+  const notes: string[] = [];
+  const year = yearsMatch(ref.year, c.year);
+  const author = sameAuthor(ref.firstAuthor, c.firstAuthor);
+  if (ref.title) {
+    const score = titleSimilarity(ref.title, c.title);
+    if (score < CLOSE_THRESHOLD) {
+      return {
+        status: "check",
+        score,
+        notes: [
+          "The DOI or ID belongs to a different paper than the title in the reference. AI chatbots often pair a real DOI with a made-up title.",
+        ],
+      };
+    }
+    if (score < MATCH_THRESHOLD) notes.push("The title in the reference is only similar to the paper this ID points to.");
+  }
+  if (year === false) notes.push(`Year differs: the reference says ${ref.year}, the paper is from ${c.year}.`);
+  if (author === false) notes.push(`First author differs: the reference says ${ref.firstAuthor}, the paper lists ${c.firstAuthor}.`);
+  return { status: notes.length ? "check" : "found", score: 1, notes };
+}
