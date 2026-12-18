@@ -144,3 +144,23 @@ test("Báo cáo: DOI arXiv không có trong Crossref vẫn ra báo cáo, ghi rõ
   assert.match(retraction?.details.join(" ") ?? "", /DataCite/);
   assert.equal(report.signals.find((s) => s.key === "review")?.title, "Preprint: not peer-reviewed.");
 });
+
+test("Báo cáo: bài chỉ có trong OpenAlex lấy tên tác giả từ OpenAlex, ghi chú nguồn tài trợ", () => {
+  const report = buildReport(
+    "10.48550/arxiv.1706.03762",
+    { status: "missing" },
+    {
+      status: "ok",
+      data: {
+        display_name: "Attention Is All You Need",
+        type: "conference-paper",
+        authorships: [{ author: { display_name: "Ashish Vaswani" } }, { author: { display_name: "Noam Shazeer" } }],
+        funders: [{ display_name: "Some Funder" }],
+      },
+    },
+  );
+  assert.ok(report);
+  assert.equal(report.paper.authors, "Ashish Vaswani, Noam Shazeer");
+  assert.equal(report.paper.type, "Conference paper");
+  assert.match(report.signals.find((s) => s.key === "funding")?.details.join(" ") ?? "", /only from OpenAlex/);
+});

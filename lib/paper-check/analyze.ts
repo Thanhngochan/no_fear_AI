@@ -131,6 +131,7 @@ const CROSSREF_TYPES: Record<string, string> = {
 const OPENALEX_TYPES: Record<string, string> = {
   article: "Article",
   preprint: "Preprint",
+  "conference-paper": "Conference paper",
   review: "Review article",
   "book-chapter": "Book chapter",
   book: "Book",
@@ -184,7 +185,11 @@ export function buildReport(
     (crossrefPreprint && "Preprint") ||
     (o?.type && OPENALEX_TYPES[o.type]) || (c?.type && CROSSREF_TYPES[c.type]) || cleanText(c?.type ?? o?.type) || "Unknown type";
 
-  const names = (c?.author ?? []).map((a) => cleanText(a.family ? `${a.given ?? ""} ${a.family}` : a.name)).filter(Boolean);
+  const crossrefNames = (c?.author ?? []).map((a) => cleanText(a.family ? `${a.given ?? ""} ${a.family}` : a.name)).filter(Boolean);
+  // Bài không có trong Crossref (ví dụ arXiv): lấy tên tác giả từ OpenAlex
+  const names = crossrefNames.length
+    ? crossrefNames
+    : (o?.authorships ?? []).map((a) => cleanText(a.author?.display_name)).filter(Boolean);
   const authors = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
 
   const signals: Signal[] = [];
@@ -450,12 +455,11 @@ export function buildReport(
   }
 
   // 6. Tài trợ và xung đột lợi ích
-  const funders = [
-    ...new Set([
-      ...(c?.funder ?? []).map((f) => cleanText(f.name)),
-      ...(o?.funders ?? []).map((f) => cleanText(f.display_name)),
-    ].filter(Boolean)),
-  ];
+  const crossrefFunders = (c?.funder ?? []).map((f) => cleanText(f.name)).filter(Boolean);
+  const openAlexFunders = (o?.funders ?? []).map((f) => cleanText(f.display_name)).filter(Boolean);
+  const funders = [...new Set([...crossrefFunders, ...openAlexFunders])];
+  // OpenAlex ghép nhà tài trợ tự động nên đôi khi sai (nhất là bài có nhiều phiên bản)
+  const fundersOnlyFromOpenAlex = funders.length > 0 && crossrefFunders.length === 0;
   signals.push({
     key: "funding",
     label: "Funding & conflicts of interest",
@@ -464,6 +468,9 @@ export function buildReport(
     details: [
       "Conflicts of interest are not available in open databases, so this tool cannot check them. Read the paper's \"Competing interests\" or \"Funding\" section, and ask: does the funder gain if the result comes out a certain way?",
       ...(funders.length ? [] : ["Missing funding data does not mean there was no funding; many publishers simply do not send it."]),
+      ...(fundersOnlyFromOpenAlex
+        ? ["This funder list comes only from OpenAlex, which matches funders to papers automatically and is sometimes wrong. Check the paper's acknowledgements to confirm."]
+        : []),
     ],
     source: "Crossref and OpenAlex",
   });
