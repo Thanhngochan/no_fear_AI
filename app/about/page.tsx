@@ -1,5 +1,5 @@
 // Trang "About": câu chuyện người sáng lập, Reference Check, và cách kiểm chứng bài viết (minh bạch biên tập).
-// Câu chuyện người sáng lập chỉ dùng điều Lucy đã kể (2026-12-18/19). TODO: câu "not sponsored" ở cuối vẫn chờ Lucy xác nhận.
+// Câu chuyện người sáng lập chỉ dùng điều Lucy đã kể. Lucy xác nhận 2026-12-19: giữ tên "Lucy", câu "not sponsored" là đúng.
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
