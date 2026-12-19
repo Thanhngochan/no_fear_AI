@@ -1,4 +1,4 @@
-// Trang chủ: ô Paper Check ở ngay đầu trang, sau đó là bài viết.
+// Trang chủ: lời hứa (lấy từ /about) là câu đầu tiên, ngay dưới là ô Reference Check, sau đó là bài viết.
 // Lọc theo chủ đề ở /topics/<chủ đề>, theo tag ở /tags/<tag>.
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
@@ -7,10 +7,13 @@ import { isCategory, type Category } from "@/lib/types";
 import { PostCard } from "@/components/PostCard";
 import { Pager } from "@/components/Pager";
 import { TopicChips } from "@/components/TopicChips";
-import { PaperCheckForm } from "@/components/PaperCheckForm";
+import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
 import { NewsletterForm } from "@/components/NewsletterForm";
 
 // Link cũ dạng /?cat=ai vẫn dùng được: chuyển sang trang chủ đề mới
+// Ô Reference Check chạy ngay trên trang chủ: một danh sách 25 trích dẫn cần tới 60 giây (giống /tools/reference-check)
+export const maxDuration = 60;
+
 const LEGACY_CATEGORIES: Record<string, Category> = { ai: "ai-basics", security: "security" };
 
 // Hiện khi chưa có bài nào: dẫn người mới tới những trang đã có nội dung
@@ -52,15 +55,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
     <>
       <section className="hero">
         <div>
-          <h1>Clear answers about AI, with sources you can check.</h1>
-          {/* TODO: đoạn giới thiệu, đặt trong thẻ <p> ở đây */}
+          <h1>Use AI without being fooled by it.</h1>
+          <p>
+            Built by a student, for students and working people. Start with the worry students know best: a reference
+            list from a chatbot where some of the sources don&apos;t exist.
+          </p>
           <div className="hero-check" role="search" aria-labelledby="hc-h">
-            <h2 id="hc-h">Heard about “a study”? Check it first.</h2>
+            <h2 id="hc-h">Did a chatbot write your references? Check they&apos;re real.</h2>
             <p>
-              Paste a DOI or the title of a paper. <Link href="/tools/paper-check">Paper Check</Link> tells you in plain
-              English whether it was retracted, peer-reviewed, and where it was published. No sign-up needed.
+              Paste the list. <Link href="/tools/reference-check">Reference Check</Link> looks up each reference and
+              shows which ones exist, which were retracted, and which can&apos;t be found and may be made up. No sign-up
+              needed.
             </p>
-            <PaperCheckForm id="home-pc-q" />
+            <ReferenceCheckForm />
+            <p className="hc-alt">
+              Checking a single study? Use <Link href="/tools/paper-check">Paper Check</Link>.
+            </p>
           </div>
           <div className="ctas">
             <Link className="btn light" href="/start">New to AI? Start here</Link>
