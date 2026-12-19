@@ -3,9 +3,9 @@
 import type { Metadata } from "next";
 
 export const SITE_NAME = "No Fear AI";
-export const SITE_TITLE = "No Fear AI – Check if a study is real, learn AI safely";
+export const SITE_TITLE = "No Fear AI – Use AI without being fooled by it";
 export const SITE_DESCRIPTION =
-  "Clear answers about AI for students and working people, with sources you can check. Paste a DOI or paper title to see if a study holds up.";
+  "Built by a student, for students and working people. Paste a reference list from ChatGPT or any chatbot and see which sources are real, retracted or may be made up.";
 
 // Metadata cho một trang: tiêu đề, mô tả, link gốc (canonical) và thẻ Open Graph cùng nội dung.
 // Trang con khai báo openGraph thì Next.js thay cả khối openGraph của layout, nên phải ghi lại siteName...
@@ -15,7 +15,7 @@ const DEFAULT_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "No Fear AI: clear answers about AI, with sources you can check",
+  alt: "No Fear AI: use AI without being fooled by it",
 };
 
 export function pageMeta({

@@ -35,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const links: NavLink[] = [
     { href: "/", label: "Home" },
     { href: "/start", label: "Start here" },
+    { href: "/tools/reference-check", label: "Reference Check" },
     { href: "/tools/paper-check", label: "Paper Check" },
     { href: "/topics", label: "Topics" },
     ...(counts.library || user?.isAdmin ? [{ href: "/library", label: "Library" }] : []),
