@@ -1,9 +1,17 @@
 // Next.js 16 gọi file này là "proxy" (trước đây tên là middleware.ts).
 import { type NextRequest } from "next/server";
+import { buildCsp, newNonce } from "@/lib/csp";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
-  return await updateSession(request);
+  // Mỗi lượt tải trang có một nonce mới. Đặt vào header của REQUEST để Next.js
+  // gắn nonce cho script của nó, và vào header của RESPONSE để trình duyệt áp dụng.
+  const csp = buildCsp(newNonce());
+  request.headers.set("content-security-policy", csp);
+
+  const response = await updateSession(request);
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
 }
 
 export const config = {
