@@ -203,3 +203,4 @@ article .lead{font-size:18px;color:var(--mute)}
 .rc-results{display:grid;gap:14px;margin:20px 0 8px}
 .rc-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
 .rc-raw{margin:6px 0;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+article .box h2:first-child{margin-top:0}

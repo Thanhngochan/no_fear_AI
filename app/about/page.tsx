@@ -1,15 +1,16 @@
-// Trang "About": mục tiêu của trang và cách kiểm chứng bài viết (minh bạch biên tập).
-// TODO: bản nháp, chỉnh cho đúng cách làm thực tế rồi đổi UPDATED thành ngày sửa.
+// Trang "About": câu chuyện người sáng lập, Reference Check, và cách kiểm chứng bài viết (minh bạch biên tập).
+// Câu chuyện người sáng lập chỉ dùng điều Lucy đã kể. Lucy xác nhận 2026-12-19: giữ tên "Lucy", câu "not sponsored" là đúng.
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
 
-const UPDATED = "2026-12-16T00:00:00Z";
+const UPDATED = "2026-12-19T00:00:00Z";
 
 export const metadata: Metadata = pageMeta({
-  title: "About and how articles are checked",
-  description: "Why No Fear AI exists, how every article is sourced and dated, and how to report a mistake.",
+  title: "About No Fear AI: built by a student, for students",
+  description:
+    "Why a student built No Fear AI, how Reference Check spots references an AI chatbot made up, and how every article is sourced and checked.",
   path: "/about",
 });
 
@@ -20,13 +21,65 @@ export default function AboutPage() {
         <h1>About No Fear AI</h1>
         <p className="meta">Last updated {formatDate(UPDATED)}</p>
         <p className="lead">
-          A lot of what people read about AI comes with no source, no date and a lot of hype or fear. No Fear AI is a
-          small, independent project for students and working people who want straight answers they can check.
+          No Fear AI is a small, independent project built by a student, for students and working people who want
+          to use AI without being fooled by it. Its main tool checks the thing students worry about most: references
+          that an AI chatbot made up.
+        </p>
+
+        <h2 id="why">Why a student built this</h2>
+        <p>
+          I&apos;m Lucy, and I&apos;m a student. I use AI for study like most people around me do, and I&apos;ve seen a
+          paid chatbot give me wrong answers in maths and accounting in exactly the same confident tone as the right
+          ones.
+        </p>
+        <p>
+          The mistake that worries students most is a quieter one. You ask a chatbot for sources, it gives you a neat
+          reference list with authors, years and journal names, and some of those papers don&apos;t exist. If you hand
+          that in, you can lose marks over a citation you never meant to fake. Checking every reference by hand takes
+          time you usually don&apos;t have the night before a deadline.
+        </p>
+        <p>
+          Most research tools are made by big companies for researchers, and they speak the language of researchers. I
+          understand the worry of losing marks over a wrong citation because I&apos;m a student too. So I&apos;m building
+          the tools I&apos;d want myself, explained in plain words.
+        </p>
+
+        <section className="box guard" aria-labelledby="reference-check">
+          <h2 id="reference-check">Check a reference list in one go</h2>
+          <p>
+            Paste the reference list a chatbot wrote for you, or the one from your own assignment.{" "}
+            <Link href="/tools/reference-check">Reference Check</Link> looks up each reference in Crossref and OpenAlex,
+            two large public databases of published research, and tells you which ones exist, which were retracted, and
+            which can&apos;t be found and may be made up.
+          </p>
+          <p className="meta">
+            &quot;Not found&quot; is a warning, not proof: books, reports and web pages are often missing from these
+            databases, so check those by hand.
+          </p>
+          <div className="ctas">
+            <Link className="btn" href="/tools/reference-check">
+              Check my references
+            </Link>
+            <Link className="btn ghost" href="/tools/paper-check">
+              Check one paper
+            </Link>
+          </div>
+        </section>
+
+        <h2 id="name">Why &quot;No Fear&quot;</h2>
+        <p>
+          Being afraid of AI doesn&apos;t make it go away, and it doesn&apos;t stop the next made-up reference from
+          landing in your assignment. What helps is being able to check. Once you can see where a claim comes from, and
+          whether that source is real, there is a lot less to be afraid of. That is what every tool and article here is
+          for.
         </p>
 
         <h2>Who it&apos;s for</h2>
         <ul>
-          <li>Students who want to use AI for study without breaking rules or learning the wrong thing.</li>
+          <li>
+            Students who want to use AI for study without breaking rules, learning the wrong thing or citing a source
+            that doesn&apos;t exist.
+          </li>
           <li>Office workers who keep hearing they should &quot;use AI&quot; and want to know how, safely.</li>
           <li>Anyone who has read a confident claim about AI and wondered where it came from.</li>
         </ul>
