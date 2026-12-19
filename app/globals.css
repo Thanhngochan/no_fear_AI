@@ -204,3 +204,8 @@ article .lead{font-size:18px;color:var(--mute)}
 .rc-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
 .rc-raw{margin:6px 0;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
 article .box h2:first-child{margin-top:0}
+/* Ô Reference Check trong hero trang chủ: bỏ khung lồng nhau, ô dán thấp hơn trang công cụ */
+.hero-check .rc-form{border:0;padding:0;background:none;margin:14px 0 6px}
+.hero-check .rc-form textarea{min-height:140px}
+.hero .hero-check p.hc-alt{margin-top:10px;font-size:14px}
+.hero .hero-check .rc-results p{margin:6px 0}
