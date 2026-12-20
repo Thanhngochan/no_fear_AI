@@ -1,11 +1,12 @@
 "use client";
 // Ô dán danh sách tài liệu tham khảo và bảng kết quả từng trích dẫn.
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { checkReferenceList, type ReferenceCheckState } from "@/app/tools/reference-check/actions";
 import type { RefResult, RefStatus } from "@/lib/paper-check/reference-lookup";
 import { MAX_LIST_LENGTH, MAX_REFERENCES } from "@/lib/paper-check/references";
-import { Turnstile } from "@/components/Turnstile";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import { decodeList, EXAMPLE_LIST, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
 
 const STATUS: Record<RefStatus, { label: string; level: string; icon: string }> = {
@@ -22,17 +23,89 @@ export function ReferenceCheckForm() {
   const [state, formAction, pending] = useActionState<ReferenceCheckState, FormData>(checkReferenceList, null);
   const [text, setText] = useState("");
   const [round, setRound] = useState(0);
+  const [token, setToken] = useState<string | null>(null);
+  // Vì sao ô đang có sẵn chữ: bấm "Try an example" hay mở link được chia sẻ
+  const [notice, setNotice] = useState<"example" | "shared" | null>(null);
+  const [autoRun, setAutoRun] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string>();
+  const form = useRef<HTMLFormElement>(null);
+  const checkedText = useRef("");
 
   useEffect(() => {
     if (state) setRound((r) => r + 1);
   }, [state]);
 
+  // Có chống bot (Turnstile) thì phải đợi mã xong mới tự gửi được
+  const ready = !TURNSTILE_SITE_KEY || Boolean(token);
+
+  // Mở link chia sẻ (#list=...): điền danh sách và kiểm tra lại ngay
+  useEffect(() => {
+    const { hash } = window.location;
+    if (!hash.startsWith(SHARE_PREFIX)) return;
+    let cancelled = false;
+    void decodeList(hash.slice(SHARE_PREFIX.length)).then((list) => {
+      if (cancelled || !list) return;
+      setText(list);
+      setNotice("shared");
+      setAutoRun(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!autoRun || !ready || pending) return;
+    setAutoRun(false);
+    form.current?.requestSubmit();
+  }, [autoRun, ready, pending]);
+
+  // Có kết quả mới: tạo link chia sẻ cho đúng danh sách vừa kiểm tra
+  useEffect(() => {
+    setShareUrl(undefined);
+    if (!state?.ok || !checkedText.current) return;
+    let cancelled = false;
+    void shareLink(window.location.origin, checkedText.current)
+      .then((url) => !cancelled && setShareUrl(url))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [state]);
+
+  function tryExample() {
+    setText(EXAMPLE_LIST);
+    setNotice("example");
+    setAutoRun(true);
+  }
+
   return (
     <>
-      <form action={formAction} className="box rc-form">
-        <label htmlFor="refs" className="lbl">
-          Paste your reference list (one reference per line, up to {MAX_REFERENCES})
-        </label>
+      <form
+        ref={form}
+        action={formAction}
+        onSubmit={() => {
+          checkedText.current = text;
+        }}
+        className="box rc-form"
+      >
+        <div className="row rc-top">
+          <label htmlFor="refs" className="lbl">
+            Paste your reference list (one reference per line, up to {MAX_REFERENCES})
+          </label>
+          <button type="button" className="chip sm" onClick={tryExample} disabled={pending}>
+            Try an example
+          </button>
+        </div>
+        {notice === "example" ? (
+          <p className="meta rc-notice" role="status">
+            Example list: two real papers, one retracted paper, and one reference we made up for this demo.
+          </p>
+        ) : notice === "shared" ? (
+          <p className="meta rc-notice" role="status">
+            Someone shared this reference list with you. It is checked again now, so the results are up to date.
+          </p>
+        ) : null}
         <textarea
           id="refs"
           name="refs"
@@ -40,12 +113,15 @@ export function ReferenceCheckForm() {
           rows={10}
           maxLength={MAX_LIST_LENGTH}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setNotice(null);
+          }}
           placeholder={
             "LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521(7553), 436–444. https://doi.org/10.1038/nature14539\nVaswani, A., et al. (2017). Attention is all you need. arXiv:1706.03762"
           }
         />
-        <Turnstile key={round} />
+        <Turnstile key={round} onToken={setToken} />
         <div className="row">
           <span className="meta">Works with APA, Harvard, IEEE and Vancouver styles. DOIs make the check most reliable.</span>
           <button className="btn" disabled={pending || text.trim().length < 15}>
@@ -63,7 +139,7 @@ export function ReferenceCheckForm() {
           Checking each reference against Crossref, Retraction Watch and OpenAlex…
         </div>
       ) : state?.ok ? (
-        <Results results={state.results} skipped={state.skipped} outcome={state.outcome} />
+        <Results results={state.results} skipped={state.skipped} outcome={state.outcome} shareUrl={shareUrl} />
       ) : null}
     </>
   );
@@ -73,10 +149,12 @@ function Results({
   results,
   skipped,
   outcome,
+  shareUrl,
 }: {
   results: RefResult[];
   skipped: number;
   outcome: Extract<ReferenceCheckState, { ok: true }>["outcome"];
+  shareUrl?: string;
 }) {
   const count = (s: RefStatus) => results.filter((r) => r.status === s).length;
   const problems = count("retracted") + count("not_found");
@@ -140,7 +218,13 @@ function Results({
           </li>
         ))}
       </ol>
-      <PaperCheckActions outcome={{ kind: "list", result: outcome }} />
+      <PaperCheckActions
+        outcome={{ kind: "list", result: outcome }}
+        shareUrl={shareUrl}
+        shareTitle="Reference Check results · No Fear AI"
+        shareLabel="Share these results"
+        shareNote="The link contains your reference list. Anyone who opens it sees the list and gets the same check."
+      />
     </section>
   );
 }
