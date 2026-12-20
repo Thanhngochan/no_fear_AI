@@ -1,6 +1,7 @@
 // Trang chủ: lời hứa (lấy từ /about) là câu đầu tiên, ngay dưới là ô Reference Check, sau đó là bài viết.
 // Lọc theo chủ đề ở /topics/<chủ đề>, theo tag ở /tags/<tag>.
 import Link from "next/link";
+import Image from "next/image";
 import { permanentRedirect } from "next/navigation";
 import { getPostCategoryCounts, getPosts, getSiteCounts, parsePage } from "@/lib/data";
 import { isCategory, type Category } from "@/lib/types";
@@ -60,6 +61,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             Built by a student, for students and working people. Start with the worry students know best: a reference
             list from a chatbot where some of the sources don&apos;t exist.
           </p>
+          <Link className="hi-lucy" href="/about#why">
+            <Image src="/images/lucy.webp" alt="" width={44} height={44} priority />
+            <span>
+              Hi, I&apos;m Lucy <span aria-hidden="true">→</span>
+            </span>
+          </Link>
           <div className="hero-check" role="search" aria-labelledby="hc-h">
             <h2 id="hc-h">Did a chatbot write your references? Check they&apos;re real.</h2>
             <p>
