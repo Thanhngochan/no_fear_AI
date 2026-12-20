@@ -221,3 +221,8 @@ article .box h2:first-child{margin-top:0}
 .hi-lucy{display:inline-flex;align-items:center;gap:10px;margin-top:4px;min-height:44px;color:#fff;font-weight:600;text-decoration:none}
 .hi-lucy img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:2px solid #fff}
 .hi-lucy:hover span,.hi-lucy:focus-visible span{text-decoration:underline}
+
+/* Reference Check: nút "Try an example" cạnh nhãn, dòng báo danh sách mẫu / được chia sẻ */
+.rc-form .row.rc-top{margin-top:0;margin-bottom:6px}
+.rc-notice{margin:0 0 8px}
+.pc-share-note{flex-basis:100%;margin:4px 0 0}

@@ -9,11 +9,16 @@ export function PaperCheckActions({
   outcome,
   shareUrl,
   shareTitle,
+  shareLabel = "Share this result",
+  shareNote,
 }: {
   outcome: PcOutcome;
-  // Không có link (ví dụ kết quả kiểm tra cả danh sách) thì không hiện nút chia sẻ
+  // Chưa có link (ví dụ link danh sách đang được tạo) thì không hiện nút chia sẻ
   shareUrl?: string;
   shareTitle?: string;
+  shareLabel?: string;
+  // Dòng nhỏ dưới nút, ví dụ báo rằng link chứa cả danh sách tài liệu
+  shareNote?: string;
 }) {
   const [vote, setVote] = useState<"helpful" | "not_helpful" | null>(null);
   const [shareMsg, setShareMsg] = useState("");
@@ -70,13 +75,14 @@ export function PaperCheckActions({
       {shareUrl ? (
         <div className="pc-share">
           <button type="button" className="btn ghost" onClick={share}>
-            Share this result
+            {shareLabel}
           </button>
           {shareMsg ? (
             <span className="meta" role="status">
               {shareMsg}
             </span>
           ) : null}
+          {shareNote ? <p className="meta pc-share-note">{shareNote}</p> : null}
         </div>
       ) : null}
     </div>
