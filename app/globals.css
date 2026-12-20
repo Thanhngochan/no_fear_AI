@@ -216,3 +216,8 @@ article .box h2:first-child{margin-top:0}
 .founder figcaption{margin-top:6px;font-size:14px;color:var(--mute);text-align:center}
 .founder ~ section.box{clear:both}
 @media(max-width:560px){.founder{float:none;width:160px;margin:8px auto 16px}}
+
+/* Home: small "Hi, I'm Lucy" link under the hero intro, goes to the founder story on /about */
+.hi-lucy{display:inline-flex;align-items:center;gap:10px;margin-top:4px;min-height:44px;color:#fff;font-weight:600;text-decoration:none}
+.hi-lucy img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:2px solid #fff}
+.hi-lucy:hover span,.hi-lucy:focus-visible span{text-decoration:underline}
