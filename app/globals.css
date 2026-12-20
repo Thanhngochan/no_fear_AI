@@ -226,3 +226,6 @@ article .box h2:first-child{margin-top:0}
 .rc-form .row.rc-top{margin-top:0;margin-bottom:6px}
 .rc-notice{margin:0 0 8px}
 .pc-share-note{flex-basis:100%;margin:4px 0 0}
+
+/* Link chia sẻ hiện trong ô chữ khi trình duyệt chặn copy */
+.pc-share-link{flex-basis:100%;margin-top:0;font-size:14px}
