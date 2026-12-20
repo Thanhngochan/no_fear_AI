@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
+import Image from "next/image";
 import { formatDate } from "@/lib/format";
 
 const UPDATED = "2026-12-19T00:00:00Z";
@@ -27,6 +28,17 @@ export default function AboutPage() {
         </p>
 
         <h2 id="why">Why a student built this</h2>
+        <figure className="founder">
+          <Image
+            src="/images/lucy.webp"
+            alt="Lucy, the student who built No Fear AI"
+            width={600}
+            height={800}
+            sizes="(max-width: 560px) 160px, 200px"
+            priority
+          />
+          <figcaption>Lucy, founder of No Fear AI</figcaption>
+        </figure>
         <p>
           I&apos;m Lucy, and I&apos;m a student. I use AI for study like most people around me do, and I&apos;ve seen a
           paid chatbot give me wrong answers in maths and accounting in exactly the same confident tone as the right

@@ -209,3 +209,10 @@ article .box h2:first-child{margin-top:0}
 .hero-check .rc-form textarea{min-height:140px}
 .hero .hero-check p.hc-alt{margin-top:10px;font-size:14px}
 .hero .hero-check .rc-results p{margin:6px 0}
+
+/* About: founder photo, floated beside the story on wide screens, centred above it on phones */
+.founder{float:right;width:200px;margin:6px 0 12px 24px}
+.founder img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
+.founder figcaption{margin-top:6px;font-size:14px;color:var(--mute);text-align:center}
+.founder ~ section.box{clear:both}
+@media(max-width:560px){.founder{float:none;width:160px;margin:8px auto 16px}}
