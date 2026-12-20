@@ -1,7 +1,7 @@
 "use client";
 // Dưới mỗi kết quả Paper Check: hỏi "Có giúp ích không? 👍👎" và nút chia sẻ / copy link.
 // Chỉ ghi loại kết quả (không ghi nội dung đã gõ) để biết kết quả nào hay làm người đọc chưa hài lòng.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { recordPaperCheckAction } from "@/app/tools/paper-check/actions";
 import type { PcOutcome } from "@/lib/paper-check/outcome";
 
@@ -22,6 +22,19 @@ export function PaperCheckActions({
 }) {
   const [vote, setVote] = useState<"helpful" | "not_helpful" | null>(null);
   const [shareMsg, setShareMsg] = useState("");
+  // Trình duyệt không cho copy: hiện link trong ô chữ để người dùng tự copy
+  const [showLink, setShowLink] = useState(false);
+  const linkBox = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (showLink) linkBox.current?.select();
+  }, [showLink]);
+
+  // Có link mới (ví dụ kiểm tra danh sách khác) thì ẩn ô link cũ
+  useEffect(() => {
+    setShowLink(false);
+    setShareMsg("");
+  }, [shareUrl]);
 
   function sendVote(v: "helpful" | "not_helpful") {
     if (vote) return;
@@ -29,23 +42,36 @@ export function PaperCheckActions({
     void recordPaperCheckAction({ event: v, ...outcome }).catch(() => {});
   }
 
+  async function copy(url: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function share() {
     if (!shareUrl) return;
     let shared = false;
-    try {
-      // Điện thoại: mở bảng chia sẻ của máy. Máy tính: copy link.
-      if (typeof navigator.share === "function") {
+    // Điện thoại: mở bảng chia sẻ của máy. Máy tính (hoặc khi bảng chia sẻ lỗi): copy link.
+    if (typeof navigator.share === "function") {
+      try {
         await navigator.share({ title: shareTitle, url: shareUrl });
         shared = true;
-      } else {
-        await navigator.clipboard.writeText(shareUrl);
-        setShareMsg("Link copied.");
-        shared = true;
+      } catch (e) {
+        // Người dùng tự đóng bảng chia sẻ: không làm gì thêm
+        if (e instanceof Error && e.name === "AbortError") return;
       }
-    } catch (e) {
-      // Người dùng đóng bảng chia sẻ: không báo lỗi
-      if (!(e instanceof Error && e.name === "AbortError")) {
-        setShareMsg("Could not copy. Copy the link from the address bar instead.");
+    }
+    if (!shared) {
+      if (await copy(shareUrl)) {
+        setShareMsg("Link copied.");
+        setShowLink(false);
+        shared = true;
+      } else {
+        setShareMsg("Your browser blocked copying. Copy the link below:");
+        setShowLink(true);
       }
     }
     if (shared) void recordPaperCheckAction({ event: "share", ...outcome }).catch(() => {});
@@ -81,6 +107,17 @@ export function PaperCheckActions({
             <span className="meta" role="status">
               {shareMsg}
             </span>
+          ) : null}
+          {showLink ? (
+            <input
+              ref={linkBox}
+              className="input pc-share-link"
+              type="text"
+              readOnly
+              value={shareUrl}
+              aria-label="Link to share"
+              onFocus={(e) => e.currentTarget.select()}
+            />
           ) : null}
           {shareNote ? <p className="meta pc-share-note">{shareNote}</p> : null}
         </div>
