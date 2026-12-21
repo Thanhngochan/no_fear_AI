@@ -9,7 +9,7 @@ export function TopicChips({ active, counts }: { active?: Category; counts: Part
   return (
     <nav className="tools" aria-label="Topics">
       <Link className={`chip${!active ? " on" : ""}`} href="/">
-        All articles
+        Home
       </Link>
       {shown.map((c) => (
         <Link key={c} className={`chip${active === c ? " on" : ""}`} href={`/topics/${c}`}>
