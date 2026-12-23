@@ -224,3 +224,30 @@ test("Danh mục: xếp ABC, bỏ trùng, giữ chữ nghiêng và không cho ch
   assert.ok(html.includes("&lt;script&gt;") && !html.includes("<script>"));
   assert.deepEqual(sameInText([make("10.1/1", "Lee", "One"), make("10.1/2", "Lee", "Two")]), ["(Lee 2020)"]);
 });
+
+test("Dữ liệu bẩn có thật trong Crossref: emoji trong tên bài, phụ đề ở ô riêng, ô nơi xuất bản lẫn chữ khác", () => {
+  const bender = fromCrossref("10.1145/3442188.3445922", {
+    type: "proceedings-article",
+    title: ["On the Dangers of Stochastic Parrots"],
+    subtitle: ["Can Language Models Be Too Big? 🦜"],
+    author: [{ given: "Emily M.", family: "Bender" }],
+    "container-title": ["Proceedings of the 2021 ACM Conference"],
+    publisher: "ACM",
+    "publisher-location": "New York, NY, USA",
+    page: "610-623",
+    issued: date(2021),
+  });
+  assert.equal(
+    citationText(bender),
+    "Bender, EM 2021, 'On the Dangers of Stochastic Parrots: Can Language Models Be Too Big?', in Proceedings of the 2021 ACM Conference, ACM, New York, NY, USA, pp. 610-623, DOI:10.1145/3442188.3445922.",
+  );
+  const dawson = fromCrossref("10.4324/9780429324178", {
+    type: "monograph",
+    title: ["Defending assessment security in a digital world"],
+    author: [{ given: "Phillip", family: "Dawson" }],
+    publisher: "Routledge",
+    "publisher-location": "Abingdon, Oxon ; New York, NY : Routledge, 2021.",
+    issued: date(2020),
+  });
+  assert.match(citationText(dawson), /world, Routledge, Abingdon, Oxon, DOI:/);
+});

@@ -120,7 +120,16 @@ function yearOf(d: DateParts | undefined): number | undefined {
 
 const tidy = (s: string | null | undefined) => cleanText(s) || undefined;
 
-const cleanTitle = (s: string) => s.replace(/[\s.,;:]+$/, "");
+// Bỏ emoji (có thật: "... Be Too Big? 🦜" trong Crossref) và dấu câu thừa ở cuối
+const cleanTitle = (s: string) =>
+  s
+    .replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "")
+    .replace(/\s+/g, " ")
+    .replace(/[\s.,;:]+$/, "");
+
+// Có nhà xuất bản gửi cả dòng thư mục vào ô nơi xuất bản, ví dụ
+// "Abingdon, Oxon ; New York, NY : Routledge, 2021.": chỉ giữ nơi đầu tiên
+const cleanPlace = (s: string | undefined) => tidy(cleanTitle((s ?? "").split(/[;:]/)[0]));
 
 function pageFields(page: string | undefined, article: string | undefined): Pick<Source, "pages" | "article"> {
   const p = page?.replace(/\s*[-‐‑–—]+\s*/g, "-");
@@ -129,12 +138,17 @@ function pageFields(page: string | undefined, article: string | undefined): Pick
   return p ? { pages: p } : { article };
 }
 
+// Crossref hay tách phần phụ đề ra ô riêng: ghép lại thành tên đầy đủ
+export function fullTitle(c: CrossrefWork): string {
+  const title = cleanTitle(cleanText(c.title?.[0]));
+  const subtitle = cleanTitle(cleanText(c.subtitle?.[0]));
+  return title && subtitle && !title.toLowerCase().includes(subtitle.toLowerCase()) ? `${title}: ${subtitle}` : title;
+}
+
 function readCrossref(doi: string, c: CrossrefWork): Source | null {
   const kind = CROSSREF_KINDS[c.type ?? ""];
-  let title = cleanTitle(cleanText(c.title?.[0]));
+  const title = fullTitle(c);
   if (!kind || !title) return null;
-  const subtitle = cleanTitle(cleanText(c.subtitle?.[0]));
-  if (subtitle && !title.toLowerCase().includes(subtitle.toLowerCase())) title = `${title}: ${subtitle}`;
 
   const notes: string[] = [];
   const online = yearOf(c.published) ?? yearOf(c.issued);
@@ -154,7 +168,7 @@ function readCrossref(doi: string, c: CrossrefWork): Source | null {
     ...pageFields(tidy(c.page), tidy(c["article-number"])),
     edition: tidy(c["edition-number"]),
     publisher: tidy(c.publisher),
-    place: tidy(c["publisher-location"]),
+    place: cleanPlace(c["publisher-location"]),
     degree: tidy(c.degree?.[0]),
     doi,
     notes,
