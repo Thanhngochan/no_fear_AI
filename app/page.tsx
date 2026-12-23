@@ -80,9 +80,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             </p>
           </div>
           <div className="ctas">
-            <Link className="btn light" href="/start">New to AI? Start here</Link>
+            <Link className="btn onnavy" href="/start">New to AI? Start here</Link>
             {counts.threads ? (
-              <Link className="btn onblue" href="/forum">Ask the forum</Link>
+              <Link className="btn onnavy" href="/forum">Ask the forum</Link>
             ) : null}
           </div>
         </div>
