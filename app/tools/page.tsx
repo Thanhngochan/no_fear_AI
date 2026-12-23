@@ -17,7 +17,7 @@ const TOOLS = [
   {
     href: "/tools/reference-check",
     name: "Reference Check",
-    blurb: "Paste a whole reference list. See which references exist, which were retracted, and which may be made up by an AI chatbot.",
+    blurb: "Paste a whole reference list. See which references exist, which were retracted, and which may be made up by an AI chatbot. Copy a Harvard reference for the real ones.",
     spine: "s-ai-learning",
   },
 ];

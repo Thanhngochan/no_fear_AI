@@ -8,6 +8,7 @@ import { MAX_LIST_LENGTH, MAX_REFERENCES } from "@/lib/paper-check/references";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { decodeList, EXAMPLE_LIST, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
+import { HarvardList, HarvardReference } from "@/components/HarvardReference";
 
 const STATUS: Record<RefStatus, { label: string; level: string; icon: string }> = {
   found: { label: "Found", level: "clear", icon: "✓" },
@@ -208,6 +209,7 @@ function Results({
             {r.status === "error" ? (
               <p className="pc-detail">The paper databases did not answer in time. Try this reference again later.</p>
             ) : null}
+            {r.citation ? <HarvardReference citation={r.citation} check={r.status === "check"} /> : null}
             {r.match ? (
               <p className="pc-links">
                 <Link href={`/tools/paper-check?q=${encodeURIComponent(r.match.doi)}`} target="_blank">
@@ -218,6 +220,7 @@ function Results({
           </li>
         ))}
       </ol>
+      <HarvardList citations={results.flatMap((r) => (r.status === "found" && r.citation ? [r.citation] : []))} />
       <PaperCheckActions
         outcome={{ kind: "list", result: outcome }}
         shareUrl={shareUrl}

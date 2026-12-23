@@ -235,3 +235,13 @@ article .box h2:first-child{margin-top:0}
 
 /* Link chia sẻ hiện trong ô chữ khi trình duyệt chặn copy */
 .pc-share-link{flex-basis:100%;margin-top:0;font-size:14px}
+
+/* Reference Check: trích dẫn Harvard dưới mỗi nguồn và cả danh mục */
+.cite{margin:12px 0 8px;padding:12px 0 0;border-top:1px solid var(--line)}
+.cite h4{margin:0 0 6px;font-size:15px}
+.cite-line,.hero .hero-check .rc-results .cite-line{margin:0 0 8px;padding-left:1.6em;text-indent:-1.6em;overflow-wrap:anywhere;color:inherit}
+.cite-copy{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cite-intext{margin:12px 0 8px}
+.cite-notes{margin:12px 0 0;padding-left:1.2em;color:var(--mute);font-size:14px}
+.cite-all h3{margin:0 0 6px}
+.cite-list{margin:12px 0}
