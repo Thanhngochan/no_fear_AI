@@ -181,6 +181,9 @@ article .lead{font-size:18px;color:var(--mute)}
 }
 /* Ô Paper Check trên trang chủ: nền trắng cả khi giao diện tối */
 .hero-check{color-scheme:light;margin-top:24px;background:#fff;color:#151826;border-radius:16px;padding:20px 22px;box-shadow:0 10px 30px rgba(6,12,30,.28);max-width:640px}
+/* Bản build đổi light-dark() thành biến tính sẵn ở :root, nên color-scheme:light ở trên chưa đủ: đặt lại các màu sáng cho khung này */
+.hero-check{--bg:#fff;--ink:#151826;--mute:#5a5f75;--line:#e3e6f0;--card:#fff;--cobaltInk:#2340e0;--sky:#e7ecff;--tanSoft:#fff0e4;--secSoft:#eceef4;--ok:#0f7a43;--bad:#c62828}
+.hero-check .pc-overall.lv-red{background:#fdecec}.hero-check .pc-overall.lv-clear{background:#e6f6ee}
 .hero-check h2{font-size:clamp(22px,3vw,28px);margin:0 0 6px}
 .hero .hero-check p{color:#3b4060;font-size:15px;margin:0;max-width:none}
 .hero-check a{color:#2340e0;font-weight:600}
