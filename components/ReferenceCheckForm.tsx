@@ -6,6 +6,7 @@ import { checkReferenceList, type ReferenceCheckState } from "@/app/tools/refere
 import type { RefResult, RefStatus } from "@/lib/paper-check/reference-lookup";
 import { MAX_LIST_LENGTH, MAX_REFERENCES } from "@/lib/paper-check/references";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import { summarizeList } from "@/lib/paper-check/list-summary";
 import { decodeList, EXAMPLE_LIST, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
 import { HarvardList, HarvardReference } from "@/components/HarvardReference";
@@ -158,17 +159,16 @@ function Results({
   shareUrl?: string;
 }) {
   const count = (s: RefStatus) => results.filter((r) => r.status === s).length;
-  const problems = count("retracted") + count("not_found");
+  const summary = summarizeList(results.map((r) => r.status));
   return (
     <section className="rc-results" aria-live="polite">
-      <section className={`pc-overall lv-${problems ? "red" : count("check") ? "caution" : "clear"}`}>
+      <section className={`pc-overall lv-${summary.level}`}>
         <span className="pc-icon" aria-hidden="true">
-          {problems ? "✕" : count("check") ? "!" : "✓"}
+          {{ red: "✕", caution: "!", clear: "✓", unknown: "?" }[summary.level]}
         </span>
         <div>
-          <h2>
-            {results.length} reference{results.length === 1 ? "" : "s"} checked
-          </h2>
+          <h2>{summary.headline}</h2>
+          {summary.note ? <p>{summary.note}</p> : null}
           <ul>
             {ORDER.filter((s) => count(s)).map((s) => (
               <li key={s}>
