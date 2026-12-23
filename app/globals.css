@@ -245,6 +245,3 @@ article .box h2:first-child{margin-top:0}
 .cite-notes{margin:12px 0 0;padding-left:1.2em;color:var(--mute);font-size:14px}
 .cite-all h3{margin:0 0 6px}
 .cite-list{margin:12px 0}
-/* Ô trắng trong hero luôn dùng màu nền sáng: light-dark() ở :root được tính theo giao diện của cả trang,
-   nên phải đặt lại biến ở đây, nếu không kết quả thành chữ tối trên nền tối khi máy để giao diện tối */
-.hero-check{--bg:#ffffff;--ink:#151826;--mute:#5a5f75;--line:#e3e6f0;--card:#ffffff;--cobaltInk:#2340e0;--sky:#e7ecff;--tanSoft:#fff0e4;--ok:#0f7a43;--bad:#c62828}
