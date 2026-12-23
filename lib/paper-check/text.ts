@@ -14,7 +14,7 @@ export function cleanText(s: string | undefined | null): string {
 // Tên tạp chí/hội nghị viết toàn chữ thường (OpenAlex hay trả về như vậy, ví dụ
 // "neural information processing systems") thì viết hoa chữ đầu mỗi từ chính.
 // Tên đã có chữ hoa thì giữ nguyên, vì có thể là cách viết riêng (eLife, PLOS ONE).
-const SMALL_WORDS = new Set(["a", "an", "the", "of", "in", "on", "for", "and", "or", "to", "at", "by", "with", "de", "la", "du"]);
+export const SMALL_WORDS = new Set(["a", "an", "the", "of", "in", "on", "for", "and", "or", "to", "at", "by", "with", "de", "la", "du"]);
 
 export function venueCase(name: string): string {
   if (!name || /\p{Lu}/u.test(name)) return name;

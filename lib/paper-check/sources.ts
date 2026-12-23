@@ -21,6 +21,8 @@ export type CrossrefUpdate = {
   updated?: DateParts;
 };
 
+export type CrossrefPerson = { given?: string; family?: string; name?: string };
+
 export type CrossrefRelationItem = { id?: string; "id-type"?: string };
 
 export type CrossrefWork = {
@@ -34,7 +36,18 @@ export type CrossrefWork = {
   ISSN?: string[];
   issued?: DateParts;
   published?: DateParts;
-  author?: { given?: string; family?: string; name?: string }[];
+  author?: CrossrefPerson[];
+  // Các trường dưới đây dùng để viết trích dẫn (cite-harvard.ts)
+  editor?: CrossrefPerson[];
+  subtitle?: string[];
+  volume?: string;
+  issue?: string;
+  page?: string;
+  "article-number"?: string;
+  "published-print"?: DateParts;
+  "edition-number"?: string;
+  "publisher-location"?: string;
+  degree?: string[];
   "is-referenced-by-count"?: number;
   "updated-by"?: CrossrefUpdate[];
   "update-to"?: CrossrefUpdate[];
@@ -80,6 +93,7 @@ export type OpenAlexWork = {
   best_oa_location?: OpenAlexLocation | null;
   open_access?: { is_oa?: boolean; oa_url?: string | null } | null;
   authorships?: { author?: { display_name?: string } }[];
+  biblio?: { volume?: string | null; issue?: string | null; first_page?: string | null; last_page?: string | null } | null;
   funders?: { display_name?: string }[];
 };
 

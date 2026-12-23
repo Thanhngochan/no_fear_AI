@@ -3,6 +3,8 @@
 // Không có mã: tìm theo tên bài (OpenAlex) và theo cả trích dẫn (Crossref), chọn kết quả giống nhất.
 // Bài tìm được còn được kiểm tra rút bài như Paper Check thường.
 import { buildReport, type Report } from "./analyze";
+import { harvardCitation, type HarvardCitation } from "./cite-harvard";
+import { MATCH_THRESHOLD } from "./match";
 import { cleanText } from "./text";
 import {
   bareDoi,
@@ -16,7 +18,14 @@ import {
   type OpenAlexWork,
   type SearchHit,
 } from "./sources";
-import { judgeIdMatch, judgeMatch, scoreCandidate, type Candidate, type ParsedReference } from "./references";
+import {
+  judgeIdMatch,
+  judgeMatch,
+  scoreCandidate,
+  type Candidate,
+  type MatchJudgement,
+  type ParsedReference,
+} from "./references";
 
 export type RefStatus = "found" | "check" | "not_found" | "retracted" | "error";
 
@@ -25,6 +34,7 @@ export type RefResult = {
   status: RefStatus;
   match?: Candidate;
   notes: string[];
+  citation?: HarvardCitation;
 };
 
 // Gọi tối đa `limit` việc cùng lúc, giữ nguyên thứ tự kết quả
@@ -63,6 +73,21 @@ function withFlags(result: RefResult, report: Report): RefResult {
   return result;
 }
 
+// Chỉ đưa trích dẫn khi chắc đó là bài người dùng nói tới: tên bài khớp (năm hoặc tác giả có thể lệch,
+// khi đó trích dẫn này chính là bản sửa đúng). Không đưa cho bài bị rút, thông báo rút bài, hay khi
+// DOI trỏ tới bài khác, để không ai chép nhầm trích dẫn của một bài họ chưa đọc.
+function withCitation(
+  result: RefResult,
+  j: MatchJudgement,
+  report: Report,
+  cr: Fetched<CrossrefWork>,
+  oa: Fetched<OpenAlexWork>,
+): RefResult {
+  const sure = result.status === "found" || (result.status === "check" && j.score >= MATCH_THRESHOLD);
+  if (!sure || report.noticeFor) return result;
+  return { ...result, citation: harvardCitation(report.doi, cr, oa) ?? undefined };
+}
+
 async function lookupById(ref: ParsedReference): Promise<RefResult> {
   const id = ref.id!;
   let doi: string | undefined;
@@ -95,7 +120,8 @@ async function lookupById(ref: ParsedReference): Promise<RefResult> {
   }
   const match = candidateFrom(report.doi, report, cr, oaData);
   const j = judgeIdMatch(ref, match);
-  return withFlags({ raw: ref.raw, status: j.status, match, notes: j.notes }, report);
+  const result = withFlags({ raw: ref.raw, status: j.status, match, notes: j.notes }, report);
+  return withCitation(result, j, report, cr, oaData);
 }
 
 async function lookupBySearch(ref: ParsedReference): Promise<RefResult> {
@@ -134,7 +160,7 @@ async function lookupBySearch(ref: ParsedReference): Promise<RefResult> {
   const [crWork, oaWork] = await Promise.all([fetchCrossrefWork(best.doi), fetchOpenAlexWork(best.doi)]);
   const report = buildReport(best.doi, crWork, oaWork);
   const result: RefResult = { raw: ref.raw, status: j.status, match: best, notes: j.notes };
-  return report ? withFlags(result, report) : result;
+  return report ? withCitation(withFlags(result, report), j, report, crWork, oaWork) : result;
 }
 
 export async function lookupReference(ref: ParsedReference): Promise<RefResult> {
