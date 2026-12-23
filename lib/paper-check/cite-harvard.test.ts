@@ -251,3 +251,16 @@ test("Dữ liệu bẩn có thật trong Crossref: emoji trong tên bài, phụ 
   });
   assert.match(citationText(dawson), /world, Routledge, Abingdon, Oxon, DOI:/);
 });
+
+test("Lỗi 2026-12-23: số bài của Elsevier nằm trong ô số trang không được ghi thành 'p. 102274'", () => {
+  const c = fromCrossref("10.1016/j.lindif.2023.102274", {
+    type: "journal-article",
+    title: ["ChatGPT for good? On opportunities and challenges of large language models for education"],
+    author: [{ given: "Enkelejda", family: "Kasneci" }],
+    "container-title": ["Learning and Individual Differences"],
+    volume: "103",
+    page: "102274",
+    issued: date(2023),
+  });
+  assert.match(citationText(c), /, vol\. 103, article 102274, DOI:/);
+});

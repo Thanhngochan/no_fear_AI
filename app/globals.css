@@ -143,6 +143,7 @@ a.tag{text-decoration:none}
 .pc-icon{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff;background:var(--mute)}
 .pc-overall.lv-red{border-color:var(--bad);background:light-dark(#fdecec,#3a1616)}.pc-overall.lv-red .pc-icon{background:var(--bad)}
 .pc-overall.lv-caution{border-color:var(--tan);background:var(--tanSoft)}.pc-overall.lv-caution .pc-icon{background:var(--tan);color:#1d0d00}
+.pc-overall.lv-unknown{border-color:var(--mute)}.pc-overall.lv-unknown .pc-icon{background:var(--mute);color:var(--bg)}
 .pc-overall.lv-clear{border-color:var(--ok);background:light-dark(#e6f6ee,#123022)}.pc-overall.lv-clear .pc-icon{background:var(--ok)}
 .pc-signals{display:grid;gap:12px}
 .pc-signal{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--card)}

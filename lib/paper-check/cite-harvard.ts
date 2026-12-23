@@ -134,7 +134,8 @@ const cleanPlace = (s: string | undefined) => tidy(cleanTitle((s ?? "").split(/[
 function pageFields(page: string | undefined, article: string | undefined): Pick<Source, "pages" | "article"> {
   const p = page?.replace(/\s*[-‐‑–—]+\s*/g, "-");
   // "e0123456" là số bài của tạp chí online, không phải số trang
-  if (p && /^e\d+$/i.test(p)) return { article: p };
+  // Số đơn từ 5 chữ số trở lên ("102274") cũng vậy: Elsevier gửi số bài vào ô số trang
+  if (p && (/^e\d+$/i.test(p) || /^\d{5,}$/.test(p) || p === article)) return { article: p };
   return p ? { pages: p } : { article };
 }
 

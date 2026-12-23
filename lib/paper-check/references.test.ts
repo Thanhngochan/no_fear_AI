@@ -123,6 +123,38 @@ test("Đọc trích dẫn Harvard (năm không có dấu chấm sau ngoặc) và
   assert.equal(m.year, 2017);
 });
 
+const kasneci = "ChatGPT for good? On opportunities and challenges of large language models for education";
+
+test("Lỗi 2026-12-23: tên bài có dấu ? ở giữa không bị cắt ngắn, ở mọi kiểu trích dẫn", () => {
+  for (const raw of [
+    `Kasneci, E., et al. (2023). ${kasneci}. Learning and Individual Differences, 103, 102274.`,
+    `Kasneci E, Sessler K, Küchemann S, et al. ${kasneci}. Learn Individ Differ. 2023;103:102274.`,
+    `Kasneci, E, Sessler, K & Kasneci, G 2023, '${kasneci}', Learning and Individual Differences, vol. 103.`,
+    `Kasneci, E. et al. (2023) '${kasneci}', Learning and Individual Differences, 103, p. 102274.`,
+  ]) {
+    const ref = parseReference(raw);
+    assert.equal(ref.title, kasneci, raw);
+    assert.equal(ref.year, 2023, raw);
+    const c = { doi: "10.1016/j.lindif.2023.102274", title: kasneci, year: 2023, firstAuthor: "Kasneci" };
+    assert.equal(judgeMatch(ref, c).status, "found", raw);
+  }
+});
+
+test("Dấu ? ở cuối tên bài: không lấy nhầm tên tạp chí hay kỷ yếu vào tên bài", () => {
+  const title = (raw: string) => parseReference(raw).title;
+  assert.equal(title("Lee, K. (2020). Do laptops help students learn? Nature, 521(7553), 436–444."), "Do laptops help students learn?");
+  assert.equal(title("Lee, K. (2020). Do laptops help students learn? Journal of Learning. Advance online publication."), "Do laptops help students learn?");
+  assert.equal(title("Lee, K. (2020). Do laptops help students learn? Computers & Education. https://doi.org/10.1/x"), "Do laptops help students learn?");
+  assert.equal(title("Lee KT, Tran MJ. Do laptops help students learn? Comput Educ. 2020;12:1-9."), "Do laptops help students learn?");
+  // Dấu ? nằm ở tên tạp chí phía sau thì không ảnh hưởng tới tên bài
+  assert.equal(title("Lee, K. (2020). Laptops in the classroom. What Works? Magazine, 3, 1–9."), "Laptops in the classroom");
+});
+
+test("Không chắc phần sau dấu ? là gì: vẫn so được bằng phần trước dấu ?", () => {
+  const ref = parseReference("Lee, K. (2020). Do laptops help students learn? Nature Medicine. Advance online publication.");
+  assert.equal(judgeMatch(ref, { doi: "10.1/x", title: "Do laptops help students learn?", year: 2020, firstAuthor: "Lee" }).status, "found");
+});
+
 test("mapLimit giữ đúng thứ tự và không chạy quá giới hạn", async () => {
   const { mapLimit } = await import("./reference-lookup");
   let running = 0;
