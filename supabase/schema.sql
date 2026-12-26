@@ -653,3 +653,39 @@ $$;
 
 revoke all on function public.subscribe(text, text) from public;
 grant execute on function public.subscribe(text, text) to anon, authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- BẢN TIẾNG VIỆT của bài viết (trang /vi). Thêm từ migration 008.
+-- ---------------------------------------------------------------------
+create table public.post_translations (
+  post_id     uuid not null references public.posts (id) on delete cascade,
+  locale      text not null check (locale in ('vi')),
+  title       text not null check (char_length(title) between 3 and 200),
+  excerpt     text not null default '' check (char_length(excerpt) <= 400),
+  body        text not null check (char_length(body) between 1 and 60000),
+  published   boolean not null default false,
+  updated_at  timestamptz not null default now(),
+  primary key (post_id, locale)
+);
+
+alter table public.post_translations enable row level security;
+
+-- Khách chỉ thấy bản dịch đã đăng của bài đã đăng; admin thấy cả bản nháp
+create policy "Published translations are public"
+  on public.post_translations for select
+  using (
+    (published and exists (select 1 from public.posts p where p.id = post_id and p.published))
+    or (select public.is_admin())
+  );
+
+create policy "Only admins write translations"
+  on public.post_translations for all
+  to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+-- Ghi rõ quyền: khách chỉ đọc, người đăng nhập đi qua RLS ở trên
+revoke all on public.post_translations from anon, authenticated;
+grant select on public.post_translations to anon;
+grant select, insert, update, delete on public.post_translations to authenticated;

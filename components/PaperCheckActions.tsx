@@ -2,14 +2,15 @@
 // Dưới mỗi kết quả Paper Check: hỏi "Có giúp ích không? 👍👎" và nút chia sẻ / copy link.
 // Chỉ ghi loại kết quả (không ghi nội dung đã gõ) để biết kết quả nào hay làm người đọc chưa hài lòng.
 import { useEffect, useRef, useState } from "react";
-import { recordPaperCheckAction } from "@/app/tools/paper-check/actions";
+import { useT } from "@/components/LocaleProvider";
+import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
 import type { PcOutcome } from "@/lib/paper-check/outcome";
 
 export function PaperCheckActions({
   outcome,
   shareUrl,
   shareTitle,
-  shareLabel = "Share this result",
+  shareLabel,
   shareNote,
 }: {
   outcome: PcOutcome;
@@ -20,6 +21,7 @@ export function PaperCheckActions({
   // Dòng nhỏ dưới nút, ví dụ báo rằng link chứa cả danh sách tài liệu
   shareNote?: string;
 }) {
+  const t = useT();
   const [vote, setVote] = useState<"helpful" | "not_helpful" | null>(null);
   const [shareMsg, setShareMsg] = useState("");
   // Trình duyệt không cho copy: hiện link trong ô chữ để người dùng tự copy
@@ -66,11 +68,11 @@ export function PaperCheckActions({
     }
     if (!shared) {
       if (await copy(shareUrl)) {
-        setShareMsg("Link copied.");
+        setShareMsg(t("Link copied.", "Đã chép link."));
         setShowLink(false);
         shared = true;
       } else {
-        setShareMsg("Your browser blocked copying. Copy the link below:");
+        setShareMsg(t("Your browser blocked copying. Copy the link below:", "Trình duyệt không cho chép. Bạn chép link bên dưới nhé:"));
         setShowLink(true);
       }
     }
@@ -79,21 +81,24 @@ export function PaperCheckActions({
 
   return (
     <div className="pc-actions">
-      <div className="pc-vote" role="group" aria-label="Was this result helpful?">
+      <div className="pc-vote" role="group" aria-label={t("Was this result helpful?", "Kết quả này có giúp ích không?")}>
         {vote ? (
           <p className="okm" role="status">
             {vote === "helpful"
-              ? "Thanks for letting us know."
-              : "Thanks. This helps us find where Paper Check needs to improve."}
+              ? t("Thanks for letting us know.", "Cảm ơn bạn đã cho biết.")
+              : t(
+                  "Thanks. This helps us find where Paper Check needs to improve.",
+                  "Cảm ơn bạn. Nhờ vậy mình biết công cụ cần sửa ở đâu.",
+                )}
           </p>
         ) : (
           <>
-            <span>Was this result helpful?</span>
+            <span>{t("Was this result helpful?", "Kết quả này có giúp ích không?")}</span>
             <button type="button" className="chip sm" onClick={() => sendVote("helpful")}>
-              <span aria-hidden="true">👍</span> Yes
+              <span aria-hidden="true">👍</span> {t("Yes", "Có")}
             </button>
             <button type="button" className="chip sm" onClick={() => sendVote("not_helpful")}>
-              <span aria-hidden="true">👎</span> No
+              <span aria-hidden="true">👎</span> {t("No", "Không")}
             </button>
           </>
         )}
@@ -101,7 +106,7 @@ export function PaperCheckActions({
       {shareUrl ? (
         <div className="pc-share">
           <button type="button" className="btn ghost" onClick={share}>
-            {shareLabel}
+            {shareLabel ?? t("Share this result", "Chia sẻ kết quả này")}
           </button>
           {shareMsg ? (
             <span className="meta" role="status">
@@ -115,7 +120,7 @@ export function PaperCheckActions({
               type="text"
               readOnly
               value={shareUrl}
-              aria-label="Link to share"
+              aria-label={t("Link to share", "Link để chia sẻ")}
               onFocus={(e) => e.currentTarget.select()}
             />
           ) : null}

@@ -1,7 +1,7 @@
 "use client";
 // Form thêm / sửa một tài liệu trong Thư viện (chỉ admin)
 import { useActionState, useState } from "react";
-import { saveLibraryItem, type FormState } from "@/app/admin/actions";
+import { saveLibraryItem, type FormState } from "@/app/[locale]/admin/actions";
 import { CATEGORIES, LIBRARY_KIND_LABELS } from "@/lib/types";
 import { Markdown } from "@/components/Markdown";
 

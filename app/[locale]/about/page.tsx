@@ -1,0 +1,29 @@
+// Trang "About": câu chuyện người sáng lập, Reference Check, và cách kiểm chứng bài viết (minh bạch biên tập).
+// Câu chuyện người sáng lập chỉ dùng điều Lucy đã kể. Lucy xác nhận 2026-12-19: giữ tên "Lucy", câu "not sponsored" là đúng.
+// Nội dung nằm ở content-en.tsx và content-vi.tsx: sửa một bản thì sửa cả bản kia, rồi đổi UPDATED.
+import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
+import { translator } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
+import { AboutEn } from "./content-en";
+import { AboutVi } from "./content-vi";
+
+const UPDATED = "2026-12-19T00:00:00Z";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = translator(locale);
+  return pageMeta({
+    locale,
+    title: t("About No Fear AI: built by a student, for students", "Về No Fear AI: do sinh viên làm, cho sinh viên"),
+    description: t(
+      "Why a student built No Fear AI, how Reference Check spots references an AI chatbot made up, and how every article is sourced and checked.",
+      "Vì sao một sinh viên làm ra No Fear AI, công cụ kiểm tra trích dẫn tìm ra nguồn do chatbot bịa thế nào, và mỗi bài viết được dẫn nguồn, kiểm chứng ra sao.",
+    ),
+    path: "/about",
+  });
+}
+
+export default async function AboutPage() {
+  return (await getLocale()) === "vi" ? <AboutVi updated={UPDATED} /> : <AboutEn updated={UPDATED} />;
+}

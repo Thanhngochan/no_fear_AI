@@ -5,6 +5,7 @@
 // Loại tài liệu mà hướng dẫn không nhắc tới (bài hội nghị đã in, preprint) thì dựa trên mẫu gần nhất,
 // như chính hướng dẫn khuyên trong phần FAQ.
 // Hàm thuần, không gọi mạng. Thiếu dữ liệu thì ghi vào `notes`, không tự đoán.
+import { translator, type Locale, type Translate } from "../i18n";
 import { cleanText, SMALL_WORDS, venueCase } from "./text";
 import type { CrossrefPerson, CrossrefWork, DateParts, Fetched, OpenAlexWork } from "./sources";
 
@@ -146,7 +147,7 @@ export function fullTitle(c: CrossrefWork): string {
   return title && subtitle && !title.toLowerCase().includes(subtitle.toLowerCase()) ? `${title}: ${subtitle}` : title;
 }
 
-function readCrossref(doi: string, c: CrossrefWork): Source | null {
+function readCrossref(doi: string, c: CrossrefWork, t: Translate): Source | null {
   const kind = CROSSREF_KINDS[c.type ?? ""];
   const title = fullTitle(c);
   if (!kind || !title) return null;
@@ -155,7 +156,10 @@ function readCrossref(doi: string, c: CrossrefWork): Source | null {
   const online = yearOf(c.published) ?? yearOf(c.issued);
   const print = yearOf(c["published-print"]);
   if (print && online && print !== online) {
-    notes.push(`It appeared online in ${online} and in print in ${print}. This uses the print year, which goes with the volume and issue.`);
+    notes.push(t(
+        `It appeared online in ${online} and in print in ${print}. This uses the print year, which goes with the volume and issue.`,
+        `Bài đăng online năm ${online} và in năm ${print}. Trích dẫn này dùng năm in, vì năm đó đi cùng số tập và số báo.`,
+      ));
   }
   return {
     kind,
@@ -184,14 +188,17 @@ export function arxivYear(doi: string): number | undefined {
   return Number(yy) >= 91 ? 1900 + Number(yy) : 2000 + Number(yy);
 }
 
-function readOpenAlex(doi: string, o: OpenAlexWork): Source | null {
+function readOpenAlex(doi: string, o: OpenAlexWork, t: Translate): Source | null {
   const title = cleanTitle(cleanText(o.display_name));
   if (!title) return null;
   const base = {
     authors: (o.authorships ?? []).map((a) => splitFullName(a.author?.display_name ?? "")).filter(present),
     editors: [],
     title,
-    notes: ["Surnames and initials were split automatically. Compare them with the paper."],
+    notes: [t(
+        "Surnames and initials were split automatically. Compare them with the paper.",
+        "Họ và chữ viết tắt của tên được tách tự động. Bạn so lại với bài gốc nhé.",
+      )],
   };
   if (/^10\.48550\/arxiv\./i.test(doi)) {
     return {
@@ -200,7 +207,10 @@ function readOpenAlex(doi: string, o: OpenAlexWork): Source | null {
       year: arxivYear(doi) ?? o.publication_year ?? undefined,
       container: "arXiv",
       doi: doi.replace(/arxiv/i, "arXiv"),
-      notes: [...base.notes, "This cites the arXiv version. If you read the version in a journal or conference, cite that one instead."],
+      notes: [...base.notes, t(
+        "This cites the arXiv version. If you read the version in a journal or conference, cite that one instead.",
+        "Đây là trích dẫn cho bản arXiv. Nếu bạn đọc bản đăng ở tạp chí hay hội nghị thì trích dẫn bản đó.",
+      )],
     };
   }
   // Bản ghi OpenAlex của một DOI khác (preprint gộp với bản đã đăng) thì không dùng
@@ -239,7 +249,7 @@ function ordinal(n: string): string {
   return `${v}${suffix}`;
 }
 
-function write(s: Source): HarvardCitation {
+function write(s: Source, t: Translate): HarvardCitation {
   const notes = [...s.notes];
   const year = s.year ? String(s.year) : "n.d.";
   const edited = s.kind === "book" && !s.authors.length && s.editors.length > 0;
@@ -260,9 +270,18 @@ function write(s: Source): HarvardCitation {
       add(s.volume && `vol. ${s.volume}`);
       add(s.issue && `no. ${s.issue}`);
       add(pages);
-      if (!s.container) notes.push("The journal name is missing from the database. Add it.");
-      if (!s.volume && !s.issue) notes.push("No volume or issue number in the database. Add them if the paper has them.");
-      if (!pages) notes.push("No page numbers in the database. Add them if the paper has them.");
+      if (!s.container) notes.push(t(
+        "The journal name is missing from the database. Add it.",
+        "Cơ sở dữ liệu thiếu tên tạp chí. Bạn thêm vào nhé.",
+      ));
+      if (!s.volume && !s.issue) notes.push(t(
+        "No volume or issue number in the database. Add them if the paper has them.",
+        "Cơ sở dữ liệu không có số tập hay số báo. Bài có thì bạn thêm vào.",
+      ));
+      if (!pages) notes.push(t(
+        "No page numbers in the database. Add them if the paper has them.",
+        "Cơ sở dữ liệu không có số trang. Bài có thì bạn thêm vào.",
+      ));
       break;
     case "chapter":
     case "conference": {
@@ -271,38 +290,71 @@ function write(s: Source): HarvardCitation {
       add(s.publisher);
       add(s.place);
       add(pages);
-      if (!s.container) notes.push(`The ${s.kind === "chapter" ? "book" : "proceedings"} title is missing from the database. Add it.`);
-      if (!s.editors.length && s.kind === "chapter") notes.push("The book's editors are missing from the database. Add them after “in” if it has any.");
-      if (!pages) notes.push("No page numbers in the database. Add them if the source has them.");
-      if (s.kind === "conference") notes.push("The UNSW guide has no example for published conference papers, so this follows its book chapter format.");
+      if (!s.container) notes.push(t(
+        `The ${s.kind === "chapter" ? "book" : "proceedings"} title is missing from the database. Add it.`,
+        `Cơ sở dữ liệu thiếu tên ${s.kind === "chapter" ? "sách" : "kỷ yếu hội nghị"}. Bạn thêm vào nhé.`,
+      ));
+      if (!s.editors.length && s.kind === "chapter") notes.push(t(
+        "The book's editors are missing from the database. Add them after “in” if it has any.",
+        "Cơ sở dữ liệu thiếu tên người biên tập sách. Nếu sách có, bạn thêm vào sau chữ “in”.",
+      ));
+      if (!pages) notes.push(t(
+        "No page numbers in the database. Add them if the source has them.",
+        "Cơ sở dữ liệu không có số trang. Nguồn có thì bạn thêm vào.",
+      ));
+      if (s.kind === "conference") notes.push(t(
+        "The UNSW guide has no example for published conference papers, so this follows its book chapter format.",
+        "Hướng dẫn của UNSW không có mẫu cho bài hội nghị đã đăng, nên trích dẫn này theo mẫu chương sách.",
+      ));
       break;
     }
     case "book":
       add(s.edition && s.edition !== "1" ? `${ordinal(s.edition)} edn` : undefined);
       add(s.publisher);
       add(s.place);
-      if (!s.place) notes.push("The place of publication is missing from the database. The guide asks for it after the publisher.");
+      if (!s.place) notes.push(t(
+        "The place of publication is missing from the database. The guide asks for it after the publisher.",
+        "Cơ sở dữ liệu thiếu nơi xuất bản. Hướng dẫn yêu cầu ghi sau tên nhà xuất bản.",
+      ));
       break;
     case "thesis":
       add(s.degree ? `${s.degree} thesis` : "thesis");
       add(s.container ?? s.publisher);
-      if (!s.degree) notes.push("The type of thesis is missing from the database. Change “thesis” to, for example, “PhD thesis”.");
+      if (!s.degree) notes.push(t(
+        "The type of thesis is missing from the database. Change “thesis” to, for example, “PhD thesis”.",
+        "Cơ sở dữ liệu không ghi loại luận văn. Bạn đổi “thesis” thành loại đúng, ví dụ “PhD thesis”.",
+      ));
       break;
     case "preprint":
       add(s.container ?? s.publisher, true);
       add("preprint");
-      notes.push("The UNSW guide has no example for preprints, so this adapts its online journal article format.");
+      notes.push(t(
+        "The UNSW guide has no example for preprints, so this adapts its online journal article format.",
+        "Hướng dẫn của UNSW không có mẫu cho preprint, nên trích dẫn này dựa theo mẫu bài tạp chí online.",
+      ));
       break;
   }
   add(`DOI:${s.doi}`);
 
-  if (!people.length) notes.push("No author in the database, so the title comes first. Add the author if the source names one.");
-  if (!s.year) notes.push("No year in the database, so this uses “n.d.” (no date).");
+  if (!people.length) notes.push(t(
+        "No author in the database, so the title comes first. Add the author if the source names one.",
+        "Cơ sở dữ liệu không có tác giả nên tên bài đứng đầu. Nguồn có ghi tác giả thì bạn thêm vào.",
+      ));
+  if (!s.year) notes.push(t(
+        "No year in the database, so this uses “n.d.” (no date).",
+        "Cơ sở dữ liệu không có năm nên trích dẫn ghi “n.d.” (không rõ năm).",
+      ));
   if (looksTitleCase(s.title)) {
-    notes.push("The guide asks for minimal capitals in this title. Change it to sentence case, but keep names and acronyms.");
+    notes.push(t(
+        "The guide asks for minimal capitals in this title. Change it to sentence case, but keep names and acronyms.",
+        "Hướng dẫn yêu cầu viết hoa ít nhất có thể trong tên bài. Bạn chỉ viết hoa chữ đầu câu, giữ nguyên tên riêng và chữ viết tắt.",
+      ));
   }
   if (people.some((p) => p.initials && /^\p{Lu}{4,}$/u.test(p.family))) {
-    notes.push("Some surnames are in capitals in the database. Change them to normal case.");
+    notes.push(t(
+        "Some surnames are in capitals in the database. Change them to normal case.",
+        "Một số họ trong cơ sở dữ liệu viết hoa toàn bộ. Bạn đổi lại thành viết thường bình thường.",
+      ));
   }
 
   // Không có tác giả: tên bài đứng đầu, rồi tới năm
@@ -332,10 +384,12 @@ export function harvardCitation(
   doi: string,
   cr: Fetched<CrossrefWork>,
   oa: Fetched<OpenAlexWork>,
+  locale: Locale = "en", // chỉ đổi ngôn ngữ của ghi chú; trích dẫn luôn theo mẫu tiếng Anh của UNSW
 ): HarvardCitation | null {
+  const t = translator(locale);
   const source =
-    cr.status === "ok" ? readCrossref(doi, cr.data) : oa.status === "ok" ? readOpenAlex(doi, oa.data) : null;
-  return source && write(source);
+    cr.status === "ok" ? readCrossref(doi, cr.data, t) : oa.status === "ok" ? readOpenAlex(doi, oa.data, t) : null;
+  return source && write(source, t);
 }
 
 // ---------- Dùng khi copy ----------

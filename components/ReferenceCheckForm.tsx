@@ -1,8 +1,10 @@
 "use client";
 // Ô dán danh sách tài liệu tham khảo và bảng kết quả từng trích dẫn.
-import Link from "next/link";
+import Link from "@/components/SiteLink";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { checkReferenceList, type ReferenceCheckState } from "@/app/tools/reference-check/actions";
+import { translator, type Translate } from "@/lib/i18n";
+import { useLocale } from "@/components/LocaleProvider";
+import { checkReferenceList, type ReferenceCheckState } from "@/app/[locale]/tools/reference-check/actions";
 import type { RefResult, RefStatus } from "@/lib/paper-check/reference-lookup";
 import { MAX_LIST_LENGTH, MAX_REFERENCES } from "@/lib/paper-check/references";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
@@ -11,17 +13,19 @@ import { decodeList, EXAMPLE_LIST, SHARE_PREFIX, shareLink } from "@/lib/paper-c
 import { PaperCheckActions } from "@/components/PaperCheckActions";
 import { HarvardList, HarvardReference } from "@/components/HarvardReference";
 
-const STATUS: Record<RefStatus, { label: string; level: string; icon: string }> = {
-  found: { label: "Found", level: "clear", icon: "✓" },
-  check: { label: "Check this", level: "caution", icon: "!" },
-  not_found: { label: "Not found", level: "red", icon: "✕" },
-  retracted: { label: "Retracted", level: "red", icon: "✕" },
-  error: { label: "Could not check", level: "unknown", icon: "?" },
-};
+const statusOf = (t: Translate): Record<RefStatus, { label: string; level: string; icon: string }> => ({
+  found: { label: t("Found", "Tìm thấy"), level: "clear", icon: "✓" },
+  check: { label: t("Check this", "Cần xem lại"), level: "caution", icon: "!" },
+  not_found: { label: t("Not found", "Không tìm thấy"), level: "red", icon: "✕" },
+  retracted: { label: t("Retracted", "Đã bị rút lại"), level: "red", icon: "✕" },
+  error: { label: t("Could not check", "Chưa kiểm tra được"), level: "unknown", icon: "?" },
+});
 
 const ORDER: RefStatus[] = ["retracted", "not_found", "check", "found", "error"];
 
 export function ReferenceCheckForm() {
+  const locale = useLocale();
+  const t = translator(locale);
   const [state, formAction, pending] = useActionState<ReferenceCheckState, FormData>(checkReferenceList, null);
   const [text, setText] = useState("");
   const [round, setRound] = useState(0);
@@ -67,13 +71,13 @@ export function ReferenceCheckForm() {
     setShareUrl(undefined);
     if (!state?.ok || !checkedText.current) return;
     let cancelled = false;
-    void shareLink(window.location.origin, checkedText.current)
+    void shareLink(window.location.origin, checkedText.current, locale)
       .then((url) => !cancelled && setShareUrl(url))
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [state]);
+  }, [state, locale]);
 
   function tryExample() {
     setText(EXAMPLE_LIST);
@@ -93,19 +97,28 @@ export function ReferenceCheckForm() {
       >
         <div className="row rc-top">
           <label htmlFor="refs" className="lbl">
-            Paste your reference list (one reference per line, up to {MAX_REFERENCES})
+            {t(
+              `Paste your reference list (one reference per line, up to ${MAX_REFERENCES})`,
+              `Dán danh sách tài liệu tham khảo (mỗi nguồn một dòng, tối đa ${MAX_REFERENCES} nguồn)`,
+            )}
           </label>
           <button type="button" className="chip sm" onClick={tryExample} disabled={pending}>
-            Try an example
+            {t("Try an example", "Thử một ví dụ")}
           </button>
         </div>
         {notice === "example" ? (
           <p className="meta rc-notice" role="status">
-            Example list: two real papers, one retracted paper, and one reference we made up for this demo.
+            {t(
+              "Example list: two real papers, one retracted paper, and one reference we made up for this demo.",
+              "Danh sách mẫu: hai bài có thật, một bài đã bị rút lại, và một trích dẫn mình tự bịa ra để minh hoạ.",
+            )}
           </p>
         ) : notice === "shared" ? (
           <p className="meta rc-notice" role="status">
-            Someone shared this reference list with you. It is checked again now, so the results are up to date.
+            {t(
+              "Someone shared this reference list with you. It is checked again now, so the results are up to date.",
+              "Có người chia sẻ danh sách này với bạn. Danh sách đang được kiểm tra lại ngay bây giờ nên kết quả là mới nhất.",
+            )}
           </p>
         ) : null}
         <textarea
@@ -125,9 +138,14 @@ export function ReferenceCheckForm() {
         />
         <Turnstile key={round} onToken={setToken} />
         <div className="row">
-          <span className="meta">Works with APA, Harvard, IEEE and Vancouver styles. DOIs make the check most reliable.</span>
+          <span className="meta">
+            {t(
+              "Works with APA, Harvard, IEEE and Vancouver styles. DOIs make the check most reliable.",
+              "Đọc được kiểu APA, Harvard, IEEE và Vancouver. Có DOI thì kết quả chắc chắn nhất.",
+            )}
+          </span>
           <button className="btn" disabled={pending || text.trim().length < 15}>
-            {pending ? "Checking… (up to a minute)" : "Check references"}
+            {pending ? t("Checking… (up to a minute)", "Đang kiểm tra… (tối đa một phút)") : t("Check references", "Kiểm tra trích dẫn")}
           </button>
         </div>
         {state && !state.ok ? (
@@ -138,7 +156,10 @@ export function ReferenceCheckForm() {
       </form>
       {pending ? (
         <div className="empty" role="status">
-          Checking each reference against Crossref, Retraction Watch and OpenAlex…
+          {t(
+            "Checking each reference against Crossref, Retraction Watch and OpenAlex…",
+            "Đang đối chiếu từng nguồn với Crossref, Retraction Watch và OpenAlex…",
+          )}
         </div>
       ) : state?.ok ? (
         <Results results={state.results} skipped={state.skipped} outcome={state.outcome} shareUrl={shareUrl} />
@@ -158,8 +179,11 @@ function Results({
   outcome: Extract<ReferenceCheckState, { ok: true }>["outcome"];
   shareUrl?: string;
 }) {
+  const locale = useLocale();
+  const t = translator(locale);
+  const STATUS = statusOf(t);
   const count = (s: RefStatus) => results.filter((r) => r.status === s).length;
-  const summary = summarizeList(results.map((r) => r.status));
+  const summary = summarizeList(results.map((r) => r.status), locale);
   return (
     <section className="rc-results" aria-live="polite">
       <section className={`pc-overall lv-${summary.level}`}>
@@ -178,7 +202,10 @@ function Results({
           </ul>
           {skipped ? (
             <p>
-              Only the first {MAX_REFERENCES} references were checked. Paste the other {skipped} in a second round.
+              {t(
+                `Only the first ${MAX_REFERENCES} references were checked. Paste the other ${skipped} in a second round.`,
+                `Mới kiểm tra ${MAX_REFERENCES} nguồn đầu tiên. Bạn dán ${skipped} nguồn còn lại vào lượt sau nhé.`,
+              )}
             </p>
           ) : null}
         </div>
@@ -188,7 +215,7 @@ function Results({
         {results.map((r, i) => (
           <li key={i} className={`pc-signal lv-${STATUS[r.status].level === "clear" ? "good" : STATUS[r.status].level}`}>
             <div className="pc-head">
-              <h3>Reference {i + 1}</h3>
+              <h3>{t("Reference", "Trích dẫn")} {i + 1}</h3>
               <span className={`pc-badge lv-${STATUS[r.status].level === "clear" ? "good" : STATUS[r.status].level}`}>
                 {STATUS[r.status].label}
               </span>
@@ -196,7 +223,7 @@ function Results({
             <p className="rc-raw">{r.raw}</p>
             {r.match ? (
               <p className="pc-detail">
-                <strong>{r.status === "found" ? "Matches:" : "Closest paper found:"}</strong> {r.match.title}
+                <strong>{r.status === "found" ? t("Matches:", "Khớp với:") : t("Closest paper found:", "Bài gần nhất tìm được:")}</strong> {r.match.title}
                 {[r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).length ? " · " : ""}
                 {[r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).join(", ")}
               </p>
@@ -207,13 +234,18 @@ function Results({
               </p>
             ))}
             {r.status === "error" ? (
-              <p className="pc-detail">The paper databases did not answer in time. Try this reference again later.</p>
+              <p className="pc-detail">
+                {t(
+                  "The paper databases did not answer in time. Try this reference again later.",
+                  "Các cơ sở dữ liệu không trả lời kịp. Bạn thử lại nguồn này sau nhé.",
+                )}
+              </p>
             ) : null}
             {r.citation ? <HarvardReference citation={r.citation} check={r.status === "check"} /> : null}
             {r.match ? (
               <p className="pc-links">
                 <Link href={`/tools/paper-check?q=${encodeURIComponent(r.match.doi)}`} target="_blank">
-                  Full report for this paper →
+                  {t("Full report for this paper", "Báo cáo đầy đủ về bài này")} →
                 </Link>
               </p>
             ) : null}
@@ -224,9 +256,12 @@ function Results({
       <PaperCheckActions
         outcome={{ kind: "list", result: outcome }}
         shareUrl={shareUrl}
-        shareTitle="Reference Check results · No Fear AI"
-        shareLabel="Share these results"
-        shareNote="The link contains your reference list. Anyone who opens it sees the list and gets the same check."
+        shareTitle={t("Reference Check results · No Fear AI", "Kết quả kiểm tra trích dẫn · No Fear AI")}
+        shareLabel={t("Share these results", "Chia sẻ kết quả này")}
+        shareNote={t(
+          "The link contains your reference list. Anyone who opens it sees the list and gets the same check.",
+          "Link có chứa danh sách của bạn. Ai mở link cũng thấy danh sách này và được kiểm tra lại giống như bạn.",
+        )}
       />
     </section>
   );

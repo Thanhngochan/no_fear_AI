@@ -4,6 +4,7 @@
 // rồi đưa về trang `next`. Mỗi nút chỉ hiện khi biến tương ứng = "on"
 // (bật provider trong Supabase trước, nếu không nút sẽ dẫn tới trang lỗi).
 import { useState } from "react";
+import { useT } from "@/components/LocaleProvider";
 import { createClient } from "@/lib/supabase/client";
 
 type Provider = "google" | "apple";
@@ -36,6 +37,7 @@ function Logo({ provider }: { provider: Provider }) {
 }
 
 export function OAuthButtons({ next }: { next: string }) {
+  const t = useT();
   const [busy, setBusy] = useState<Provider | null>(null);
   const [failed, setFailed] = useState<Provider | null>(null);
 
@@ -58,10 +60,13 @@ export function OAuthButtons({ next }: { next: string }) {
         .map((p) => (
           <button key={p} type="button" className={`btn ${p}`} onClick={() => go(p)} disabled={busy !== null}>
             <Logo provider={p} />
-            {busy === p ? `Opening ${LABEL[p]}…` : `Continue with ${LABEL[p]}`}
+            {busy === p ? t(`Opening ${LABEL[p]}…`, `Đang mở ${LABEL[p]}…`) : t(`Continue with ${LABEL[p]}`, `Tiếp tục với ${LABEL[p]}`)}
           </button>
         ))}
-      {failed ? <p className="err" role="status">Could not reach {LABEL[failed]} sign-in. Please try again.</p> : null}
+      {failed ? <p className="err" role="status">{t(
+        `Could not reach ${LABEL[failed]} sign-in. Please try again.`,
+        `Không mở được trang đăng nhập ${LABEL[failed]}. Bạn thử lại nhé.`,
+      )}</p> : null}
     </>
   );
 }

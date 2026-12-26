@@ -1,6 +1,7 @@
 // Biến dữ liệu thô từ Crossref + OpenAlex thành một báo cáo dễ đọc.
 // Hàm thuần (không gọi mạng) để dễ kiểm tra bằng dữ liệu mẫu.
 // Nguyên tắc: chỉ nói điều dữ liệu cho thấy, ghi rõ nguồn, và nói rõ khi không biết.
+import { localePath, translator, type Locale } from "../i18n";
 import { cleanText, venueCase } from "./text";
 import type { CrossrefUpdate, CrossrefWork, DateParts, Fetched, OpenAlexWork } from "./sources";
 
@@ -40,11 +41,12 @@ function yearOf(d?: DateParts): number | undefined {
   return typeof y === "number" ? y : undefined;
 }
 
-function dateOf(d?: DateParts): string | undefined {
+function dateOf(d: DateParts | undefined, locale: Locale): string | undefined {
   const p = d?.["date-parts"]?.[0];
   if (!p || typeof p[0] !== "number") return undefined;
   const [y, m, day] = p;
   if (!m) return String(y);
+  if (locale === "vi") return day ? `${day}/${m}/${y}` : `${m}/${y}`;
   const month = new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-GB", { month: "short", timeZone: "UTC" });
   return day ? `${day} ${month} ${y}` : `${month} ${y}`;
 }
@@ -77,18 +79,35 @@ const UPDATE_NAMES: Record<string, string> = {
   new_edition: "New edition",
 };
 
+const UPDATE_NAMES_VI: Record<string, string> = {
+  retraction: "Thông báo rút bài",
+  partial_retraction: "Thông báo rút một phần bài",
+  withdrawal: "Thông báo thu hồi bài",
+  removal: "Thông báo gỡ bài",
+  expression_of_concern: "Thông báo quan ngại",
+  correction: "Đính chính",
+  erratum: "Đính chính (erratum)",
+  corrigendum: "Đính chính (corrigendum)",
+  addendum: "Phần bổ sung",
+  clarification: "Phần làm rõ",
+  reinstatement: "Thông báo khôi phục bài",
+  new_version: "Phiên bản mới",
+  new_edition: "Ấn bản mới",
+};
+
 const RED_UPDATES = new Set(["retraction", "withdrawal", "removal"]);
 const CAUTION_UPDATES = new Set(["expression_of_concern", "partial_retraction"]);
 
 type Notice = { type: string; name: string; date?: string; doi?: string; sources: string[]; sortKey: number };
 
-function collectNotices(updates: CrossrefUpdate[] | undefined): Notice[] {
+function collectNotices(updates: CrossrefUpdate[] | undefined, locale: Locale): Notice[] {
+  const names = locale === "vi" ? UPDATE_NAMES_VI : UPDATE_NAMES;
   const byKey = new Map<string, Notice>();
   for (const u of updates ?? []) {
     const type = normType(u.type);
     if (!type) continue;
     const key = `${type}|${(u.DOI ?? "").toLowerCase()}`;
-    const src = u.source === "retraction-watch" ? "Retraction Watch" : u.source === "publisher" ? "publisher" : u.source ?? "Crossref";
+    const src = u.source === "retraction-watch" ? "Retraction Watch" : u.source === "publisher" ? translator(locale)("publisher", "nhà xuất bản") : u.source ?? "Crossref";
     const p = u.updated?.["date-parts"]?.[0] ?? [];
     const sortKey = (p[0] ?? 0) * 10000 + (p[1] ?? 0) * 100 + (p[2] ?? 0);
     const existing = byKey.get(key);
@@ -98,8 +117,8 @@ function collectNotices(updates: CrossrefUpdate[] | undefined): Notice[] {
     }
     byKey.set(key, {
       type,
-      name: UPDATE_NAMES[type] ?? (cleanText(u.label) || type),
-      date: dateOf(u.updated),
+      name: names[type] ?? (cleanText(u.label) || type),
+      date: dateOf(u.updated, locale),
       doi: u.DOI?.toLowerCase(),
       sources: [src],
       sortKey,
@@ -144,14 +163,35 @@ const OPENALEX_TYPES: Record<string, string> = {
   report: "Report",
 };
 
+const TYPES_VI: Record<string, string> = {
+  "Journal article": "Bài tạp chí",
+  "Conference paper": "Bài hội nghị",
+  "Posted content (often a preprint)": "Bài đăng tự do (thường là preprint)",
+  "Book chapter": "Chương sách",
+  Book: "Sách",
+  Dataset: "Bộ dữ liệu",
+  Report: "Báo cáo",
+  "Thesis or dissertation": "Luận văn hoặc luận án",
+  "Peer-review report": "Báo cáo bình duyệt",
+  Article: "Bài nghiên cứu",
+  Preprint: "Preprint (chưa bình duyệt)",
+  "Review article": "Bài tổng quan",
+  Editorial: "Bài xã luận",
+  Letter: "Thư gửi toà soạn",
+  "Correction notice": "Thông báo đính chính",
+  "Retraction notice": "Thông báo rút bài",
+  "Unknown type": "Không rõ loại",
+};
+
 // ---------- Báo cáo ----------
 
 export function buildReport(
   doi: string,
   cr: Fetched<CrossrefWork>,
   oa: Fetched<OpenAlexWork>,
-  now: Date = new Date(),
+  { now = new Date(), locale = "en" }: { now?: Date; locale?: Locale } = {},
 ): Report | null {
+  const t = translator(locale);
   const c = cr.status === "ok" ? cr.data : undefined;
   const oaAny = oa.status === "ok" ? oa.data : undefined;
   // OpenAlex gộp preprint với bản đã xuất bản thành một bản ghi. Khi DOI của bản ghi khác DOI
@@ -165,15 +205,15 @@ export function buildReport(
   // DOI của arXiv do DataCite cấp, không phải Crossref, nên Crossref không có bản ghi là bình thường
   const isArxiv = doi.startsWith("10.48550/arxiv.");
   const noCrossref = isArxiv
-    ? "This is an arXiv DOI. arXiv registers its DOIs with DataCite, not Crossref, so Crossref's retraction data (including Retraction Watch) does not cover it. arXiv marks withdrawn papers on the paper's own page."
-    : "Crossref has no record of this DOI (or could not be reached), so notices from Retraction Watch could not be checked.";
+    ? t("This is an arXiv DOI. arXiv registers its DOIs with DataCite, not Crossref, so Crossref's retraction data (including Retraction Watch) does not cover it. arXiv marks withdrawn papers on the paper's own page.", "Đây là DOI của arXiv. arXiv đăng ký DOI với DataCite chứ không phải Crossref, nên dữ liệu rút bài của Crossref (gồm Retraction Watch) không có bài này. arXiv ghi rõ bài bị rút ngay trên trang của bài.")
+    : t("Crossref has no record of this DOI (or could not be reached), so notices from Retraction Watch could not be checked.", "Crossref không có DOI này (hoặc không kết nối được), nên chưa kiểm tra được thông báo từ Retraction Watch.");
 
   const unavailable: string[] = [];
   if (cr.status === "error") unavailable.push("Crossref");
   if (oa.status === "error") unavailable.push("OpenAlex");
 
   const source = o?.primary_location?.source ?? undefined;
-  const title = cleanText(c?.title?.[0]) || cleanText(o?.display_name) || "Untitled";
+  const title = cleanText(c?.title?.[0]) || cleanText(o?.display_name) || t("Untitled", "Không có tên");
   const year = yearOf(c?.published) ?? yearOf(c?.issued) ?? o?.publication_year ?? undefined;
   const venue =
     cleanText(c?.["container-title"]?.[0]) ||
@@ -181,111 +221,125 @@ export function buildReport(
     cleanText(c?.institution?.[0]?.name) ||
     undefined;
   const publisher = cleanText(c?.publisher) || cleanText(source?.host_organization_name) || undefined;
-  const typeLabel =
+  const typeEn =
     (crossrefPreprint && "Preprint") ||
     (o?.type && OPENALEX_TYPES[o.type]) || (c?.type && CROSSREF_TYPES[c.type]) || cleanText(c?.type ?? o?.type) || "Unknown type";
+  const typeLabel = t(typeEn, TYPES_VI[typeEn] ?? typeEn);
 
   const crossrefNames = (c?.author ?? []).map((a) => cleanText(a.family ? `${a.given ?? ""} ${a.family}` : a.name)).filter(Boolean);
   // Bài không có trong Crossref (ví dụ arXiv): lấy tên tác giả từ OpenAlex
   const names = crossrefNames.length
     ? crossrefNames
     : (o?.authorships ?? []).map((a) => cleanText(a.author?.display_name)).filter(Boolean);
-  const authors = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+  const authors = names.length > 3 ? `${names.slice(0, 3).join(", ")} ${t(`and ${names.length - 3} more`, `và ${names.length - 3} người khác`)}` : names.join(", ");
 
   const signals: Signal[] = [];
   const red: string[] = [];
   const caution: string[] = [];
 
   // 1. Rút bài, đính chính, bày tỏ quan ngại
-  const notices = collectNotices(c?.["updated-by"]);
+  const notices = collectNotices(c?.["updated-by"], locale);
   const lastRed = [...notices].reverse().find((n) => RED_UPDATES.has(n.type));
   const reinstated = lastRed && notices.some((n) => n.type === "reinstatement" && n.sortKey > lastRed.sortKey);
   const titleSaysRetracted = /^\s*(retracted|withdrawn)\b/i.test(title);
   const noticeLinks = notices
     .filter((n) => n.doi)
-    .map((n) => ({ href: doiUrl(n.doi!), text: `${n.name} notice${n.date ? ` (${n.date})` : ""}` }));
+    .map((n) => ({ href: doiUrl(n.doi!), text: `${t(`${n.name} notice`, n.name)}${n.date ? ` (${n.date})` : ""}` }));
   const noticeLines = notices.map(
-    (n) => `${n.name}${n.date ? `, ${n.date}` : ""} (reported by ${n.sources.join(" and ")}).`,
+    (n) => `${n.name}${n.date ? `, ${n.date}` : ""} (${t("reported by", "theo")} ${n.sources.join(t(" and ", " và "))}).`,
   );
   const isRetracted = (lastRed && !reinstated) || (!lastRed && (o?.is_retracted || titleSaysRetracted));
 
   if (isRetracted) {
-    const what = lastRed ? lastRed.name.toLowerCase() : "retracted";
+    const what = lastRed?.name.toLowerCase();
+    const when = lastRed?.date ? ` (${lastRed.date})` : "";
     const headline = lastRed
-      ? `This paper has a ${what} notice${lastRed.date ? ` (${lastRed.date})` : ""}.`
-      : "This paper is marked as retracted.";
-    red.push(lastRed ? `It has a ${what} notice.` : "It is marked as retracted.");
+      ? t(`This paper has a ${what} notice${when}.`, `Bài này có ${what}${when}.`)
+      : t("This paper is marked as retracted.", "Bài này được đánh dấu là đã bị rút lại.");
+    red.push(
+      lastRed
+        ? t(`It has a ${what} notice.`, `Bài có ${what}.`)
+        : t("It is marked as retracted.", "Bài được đánh dấu là đã bị rút lại."),
+    );
     signals.push({
       key: "retraction",
-      label: "Retractions & corrections",
+      label: t("Retractions & corrections", "Rút bài & đính chính"),
       level: "red",
       title: headline,
       details: [
-        "A retraction means the journal no longer stands behind the paper, usually because of serious errors, misconduct or results that could not be trusted. Do not cite it as evidence.",
+        t("A retraction means the journal no longer stands behind the paper, usually because of serious errors, misconduct or results that could not be trusted. Do not cite it as evidence.", "Rút bài nghĩa là tạp chí không còn đứng sau bài này nữa, thường vì có sai sót nghiêm trọng, gian lận, hoặc kết quả không đáng tin. Đừng trích dẫn bài này làm bằng chứng."),
         ...(lastRed ? [] : [
           o?.is_retracted
-            ? "OpenAlex marks it as retracted, but no retraction notice was found in Crossref. Check the journal's page to confirm."
-            : "The title itself starts with \"Retracted\" or \"Withdrawn\".",
+            ? t("OpenAlex marks it as retracted, but no retraction notice was found in Crossref. Check the journal's page to confirm.", "OpenAlex đánh dấu bài đã bị rút lại, nhưng Crossref không có thông báo rút bài. Bạn xem trang của tạp chí để chắc chắn.")
+            : t("The title itself starts with \"Retracted\" or \"Withdrawn\".", "Ngay tên bài đã bắt đầu bằng \"Retracted\" (đã rút) hoặc \"Withdrawn\" (đã thu hồi)."),
         ]),
         ...noticeLines,
       ],
       links: noticeLinks,
-      source: "Crossref (including Retraction Watch data) and OpenAlex",
+      source: t("Crossref (including Retraction Watch data) and OpenAlex", "Crossref (gồm dữ liệu Retraction Watch) và OpenAlex"),
     });
   } else {
     const concern = notices.filter((n) => CAUTION_UPDATES.has(n.type));
     const corrections = notices.filter((n) => !CAUTION_UPDATES.has(n.type) && !RED_UPDATES.has(n.type));
     if (concern.length) {
-      caution.push(`It has ${concern.map((n) => n.name.toLowerCase()).join(" and ")} notice(s).`);
+      caution.push(
+        t(
+          `It has ${concern.map((n) => n.name.toLowerCase()).join(" and ")} notice(s).`,
+          `Bài có ${concern.map((n) => n.name.toLowerCase()).join(" và ")}.`,
+        ),
+      );
       signals.push({
         key: "retraction",
-        label: "Retractions & corrections",
+        label: t("Retractions & corrections", "Rút bài & đính chính"),
         level: "caution",
-        title: `${concern[concern.length - 1].name} on record.`,
+        title: t(`${concern[concern.length - 1].name} on record.`, `Có ${concern[concern.length - 1].name.toLowerCase()}.`),
         details: [
-          "An expression of concern means the journal has doubts about the paper (for example about the data) and is warning readers while it investigates. A partial retraction means part of the paper was withdrawn.",
+          t("An expression of concern means the journal has doubts about the paper (for example about the data) and is warning readers while it investigates. A partial retraction means part of the paper was withdrawn.", "Thông báo quan ngại nghĩa là tạp chí đang nghi ngờ bài này (ví dụ về dữ liệu) và cảnh báo người đọc trong lúc điều tra. Rút một phần nghĩa là một phần của bài đã bị rút lại."),
           ...noticeLines,
         ],
         links: noticeLinks,
-        source: "Crossref (including Retraction Watch data)",
+        source: t("Crossref (including Retraction Watch data)", "Crossref (gồm dữ liệu Retraction Watch)"),
       });
     } else if (reinstated) {
-      caution.push("It was retracted and later reinstated.");
+      caution.push(t("It was retracted and later reinstated.", "Bài từng bị rút lại rồi được khôi phục."));
       signals.push({
         key: "retraction",
-        label: "Retractions & corrections",
+        label: t("Retractions & corrections", "Rút bài & đính chính"),
         level: "caution",
-        title: "Retracted, then reinstated.",
+        title: t("Retracted, then reinstated.", "Từng bị rút lại, sau đó được khôi phục."),
         details: [
-          "The paper was retracted and later restored by the journal. Read the notices to understand what happened.",
+          t("The paper was retracted and later restored by the journal. Read the notices to understand what happened.", "Tạp chí đã rút bài rồi khôi phục lại. Bạn đọc các thông báo để hiểu chuyện gì đã xảy ra."),
           ...noticeLines,
         ],
         links: noticeLinks,
-        source: "Crossref (including Retraction Watch data)",
+        source: t("Crossref (including Retraction Watch data)", "Crossref (gồm dữ liệu Retraction Watch)"),
       });
     } else if (corrections.length) {
       signals.push({
         key: "retraction",
-        label: "Retractions & corrections",
+        label: t("Retractions & corrections", "Rút bài & đính chính"),
         level: "info",
-        title: `No retraction found, but ${plural(corrections.length, "correction or update")} on record.`,
+        title: t(
+          `No retraction found, but ${plural(corrections.length, "correction or update")} on record.`,
+          `Không thấy thông báo rút bài, nhưng có ${corrections.length} đính chính hoặc cập nhật.`,
+        ),
         details: [
-          "Corrections are normal and often a sign that errors get fixed. Open the notice to see whether it changes the main result or only a small detail.",
+          t("Corrections are normal and often a sign that errors get fixed. Open the notice to see whether it changes the main result or only a small detail.", "Đính chính là chuyện bình thường, và thường cho thấy lỗi được sửa đàng hoàng. Bạn mở thông báo để xem nó đổi kết quả chính hay chỉ một chi tiết nhỏ."),
           ...noticeLines,
         ],
         links: noticeLinks,
-        source: "Crossref (including Retraction Watch data)",
+        source: t("Crossref (including Retraction Watch data)", "Crossref (gồm dữ liệu Retraction Watch)"),
       });
     } else {
       signals.push({
         key: "retraction",
-        label: "Retractions & corrections",
+        label: t("Retractions & corrections", "Rút bài & đính chính"),
         level: c ? "good" : "unknown",
-        title: c ? "No retraction, correction or expression of concern found." : "Could not check retraction notices.",
+        title: c ? t("No retraction, correction or expression of concern found.", "Không thấy thông báo rút bài, đính chính hay quan ngại nào.") : t("Could not check retraction notices.", "Chưa kiểm tra được thông báo rút bài."),
         details: c
-          ? ["Checked against Crossref, which includes the Retraction Watch database, and OpenAlex. Databases can lag by weeks, so a very recent retraction might not show yet."]
-          : [`${noCrossref} OpenAlex does not mark it as retracted.`],
-        source: c ? "Crossref (including Retraction Watch data) and OpenAlex" : "OpenAlex",
+          ? [t("Checked against Crossref, which includes the Retraction Watch database, and OpenAlex. Databases can lag by weeks, so a very recent retraction might not show yet.", "Đã đối chiếu với Crossref (có cả dữ liệu Retraction Watch) và OpenAlex. Các cơ sở dữ liệu có thể chậm vài tuần, nên bài mới bị rút gần đây có thể chưa hiện.")]
+          : [`${noCrossref} ${t("OpenAlex does not mark it as retracted.", "OpenAlex không đánh dấu bài này là đã bị rút lại.")}`],
+        source: c ? t("Crossref (including Retraction Watch data) and OpenAlex", "Crossref (gồm dữ liệu Retraction Watch) và OpenAlex") : "OpenAlex",
       });
     }
   }
@@ -306,54 +360,54 @@ export function buildReport(
     c?.type === "posted-content" ||
     source?.type === "repository";
   if (isPreprint) {
-    caution.push("It is a preprint, so it has not been peer-reviewed (yet).");
+    caution.push(t("It is a preprint, so it has not been peer-reviewed (yet).", "Đây là preprint, tức là bài chưa được bình duyệt."));
     signals.push({
       key: "review",
-      label: "Peer review",
+      label: t("Peer review", "Bình duyệt"),
       level: "caution",
-      title: "Preprint: not peer-reviewed.",
+      title: t("Preprint: not peer-reviewed.", "Preprint: chưa được bình duyệt."),
       details: [
-        "A preprint is shared before (or without) review by independent experts. It can be good science, but nobody outside the author team has formally checked it yet.",
+        t("A preprint is shared before (or without) review by independent experts. It can be good science, but nobody outside the author team has formally checked it yet.", "Preprint là bài được chia sẻ trước khi (hoặc không qua) chuyên gia độc lập đánh giá. Bài có thể vẫn tốt, nhưng chưa có ai ngoài nhóm tác giả chính thức kiểm tra."),
         preprintOf.length
-          ? "A published version is linked to this preprint. Check that version instead, since it went through a journal's review."
+          ? t("A published version is linked to this preprint. Check that version instead, since it went through a journal's review.", "Preprint này đã có bản được đăng. Bạn nên kiểm tra bản đó, vì bản đó đã qua khâu đánh giá của tạp chí.")
           : isArxiv
-            ? "Many arXiv papers are later published in a journal or at a conference, sometimes under a different title or DOI. Search the title to look for that version."
-            : "No published version is linked to it in Crossref. That can mean it is still under review, was rejected, or the link was simply not recorded.",
+            ? t("Many arXiv papers are later published in a journal or at a conference, sometimes under a different title or DOI. Search the title to look for that version.", "Nhiều bài trên arXiv sau đó được đăng ở tạp chí hoặc hội nghị, có khi với tên hay DOI khác. Bạn tìm theo tên bài để xem có bản đó không.")
+            : t("No published version is linked to it in Crossref. That can mean it is still under review, was rejected, or the link was simply not recorded.", "Crossref không ghi bản đã đăng nào của preprint này. Có thể bài đang chờ đánh giá, đã bị từ chối, hoặc chỉ là chưa ai ghi lại liên kết."),
       ],
-      links: preprintOf.map((d) => ({ href: `/tools/paper-check?q=${encodeURIComponent(d)}`, text: `Check the published version (${d})` })),
-      source: "Crossref and OpenAlex",
+      links: preprintOf.map((d) => ({ href: localePath(locale, `/tools/paper-check?q=${encodeURIComponent(d)}`), text: t(`Check the published version (${d})`, `Kiểm tra bản đã đăng (${d})`) })),
+      source: t("Crossref and OpenAlex", "Crossref và OpenAlex"),
     });
   } else if (c?.type === "journal-article" || (o?.type && ["article", "review", "letter"].includes(o.type) && source?.type === "journal")) {
     signals.push({
       key: "review",
-      label: "Peer review",
+      label: t("Peer review", "Bình duyệt"),
       level: "good",
-      title: "Published in a journal.",
+      title: t("Published in a journal.", "Đã đăng trên tạp chí."),
       details: [
-        "Journal articles usually go through peer review, but how careful that review is varies a lot between journals. See the journal check below.",
-        ...(o?.type === "review" ? ["This is a review article: it summarises other studies rather than reporting a new experiment."] : []),
-        ...(hasReview.length ? ["Crossref links reviews or expert evaluations of this paper (for example open peer-review reports). Open them to see what other experts said."] : []),
+        t("Journal articles usually go through peer review, but how careful that review is varies a lot between journals. See the journal check below.", "Bài tạp chí thường được bình duyệt, nhưng mức độ kỹ lưỡng rất khác nhau giữa các tạp chí. Bạn xem phần kiểm tra tạp chí bên dưới."),
+        ...(o?.type === "review" ? [t("This is a review article: it summarises other studies rather than reporting a new experiment.", "Đây là bài tổng quan: tổng hợp các nghiên cứu khác chứ không báo cáo một thí nghiệm mới.")] : []),
+        ...(hasReview.length ? [t("Crossref links reviews or expert evaluations of this paper (for example open peer-review reports). Open them to see what other experts said.", "Crossref có liên kết tới nhận xét của chuyên gia về bài này (ví dụ báo cáo bình duyệt công khai). Bạn mở ra để xem các chuyên gia khác nói gì.")] : []),
       ],
-      links: hasReview.slice(0, 3).map((d, i) => ({ href: doiUrl(d), text: `Linked review ${i + 1}` })),
-      source: "Crossref and OpenAlex",
+      links: hasReview.slice(0, 3).map((d, i) => ({ href: doiUrl(d), text: t(`Linked review ${i + 1}`, `Bản bình duyệt ${i + 1}`) })),
+      source: t("Crossref and OpenAlex", "Crossref và OpenAlex"),
     });
   } else if (c?.type === "proceedings-article" || source?.type === "conference") {
     signals.push({
       key: "review",
-      label: "Peer review",
+      label: t("Peer review", "Bình duyệt"),
       level: "info",
-      title: "Conference paper.",
-      details: ["Conference papers are usually reviewed, but standards range from very strict (top computer-science venues) to light. Check the conference's reputation in its field."],
-      source: "Crossref and OpenAlex",
+      title: t("Conference paper.", "Bài hội nghị."),
+      details: [t("Conference papers are usually reviewed, but standards range from very strict (top computer-science venues) to light. Check the conference's reputation in its field.", "Bài hội nghị thường có người đánh giá, nhưng tiêu chuẩn thì từ rất khắt khe (các hội nghị hàng đầu về khoa học máy tính) đến khá lỏng. Bạn tìm hiểu uy tín của hội nghị đó trong ngành.")],
+      source: t("Crossref and OpenAlex", "Crossref và OpenAlex"),
     });
   } else {
     signals.push({
       key: "review",
-      label: "Peer review",
+      label: t("Peer review", "Bình duyệt"),
       level: "unknown",
-      title: `Type: ${typeLabel}. Peer review status unclear.`,
-      details: ["This is not a standard journal article or preprint, so the databases do not say whether it was peer-reviewed."],
-      source: "Crossref and OpenAlex",
+      title: t(`Type: ${typeLabel}. Peer review status unclear.`, `Loại: ${typeLabel}. Chưa rõ đã bình duyệt hay chưa.`),
+      details: [t("This is not a standard journal article or preprint, so the databases do not say whether it was peer-reviewed.", "Đây không phải bài tạp chí hay preprint thông thường, nên các cơ sở dữ liệu không cho biết bài đã bình duyệt hay chưa.")],
+      source: t("Crossref and OpenAlex", "Crossref và OpenAlex"),
     });
   }
 
@@ -361,53 +415,53 @@ export function buildReport(
   if (source && source.type === "journal") {
     const details: string[] = [];
     let level: Level = "info";
-    const line = `${venueCase(cleanText(source.display_name))}${publisher ? `, published by ${publisher}` : ""}.`;
+    const line = `${venueCase(cleanText(source.display_name))}${publisher ? t(`, published by ${publisher}`, `, do ${publisher} xuất bản`) : ""}.`;
     if (source.is_core) {
       level = "good";
-      details.push("The journal is on the CWTS Core Sources list (used for the Leiden Ranking): an international scientific journal whose papers regularly cite and are cited by other core journals.");
+      details.push(t("The journal is on the CWTS Core Sources list (used for the Leiden Ranking): an international scientific journal whose papers regularly cite and are cited by other core journals.", "Tạp chí có trong danh sách CWTS Core Sources (dùng cho bảng xếp hạng Leiden): tạp chí khoa học quốc tế, có bài thường xuyên trích dẫn và được trích dẫn bởi các tạp chí cốt lõi khác."));
     }
     if (source.is_in_doaj) {
       level = "good";
-      details.push("The journal is listed in DOAJ, the Directory of Open Access Journals, which vets open-access journals for basic editorial and peer-review standards.");
+      details.push(t("The journal is listed in DOAJ, the Directory of Open Access Journals, which vets open-access journals for basic editorial and peer-review standards.", "Tạp chí có trong DOAJ (Directory of Open Access Journals), nơi xét duyệt các tạp chí truy cập mở theo tiêu chuẩn cơ bản về biên tập và bình duyệt."));
     }
     if (!source.is_core && !source.is_in_doaj) {
       if (source.is_oa) {
         level = "caution";
-        caution.push("The journal is open access but not listed in DOAJ or on the CWTS Core list.");
-        details.push("This is a fully open-access journal that is not listed in DOAJ and not on the CWTS Core list. Most such journals are fine, but low-quality \"predatory\" journals (which charge authors and do little real review) also look like this. Check the journal's website, editorial board and review process before trusting it.");
+        caution.push(t("The journal is open access but not listed in DOAJ or on the CWTS Core list.", "Tạp chí thuộc loại truy cập mở nhưng không có trong DOAJ hay danh sách CWTS Core."));
+        details.push(t("This is a fully open-access journal that is not listed in DOAJ and not on the CWTS Core list. Most such journals are fine, but low-quality \"predatory\" journals (which charge authors and do little real review) also look like this. Check the journal's website, editorial board and review process before trusting it.", "Đây là tạp chí truy cập mở hoàn toàn nhưng không có trong DOAJ và danh sách CWTS Core. Phần lớn tạp chí như vậy vẫn ổn, nhưng các tạp chí \"săn mồi\" kém chất lượng (thu tiền tác giả mà hầu như không đánh giá thật) cũng trông giống thế. Bạn xem trang web, ban biên tập và quy trình đánh giá của tạp chí trước khi tin."));
       } else {
-        details.push("The journal is not on the CWTS Core list. Many good regional, national-language or specialist journals are not either, so this alone is not a warning.");
+        details.push(t("The journal is not on the CWTS Core list. Many good regional, national-language or specialist journals are not either, so this alone is not a warning.", "Tạp chí không có trong danh sách CWTS Core. Nhiều tạp chí tốt của khu vực, viết bằng tiếng bản địa hoặc chuyên ngành hẹp cũng không có, nên riêng điều này không phải cảnh báo."));
       }
     }
     signals.push({
       key: "venue",
-      label: "Journal",
+      label: t("Journal", "Tạp chí"),
       level,
       title: line,
       details,
-      source: "OpenAlex (CWTS Core list, DOAJ)",
+      source: t("OpenAlex (CWTS Core list, DOAJ)", "OpenAlex (danh sách CWTS Core, DOAJ)"),
     });
   } else if (venue) {
     signals.push({
       key: "venue",
-      label: "Where it was published",
+      label: t("Where it was published", "Nơi đăng"),
       level: "info",
       title: `${venue}${publisher ? `, ${publisher}` : ""}.`,
       details: [
         source?.type === "repository" || isPreprint
-          ? "This is a repository or preprint server: it hosts papers but does not peer-review them."
-          : "Not a journal, so the journal checks (CWTS Core list, DOAJ) do not apply.",
+          ? t("This is a repository or preprint server: it hosts papers but does not peer-review them.", "Đây là kho lưu trữ hoặc máy chủ preprint: nơi này chỉ đăng bài, không bình duyệt.")
+          : t("Not a journal, so the journal checks (CWTS Core list, DOAJ) do not apply.", "Đây không phải tạp chí, nên không áp dụng các bước kiểm tra tạp chí (danh sách CWTS Core, DOAJ)."),
       ],
-      source: "Crossref and OpenAlex",
+      source: t("Crossref and OpenAlex", "Crossref và OpenAlex"),
     });
   } else {
     signals.push({
       key: "venue",
-      label: "Journal",
+      label: t("Journal", "Tạp chí"),
       level: "unknown",
-      title: "No journal information found.",
-      details: ["Neither Crossref nor OpenAlex lists where this was published."],
-      source: "Crossref and OpenAlex",
+      title: t("No journal information found.", "Không có thông tin về tạp chí."),
+      details: [t("Neither Crossref nor OpenAlex lists where this was published.", "Cả Crossref và OpenAlex đều không ghi bài được đăng ở đâu.")],
+      source: t("Crossref and OpenAlex", "Crossref và OpenAlex"),
     });
   }
 
@@ -417,20 +471,25 @@ export function buildReport(
   if (typeof cites === "number") {
     const pct = o?.citation_normalized_percentile;
     const details = [
-      "Citations show how much other researchers have used or discussed a paper. They do not show it is correct: papers are also cited to criticise them, and retracted papers can keep being cited for years.",
+      t("Citations show how much other researchers have used or discussed a paper. They do not show it is correct: papers are also cited to criticise them, and retracted papers can keep being cited for years.", "Số trích dẫn cho biết các nhà nghiên cứu khác đã dùng hay bàn về bài này nhiều đến đâu. Nó không chứng minh bài đúng: có khi bài được trích dẫn để phê bình, và bài đã bị rút vẫn có thể được trích dẫn nhiều năm sau."),
     ];
-    if (pct?.is_in_top_1_percent) details.push("Compared with papers of the same field and year, it is in the top 1% most cited.");
-    else if (pct?.is_in_top_10_percent) details.push("Compared with papers of the same field and year, it is in the top 10% most cited.");
+    if (pct?.is_in_top_1_percent) details.push(t("Compared with papers of the same field and year, it is in the top 1% most cited.", "So với các bài cùng ngành, cùng năm, bài này thuộc nhóm 1% được trích dẫn nhiều nhất."));
+    else if (pct?.is_in_top_10_percent) details.push(t("Compared with papers of the same field and year, it is in the top 10% most cited.", "So với các bài cùng ngành, cùng năm, bài này thuộc nhóm 10% được trích dẫn nhiều nhất."));
     if (typeof o?.fwci === "number") {
-      details.push(`Field-weighted citation impact: ${o.fwci.toFixed(2)} (1.00 = average for similar papers; above 1 = cited more than average).`);
+      details.push(
+        t(
+          `Field-weighted citation impact: ${o.fwci.toFixed(2)} (1.00 = average for similar papers; above 1 = cited more than average).`,
+          `Chỉ số trích dẫn so với các bài cùng ngành: ${o.fwci.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (1,00 = trung bình của các bài tương tự; trên 1 = được trích dẫn nhiều hơn trung bình).`,
+        ),
+      );
     }
-    if (merged) details.push("This count is for the preprint only. The published version is counted separately.");
-    if (age !== undefined && age <= 2) details.push("The paper is recent, so a low count is normal: citations take years to build up.");
+    if (merged) details.push(t("This count is for the preprint only. The published version is counted separately.", "Con số này chỉ tính cho bản preprint. Bản đã đăng được đếm riêng."));
+    if (age !== undefined && age <= 2) details.push(t("The paper is recent, so a low count is normal: citations take years to build up.", "Bài còn mới nên số trích dẫn thấp là bình thường: phải mất nhiều năm mới tích luỹ được."));
     signals.push({
       key: "citations",
-      label: "Citations",
+      label: t("Citations", "Trích dẫn"),
       level: "info",
-      title: `Cited ${plural(cites, "time")}.`,
+      title: t(`Cited ${plural(cites, "time")}.`, `Được trích dẫn ${cites.toLocaleString("vi-VN")} lần.`),
       details,
       source: o ? "OpenAlex" : "Crossref",
     });
@@ -440,17 +499,20 @@ export function buildReport(
   if (year && age !== undefined) {
     signals.push({
       key: "age",
-      label: "Age",
+      label: t("Age", "Tuổi của bài"),
       level: "info",
-      title: `Published in ${year}${age > 0 ? ` (${plural(age, "year")} ago)` : ""}.`,
+      title: t(
+        `Published in ${year}${age > 0 ? ` (${plural(age, "year")} ago)` : ""}.`,
+        `Đăng năm ${year}${age > 0 ? ` (${age} năm trước)` : ""}.`,
+      ),
       details: [
         age >= 10
-          ? "An older paper can still be solid, but the field may have moved on. Look for newer studies or reviews that tested the same claim."
+          ? t("An older paper can still be solid, but the field may have moved on. Look for newer studies or reviews that tested the same claim.", "Bài cũ vẫn có thể vững, nhưng ngành đó có thể đã tiến xa hơn. Bạn tìm thêm nghiên cứu hoặc bài tổng quan mới hơn về cùng vấn đề.")
           : age <= 1
-            ? "Very new: few other researchers have had time to test, repeat or criticise it."
-            : "Recent enough to be current, old enough that others may have responded to it.",
+            ? t("Very new: few other researchers have had time to test, repeat or criticise it.", "Rất mới: chưa nhiều nhà nghiên cứu khác kịp kiểm chứng, lặp lại hay phê bình.")
+            : t("Recent enough to be current, old enough that others may have responded to it.", "Đủ mới để còn cập nhật, đủ lâu để người khác có thể đã phản hồi."),
       ],
-      source: "Crossref and OpenAlex",
+      source: t("Crossref and OpenAlex", "Crossref và OpenAlex"),
     });
   }
 
@@ -462,17 +524,22 @@ export function buildReport(
   const fundersOnlyFromOpenAlex = funders.length > 0 && crossrefFunders.length === 0;
   signals.push({
     key: "funding",
-    label: "Funding & conflicts of interest",
+    label: t("Funding & conflicts of interest", "Tài trợ & xung đột lợi ích"),
     level: "unknown",
-    title: funders.length ? `Funding listed: ${funders.slice(0, 4).join("; ")}${funders.length > 4 ? ` and ${funders.length - 4} more` : ""}.` : "No funding information in the open records.",
+    title: funders.length
+      ? t(
+          `Funding listed: ${funders.slice(0, 4).join("; ")}${funders.length > 4 ? ` and ${funders.length - 4} more` : ""}.`,
+          `Nhà tài trợ được ghi: ${funders.slice(0, 4).join("; ")}${funders.length > 4 ? ` và ${funders.length - 4} nơi khác` : ""}.`,
+        )
+      : t("No funding information in the open records.", "Dữ liệu mở không có thông tin tài trợ."),
     details: [
-      "Conflicts of interest are not available in open databases, so this tool cannot check them. Read the paper's \"Competing interests\" or \"Funding\" section, and ask: does the funder gain if the result comes out a certain way?",
-      ...(funders.length ? [] : ["Missing funding data does not mean there was no funding; many publishers simply do not send it."]),
+      t("Conflicts of interest are not available in open databases, so this tool cannot check them. Read the paper's \"Competing interests\" or \"Funding\" section, and ask: does the funder gain if the result comes out a certain way?", "Các cơ sở dữ liệu mở không có thông tin xung đột lợi ích, nên công cụ này không kiểm tra được. Bạn đọc mục \"Competing interests\" hoặc \"Funding\" trong bài và tự hỏi: bên tài trợ có lợi nếu kết quả nghiêng về một phía không?"),
+      ...(funders.length ? [] : [t("Missing funding data does not mean there was no funding; many publishers simply do not send it.", "Thiếu dữ liệu không có nghĩa là không có tài trợ; nhiều nhà xuất bản đơn giản là không gửi thông tin này.")]),
       ...(fundersOnlyFromOpenAlex
-        ? ["This funder list comes only from OpenAlex, which matches funders to papers automatically and is sometimes wrong. Check the paper's acknowledgements to confirm."]
+        ? [t("This funder list comes only from OpenAlex, which matches funders to papers automatically and is sometimes wrong. Check the paper's acknowledgements to confirm.", "Danh sách này chỉ lấy từ OpenAlex, nơi ghép nhà tài trợ với bài một cách tự động và đôi khi sai. Bạn xem phần lời cảm ơn trong bài để chắc chắn.")]
         : []),
     ],
-    source: "Crossref and OpenAlex",
+    source: t("Crossref and OpenAlex", "Crossref và OpenAlex"),
   });
 
   // 7. Đọc bản miễn phí
@@ -482,43 +549,43 @@ export function buildReport(
   if (oaAny) {
     signals.push({
       key: "access",
-      label: "Read it yourself",
+      label: t("Read it yourself", "Tự đọc bài"),
       level: "info",
-      title: oaAny.open_access?.is_oa ? "A free version is available." : "No free version found.",
+      title: oaAny.open_access?.is_oa ? t("A free version is available.", "Có bản đọc miễn phí.") : t("No free version found.", "Không thấy bản miễn phí."),
       details: [
         oaAny.open_access?.is_oa
-          ? "The best check is still reading the paper: who was studied, how many, and whether the conclusion matches the data."
-          : "The paper seems to be behind a paywall. Try your library, or email the author: most are happy to share a copy.",
+          ? t("The best check is still reading the paper: who was studied, how many, and whether the conclusion matches the data.", "Cách kiểm tra tốt nhất vẫn là đọc bài: nghiên cứu trên ai, bao nhiêu người, và kết luận có khớp với dữ liệu không.")
+          : t("The paper seems to be behind a paywall. Try your library, or email the author: most are happy to share a copy.", "Có vẻ phải trả phí mới đọc được bài này. Bạn thử qua thư viện trường, hoặc gửi email cho tác giả: phần lớn sẵn lòng gửi một bản."),
       ],
-      links: oaUrl ? [{ href: oaUrl, text: "Open the free version" }] : undefined,
+      links: oaUrl ? [{ href: oaUrl, text: t("Open the free version", "Mở bản miễn phí") }] : undefined,
       source: "OpenAlex",
     });
   }
 
-  const noticeName = noticeTarget ? UPDATE_NAMES[normType(noticeTarget.type)] : undefined;
+  const noticeName = noticeTarget ? t(UPDATE_NAMES, UPDATE_NAMES_VI)[normType(noticeTarget.type)] : undefined;
   const overall: Report["overall"] = noticeFor
     ? {
         level: "caution",
         headline: noticeName
-          ? `This is a ${noticeName.toLowerCase()} notice, not a research paper.`
-          : "This is a notice, not a research paper.",
-        reasons: ["The DOI points to a notice about another paper. Check the original paper to see its status."],
+          ? t(`This is a ${noticeName.toLowerCase()} notice, not a research paper.`, `Đây là ${noticeName.toLowerCase()}, không phải bài nghiên cứu.`)
+          : t("This is a notice, not a research paper.", "Đây là một thông báo, không phải bài nghiên cứu."),
+        reasons: [t("The DOI points to a notice about another paper. Check the original paper to see its status.", "DOI này trỏ tới một thông báo về bài khác. Bạn kiểm tra bài gốc để biết tình trạng của nó.")],
       }
     : red.length
-    ? { level: "red", headline: "Red flag: do not rely on this paper.", reasons: [...red, ...caution] }
+    ? { level: "red", headline: t("Red flag: do not rely on this paper.", "Cảnh báo đỏ: đừng dựa vào bài này."), reasons: [...red, ...caution] }
     : caution.length
-      ? { level: "caution", headline: "Use with caution.", reasons: caution }
+      ? { level: "caution", headline: t("Use with caution.", "Cần thận trọng khi dùng."), reasons: caution }
       : {
           level: "clear",
-          headline: "No red flags found in the basic checks.",
+          headline: t("No red flags found in the basic checks.", "Không thấy cảnh báo đỏ nào trong các bước kiểm tra cơ bản."),
           reasons: [
-            "That does not prove the findings are right. It means no retraction or concern notice was found and none of the checks below raised a warning.",
+            t("That does not prove the findings are right. It means no retraction or concern notice was found and none of the checks below raised a warning.", "Điều này không chứng minh kết quả của bài là đúng. Nó chỉ có nghĩa là không thấy thông báo rút bài hay quan ngại, và các bước kiểm tra bên dưới không có cảnh báo nào."),
             ...(c
               ? []
               : [
                   isArxiv
-                    ? "This is an arXiv DOI, which Crossref does not cover, so retraction notices could only be partly checked."
-                    : "Crossref has no record of this DOI, so retraction notices could only be partly checked.",
+                    ? t("This is an arXiv DOI, which Crossref does not cover, so retraction notices could only be partly checked.", "Đây là DOI của arXiv, Crossref không có, nên chỉ kiểm tra được một phần thông báo rút bài.")
+                    : t("Crossref has no record of this DOI, so retraction notices could only be partly checked.", "Crossref không có DOI này, nên chỉ kiểm tra được một phần thông báo rút bài."),
                 ]),
           ],
         };

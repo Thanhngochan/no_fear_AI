@@ -5,18 +5,20 @@ import { createClient } from "@supabase/supabase-js";
 import { env, isSupabaseConfigured } from "@/lib/env";
 import { emailSchema } from "@/lib/validation";
 import { verifyTurnstile } from "@/lib/turnstile";
+import { getActionT } from "@/lib/i18n-action";
 
 export type SubscribeState = { ok: boolean; message: string } | null;
 
 const sourceSchema = z.enum(["home", "paper-check"]).catch("home");
 
 export async function subscribe(_prev: SubscribeState, formData: FormData): Promise<SubscribeState> {
+  const t = await getActionT();
   const email = emailSchema.safeParse(String(formData.get("email") ?? "").trim());
-  if (!email.success) return { ok: false, message: "Please enter a valid email address." };
-  if (!isSupabaseConfigured) return { ok: false, message: "Sign-up is not available right now." };
+  if (!email.success) return { ok: false, message: t("Please enter a valid email address.", "Email chưa đúng. Bạn xem lại nhé.") };
+  if (!isSupabaseConfigured) return { ok: false, message: t("Sign-up is not available right now.", "Hiện chưa đăng ký được.") };
 
   if (!(await verifyTurnstile(formData.get("cf-turnstile-response") as string | null))) {
-    return { ok: false, message: "Bot check failed. Please try again." };
+    return { ok: false, message: t("Bot check failed. Please try again.", "Chưa xác nhận được bạn không phải robot. Bạn thử lại nhé.") };
   }
 
   const supabase = createClient(env.supabaseUrl!, env.supabaseKey!, {
@@ -30,10 +32,10 @@ export async function subscribe(_prev: SubscribeState, formData: FormData): Prom
     return {
       ok: false,
       message: error.message.includes("rate_limited")
-        ? "Too many sign-ups right now. Please try again in a few minutes."
-        : "Could not sign you up. Please try again.",
+        ? t("Too many sign-ups right now. Please try again in a few minutes.", "Đang có quá nhiều lượt đăng ký. Bạn thử lại sau vài phút nhé.")
+        : t("Could not sign you up. Please try again.", "Chưa đăng ký được. Bạn thử lại nhé."),
     };
   }
   // Email đã có trong danh sách cũng nhận cùng câu này (không tiết lộ ai đã đăng ký)
-  return { ok: true, message: "Thanks! You're on the list." };
+  return { ok: true, message: t("Thanks! You're on the list.", "Cảm ơn bạn! Đã ghi email của bạn vào danh sách.") };
 }

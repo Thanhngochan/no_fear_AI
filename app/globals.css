@@ -170,7 +170,7 @@ article .lead{font-size:18px;color:var(--mute)}
 .navbar-collapse{display:flex;flex:1 1 auto;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
 .navbar-toggler{display:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
 .navbar-toggler[aria-expanded=true]{border-color:var(--ink)}
-@media(max-width:960px){
+@media(max-width:1180px){
   header.top{flex-wrap:wrap}
   .navbar-toggler{display:inline-flex}
   .navbar-collapse{display:none;flex-basis:100%;flex-direction:column;align-items:stretch;gap:10px;padding:4px 0 6px}
@@ -246,3 +246,16 @@ article .box h2:first-child{margin-top:0}
 .cite-notes{margin:12px 0 0;padding-left:1.2em;color:var(--mute);font-size:14px}
 .cite-all h3{margin:0 0 6px}
 .cite-list{margin:12px 0}
+
+/* Nút chuyển English / Tiếng Việt: luôn hiện trên đầu trang, kể cả khi menu điện thoại đang thu gọn */
+.lang{order:1;display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--cobaltInk);text-decoration:none;white-space:nowrap}
+.lang:hover{text-decoration:underline}
+@media(max-width:1180px){.lang{order:0;margin-left:auto}}
+/* Tiếng Việt có dấu chồng (ế, ộ, Ữ): dòng tiêu đề cần cao hơn để dấu không chạm dòng trên */
+:lang(vi) h1,:lang(vi) h2,:lang(vi) h3{line-height:1.22}
+/* Menu tiếng Việt dài hơn: nút ngôn ngữ luôn ở cùng hàng, chữ trong một mục không xuống dòng */
+@media(min-width:1181px){.navbar-collapse{flex-basis:0}}
+nav.main a{white-space:nowrap}
+@media(min-width:1181px){:lang(vi) nav.main{gap:4px 12px;font-size:15px}}
+/* Dòng báo "bài này chưa có bản tiếng Việt" */
+.pc-note.tr-note{margin:12px 0 18px}

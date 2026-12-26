@@ -2,6 +2,7 @@
 // Không lưu gì trên server: danh sách được nén rồi đặt sau dấu # của link (/tools/reference-check#list=...).
 // Phần sau # không bao giờ được trình duyệt gửi lên server, nên không vào log hay Analytics.
 // Người mở link sẽ được kiểm tra lại danh sách ngay lúc đó, nên không ai làm giả được kết quả "Found".
+import { localePath, type Locale } from "../i18n";
 import { MAX_LIST_LENGTH } from "./references";
 
 export const SHARE_PREFIX = "#list=";
@@ -80,6 +81,6 @@ export async function decodeList(code: string): Promise<string | null> {
 }
 
 /** Link đầy đủ để chia sẻ (luôn trỏ về trang Reference Check, kể cả khi kiểm tra ở trang chủ). */
-export async function shareLink(origin: string, text: string): Promise<string> {
-  return `${origin}/tools/reference-check${SHARE_PREFIX}${await encodeList(text)}`;
+export async function shareLink(origin: string, text: string, locale: Locale = "en"): Promise<string> {
+  return `${origin}${localePath(locale, "/tools/reference-check")}${SHARE_PREFIX}${await encodeList(text)}`;
 }
