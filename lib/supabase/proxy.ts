@@ -4,8 +4,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env, isSupabaseConfigured } from "@/lib/env";
 
-export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+// rewriteTo: địa chỉ bên trong Next.js nếu khác địa chỉ người đọc thấy (bản tiếng Anh, xem /proxy.ts)
+export async function updateSession(request: NextRequest, rewriteTo?: URL) {
+  const respond = () =>
+    rewriteTo ? NextResponse.rewrite(rewriteTo, { request }) : NextResponse.next({ request });
+  let response = respond();
 
   // Chưa cấu hình Supabase (đang chạy bằng dữ liệu mẫu) thì bỏ qua.
   if (!isSupabaseConfigured) return response;
@@ -17,7 +20,7 @@ export async function updateSession(request: NextRequest) {
       },
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = respond();
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options),
         );

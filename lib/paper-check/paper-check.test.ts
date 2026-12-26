@@ -142,7 +142,7 @@ test("Báo cáo: DOI arXiv không có trong Crossref vẫn ra báo cáo, ghi rõ
         primary_location: { source: { display_name: "arXiv (Cornell University)", type: "repository" } },
       },
     },
-    new Date("2026-12-18T00:00:00Z"),
+    { now: new Date("2026-12-18T00:00:00Z") },
   );
   assert.ok(report);
   assert.equal(report.paper.title, "Attention Is All You Need");

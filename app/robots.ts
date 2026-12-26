@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // "/tools/paper-check?" chặn trang kết quả (?q=...) nhưng vẫn cho đọc trang công cụ
-      disallow: ["/admin", "/auth/", "/login", "/tools/paper-check?"],
+      disallow: ["/admin", "/auth/", "/login", "/vi/login", "/tools/paper-check?", "/vi/tools/paper-check?"],
     },
     sitemap: `${env.siteUrl}/sitemap.xml`,
   };

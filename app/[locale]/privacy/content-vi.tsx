@@ -1,0 +1,59 @@
+// Nội dung tiếng Việt của Privacy policy. Sửa ở đây thì sửa cả content-en.tsx.
+export function PrivacyVi() {
+  return (
+    <div className="band">
+      <article>
+        <h1>Chính sách riêng tư</h1>
+        <p className="meta">Cập nhật lần cuối: tháng 12/2026</p>
+        <h2>Mình thu thập những gì</h2>
+        <p>
+          Nếu bạn đăng nhập: địa chỉ email (để gửi link đăng nhập) và tên hiển thị bạn chọn. Nếu bạn viết bài: chủ đề, câu
+          trả lời, bình luận của bạn và thời điểm bạn đăng.
+        </p>
+        <h2>Thống kê lượt xem</h2>
+        <p>
+          Để biết trang nào được đọc, web dùng Vercel Web Analytics. Công cụ này không dùng cookie theo dõi, không gắn lượt
+          xem với địa chỉ IP của bạn, và không theo bạn sang trang khác. Mỗi lượt xem được đếm bằng một mã tạm, bị xoá sau
+          24 giờ. Chữ bạn gõ vào ô Kiểm tra bài nghiên cứu được bỏ đi trước khi đếm. Mình chỉ thấy số tổng: trang nào được
+          đọc, vị trí tương đối (quốc gia hoặc thành phố), thiết bị, trình duyệt, và trang nào đưa người đọc tới đây.
+        </p>
+        <h2 id="language">Ngôn ngữ</h2>
+        <p>
+          Lần đầu bạn vào, web dựa vào quốc gia của địa chỉ IP để chọn ngôn ngữ: người đọc ở Việt Nam thấy tiếng Việt, nơi
+          khác thấy tiếng Anh. Vercel, nơi đặt web, là bên xác định quốc gia. Web chỉ đọc mã quốc gia và không lưu địa chỉ
+          IP của bạn. Khi bạn tự chọn ngôn ngữ bằng nút ở đầu trang, một cookie nhỏ tên &quot;lang&quot; sẽ nhớ lựa chọn đó
+          trong một năm. Cookie này không dùng vào việc gì khác.
+        </p>
+        <h2>Thống kê của công cụ kiểm tra</h2>
+        <p>
+          Khi bạn chạy một lượt kiểm tra, web chỉ ghi lại loại nội dung bạn nhập (DOI, mã arXiv, mã PubMed hay tên bài) và
+          loại kết quả trả về (ví dụ &quot;cảnh báo đỏ&quot; hoặc &quot;không tìm thấy&quot;). Nếu bạn bấm 👍, 👎 hoặc
+          &quot;Chia sẻ kết quả này&quot;, lượt bấm đó cũng được ghi theo cách tương tự. Nội dung bạn gõ, địa chỉ IP và tài
+          khoản của bạn không được lưu kèm. Nhờ vậy mình biết công cụ được dùng nhiều đến đâu và kết quả nào chưa giúp
+          được mọi người.
+        </p>
+        <h2 id="email">Nhận tin qua email</h2>
+        <p>
+          Nếu bạn đăng ký nhận tin, mình lưu địa chỉ email, form bạn đã dùng và thời điểm đăng ký. Email chỉ dùng để gửi
+          tin của No Fear AI, không bao giờ bán hay chia sẻ. Muốn dừng, bạn bấm link huỷ đăng ký trong bất kỳ email nào,
+          hoặc liên hệ với mình để xoá địa chỉ.
+        </p>
+        <h2>Những điều mình không làm</h2>
+        <ul>
+          <li>Mình không bán hay chia sẻ dữ liệu của bạn.</li>
+          <li>Không có công cụ theo dõi quảng cáo.</li>
+        </ul>
+        <h2>Dữ liệu được lưu ở đâu</h2>
+        <p>
+          Tài khoản, bình luận, email đăng ký và thống kê của công cụ kiểm tra được lưu ở Supabase, nơi cung cấp cơ sở dữ
+          liệu và đăng nhập cho web này.
+        </p>
+        <h2>Quyền của bạn</h2>
+        <p>
+          Bạn có thể tự xoá chủ đề, câu trả lời và bình luận của mình bất cứ lúc nào. Muốn xoá tài khoản, bạn liên hệ với
+          mình, mình sẽ xoá tài khoản cùng mọi thứ bạn đã đăng.
+        </p>
+      </article>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 // Kiểm tra dữ liệu ở SERVER bằng Zod. Không bao giờ tin dữ liệu từ trình duyệt:
 // kẻ xấu có thể gửi request thẳng mà không qua form.
 import { z } from "zod";
+import type { Locale } from "@/lib/i18n";
 import { CATEGORY_KEYS, LIBRARY_KINDS, TOPIC_KEYS } from "@/lib/types";
 
 export const COMMENT_MAX = 1000;
@@ -165,3 +166,39 @@ export const libraryItemSchema = z.object({
   commentary: optionalText(3000, "Commentary is too long (max 3000)."),
   published: z.boolean(),
 });
+
+// ----- Câu báo lỗi bằng tiếng Việt -----
+// Zod trả về câu tiếng Anh ở trên; trang tiếng Việt đổi sang câu tương ứng ở đây.
+// Chỉ cần các form dành cho người đọc (form admin giữ tiếng Anh). lib/validation.test.ts kiểm tra không thiếu câu nào.
+const MESSAGES_VI: Record<string, string> = {
+  "Comment is too short.": "Bình luận ngắn quá.",
+  [`Comment is too long (max ${COMMENT_MAX} characters).`]: `Bình luận dài quá (tối đa ${COMMENT_MAX} ký tự).`,
+  "Max 2 links per comment.": "Mỗi bình luận tối đa 2 link.",
+  "Pick a topic.": "Bạn chọn một chủ đề nhé.",
+  "Title must be at least 5 characters.": "Tiêu đề cần ít nhất 5 ký tự.",
+  "Title is too long (max 120).": "Tiêu đề dài quá (tối đa 120 ký tự).",
+  "Please write a little more (at least 10 characters).": "Bạn viết thêm một chút nhé (ít nhất 10 ký tự).",
+  "Post is too long (max 5000 characters).": "Bài dài quá (tối đa 5000 ký tự).",
+  "Max 3 links per post.": "Mỗi bài tối đa 3 link.",
+  "Reply is too short.": "Trả lời ngắn quá.",
+  [`Reply is too long (max ${REPLY_MAX} characters).`]: `Trả lời dài quá (tối đa ${REPLY_MAX} ký tự).`,
+  "Max 2 links per reply.": "Mỗi trả lời tối đa 2 link.",
+};
+
+// Câu lỗi đầu tiên của Zod, theo ngôn ngữ của trang
+export function validationMessage(error: z.ZodError, locale: Locale): string {
+  const message = error.issues[0]?.message;
+  if (locale === "vi") return (message && MESSAGES_VI[message]) || "Nội dung chưa hợp lệ. Bạn xem lại nhé.";
+  return message ?? "Please check what you entered.";
+}
+
+// ----- Admin: bản tiếng Việt của bài -----
+export const translationSchema = z
+  .object({
+    postId: z.uuid(),
+    title: z.string().trim().max(200, "Title is too long (max 200)."),
+    excerpt: z.string().trim().max(400, "Excerpt is too long (max 400)."),
+    body: z.string().trim().max(60000, "Translation is too long."),
+    published: z.boolean(),
+  })
+  .refine((t) => t.title.length >= 3 && t.body.length > 0, { message: "Add a Vietnamese title and text first." });

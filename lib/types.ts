@@ -1,3 +1,5 @@
+import type { Locale } from "@/lib/i18n";
+
 // Chủ đề cố định của bài viết (cột posts.category trong database).
 // Mọi chủ đề phục vụ một mục tiêu: giúp người đi làm và sinh viên dùng AI với nguồn rõ ràng, bớt hoang mang.
 // Thêm/bớt chủ đề: sửa cả danh sách này, lib/validation.ts và CHECK trong supabase/schema.sql.
@@ -20,6 +22,26 @@ export const CATEGORY_BLURBS: Record<Category, string> = {
   security: "Deepfakes, voice clones, AI-powered scams and what is safe to paste into a chatbot.",
 };
 
+const CATEGORIES_VI: Record<Category, string> = {
+  "ai-basics": "AI căn bản",
+  "ai-learning": "AI cho việc học",
+  "ai-work": "AI trong công việc",
+  research: "Kiểm chứng nguồn",
+  security: "Lừa đảo AI & an toàn",
+};
+
+const CATEGORY_BLURBS_VI: Record<Category, string> = {
+  "ai-basics": "AI làm được gì, không làm được gì, và những từ bạn hay nghe, giải thích không thổi phồng cũng không hù doạ.",
+  "ai-learning": "Dùng AI để học, ghi chú và luyện tập mà không để nó nghĩ thay bạn.",
+  "ai-work": "Cách dùng AI cho việc văn phòng hằng ngày, và lúc nào cần dừng lại để kiểm tra.",
+  research: "Cách tìm xem một thông tin đến từ đâu và nguồn đó có đáng tin không.",
+  security: "Deepfake, giả giọng nói, lừa đảo bằng AI, và những gì có thể dán vào chatbot một cách an toàn.",
+};
+
+// Tên chủ đề theo ngôn ngữ của trang
+export const categoryNames = (locale: Locale) => (locale === "vi" ? CATEGORIES_VI : CATEGORIES);
+export const categoryBlurbs = (locale: Locale) => (locale === "vi" ? CATEGORY_BLURBS_VI : CATEGORY_BLURBS);
+
 export function isCategory(value: unknown): value is Category {
   return typeof value === "string" && (CATEGORY_KEYS as readonly string[]).includes(value);
 }
@@ -36,6 +58,11 @@ export type Post = {
   read_mins: number;
   created_at: string;
   updated_at: string;
+  // Chỉ có ở trang tiếng Việt: "vi" = đã có bản dịch, "draft" = bản dịch còn nháp (chỉ admin thấy),
+  // không có gì = chưa dịch, đang hiện bản tiếng Anh
+  translation?: "vi" | "draft";
+  // Các ngôn ngữ khách đọc được bài này (chỉ có ở trang chi tiết), dùng cho Google
+  languages?: Locale[];
 };
 
 // Một nguồn trích dẫn trong bài (cột posts.sources, dạng jsonb)
@@ -66,6 +93,17 @@ export const TOPICS: Record<Topic, string> = {
   security: "Scams & safety",
   other: "Other",
 };
+
+const TOPICS_VI: Record<Topic, string> = {
+  ai: "Hỏi về AI",
+  study: "AI cho việc học",
+  work: "AI trong công việc",
+  sources: "Nguồn này có đáng tin?",
+  security: "Lừa đảo & an toàn",
+  other: "Khác",
+};
+
+export const topicNames = (locale: Locale) => (locale === "vi" ? TOPICS_VI : TOPICS);
 
 export type Thread = {
   id: number;
@@ -104,6 +142,15 @@ export const LIBRARY_KIND_LABELS: Record<LibraryKind, string> = {
   article: "Article",
   pdf: "PDF",
 };
+
+const LIBRARY_KIND_LABELS_VI: Record<LibraryKind, string> = {
+  paper: "Bài nghiên cứu",
+  report: "Báo cáo",
+  article: "Bài viết",
+  pdf: "PDF",
+};
+
+export const libraryKindNames = (locale: Locale) => (locale === "vi" ? LIBRARY_KIND_LABELS_VI : LIBRARY_KIND_LABELS);
 
 export function isLibraryKind(value: unknown): value is LibraryKind {
   return typeof value === "string" && (LIBRARY_KINDS as readonly string[]).includes(value);

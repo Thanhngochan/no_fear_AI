@@ -2,11 +2,13 @@
 // Form bình luận (chạy trong trình duyệt). Kiểm tra ở đây chỉ để báo lỗi nhanh
 // cho người dùng; kiểm tra THẬT nằm ở Server Action + database.
 import { useActionState, useRef, useEffect, useState } from "react";
-import { addComment, type FormState } from "@/app/posts/[slug]/actions";
+import { addComment, type FormState } from "@/app/[locale]/posts/[slug]/actions";
 import { COMMENT_MAX } from "@/lib/validation";
+import { useT } from "@/components/LocaleProvider";
 import { Turnstile } from "@/components/Turnstile";
 
 export function CommentForm({ postId, slug, userName }: { postId: string; slug: string; userName: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<FormState, FormData>(addComment, null);
   const [text, setText] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
@@ -27,7 +29,7 @@ export function CommentForm({ postId, slug, userName }: { postId: string; slug: 
       <input type="hidden" name="postId" value={postId} />
       <input type="hidden" name="slug" value={slug} />
       <label htmlFor="body" className="lbl">
-        Comment as {userName}
+        {t("Comment as", "Bình luận với tên")} {userName}
       </label>
       <textarea
         id="body"
@@ -37,7 +39,7 @@ export function CommentForm({ postId, slug, userName }: { postId: string; slug: 
         maxLength={COMMENT_MAX}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Share your thoughts."
+        placeholder={t("Share your thoughts.", "Chia sẻ suy nghĩ của bạn.")}
       />
       <Turnstile key={round} />
       <div className="row">
@@ -45,7 +47,7 @@ export function CommentForm({ postId, slug, userName }: { postId: string; slug: 
           {length} / {COMMENT_MAX}
         </span>
         <button className="btn" disabled={pending || length < 2}>
-          {pending ? "Posting…" : "Post comment"}
+          {pending ? t("Posting…", "Đang gửi…") : t("Post comment", "Gửi bình luận")}
         </button>
       </div>
       {state ? (

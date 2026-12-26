@@ -4,6 +4,7 @@ import type { MetadataRoute } from "next";
 import { env } from "@/lib/env";
 import { getPostCategoryCounts, getSiteCounts, getSitemapData } from "@/lib/data";
 import { CATEGORY_KEYS } from "@/lib/types";
+import { localePath } from "@/lib/i18n";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const url = (path: string) => `${env.siteUrl}${path}`;
@@ -28,11 +29,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const c of CATEGORY_KEYS) {
     if (topicCounts[c]) pages.push({ url: url(`/topics/${c}`), changeFrequency: "weekly", priority: 0.6 });
   }
-  for (const p of posts) {
+  for (const p of posts.filter((p) => p.vietnamese)) {
     pages.push({ url: url(`/posts/${p.slug}`), lastModified: p.updated_at, changeFrequency: "monthly", priority: 0.8 });
   }
-  for (const t of threads) {
-    pages.push({ url: url(`/forum/${t.id}`), lastModified: t.created_at, changeFrequency: "weekly", priority: 0.3 });
+
+  // Các trang ở trên có đủ hai ngôn ngữ: ghi cả hai địa chỉ và báo cho Google chúng là một cặp
+  const both = pages.flatMap((page) => {
+    const path = page.url.slice(env.siteUrl.length);
+    const languages = { en: url(path), vi: url(localePath("vi", path)) };
+    return [
+      { ...page, alternates: { languages } },
+      { ...page, url: languages.vi, alternates: { languages } },
+    ];
+  });
+
+  // Bài chưa dịch và chủ đề Forum chỉ có một bản
+  const single: MetadataRoute.Sitemap = [];
+  for (const p of posts.filter((p) => !p.vietnamese)) {
+    single.push({ url: url(`/posts/${p.slug}`), lastModified: p.updated_at, changeFrequency: "monthly", priority: 0.8 });
   }
-  return pages;
+  for (const t of threads) {
+    single.push({ url: url(`/forum/${t.id}`), lastModified: t.created_at, changeFrequency: "weekly", priority: 0.3 });
+  }
+  return [...both, ...single];
 }

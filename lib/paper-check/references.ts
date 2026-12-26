@@ -1,6 +1,7 @@
 // Kiểm tra cả danh sách tài liệu tham khảo: tách danh sách thành từng trích dẫn,
 // đoán tên bài / năm / tác giả đầu, rồi so với bài tìm được.
 // File này chỉ có hàm thuần (không gọi mạng) để test được; phần gọi API nằm ở reference-lookup.ts.
+import { translator, type Locale } from "../i18n";
 import { parsePaperId, type PaperId } from "./ids";
 import { normalizeTitle, titleSimilarity, CLOSE_THRESHOLD, MATCH_THRESHOLD } from "./match";
 
@@ -196,20 +197,35 @@ export function scoreCandidate(ref: ParsedReference, c: Candidate): number {
   return title + bonus;
 }
 
-export function judgeMatch(ref: ParsedReference, c: Candidate | undefined): MatchJudgement {
+export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, locale: Locale = "en"): MatchJudgement {
+  const t = translator(locale);
   if (!c) return { status: "not_found", score: 0, notes: [] };
   const score = refSimilarity(ref, c.title);
   const year = yearsMatch(ref.year, c.year);
   const author = sameAuthor(ref.firstAuthor, c.firstAuthor);
   const notes: string[] = [];
-  if (year === false) notes.push(`Year differs: the reference says ${ref.year}, the paper found is from ${c.year}.`);
-  if (author === false) notes.push(`First author differs: the reference says ${ref.firstAuthor}, the paper found lists ${c.firstAuthor}.`);
+  if (year === false) {
+    notes.push(
+      t(
+        `Year differs: the reference says ${ref.year}, the paper found is from ${c.year}.`,
+        `Khác năm: trích dẫn ghi ${ref.year}, bài tìm được là năm ${c.year}.`,
+      ),
+    );
+  }
+  if (author === false) {
+    notes.push(
+      t(
+        `First author differs: the reference says ${ref.firstAuthor}, the paper found lists ${c.firstAuthor}.`,
+        `Khác tác giả đầu: trích dẫn ghi ${ref.firstAuthor}, bài tìm được ghi ${c.firstAuthor}.`,
+      ),
+    );
+  }
 
   // Tên bài khớp hẳn, hoặc gần khớp nhưng năm VÀ tác giả đều khớp (khi không tách được tên bài)
   const titleOk = score >= MATCH_THRESHOLD || (score >= 0.75 && year === true && author === true);
   if (titleOk && year !== false && author !== false) return { status: "found", score, notes };
   if (score >= CLOSE_THRESHOLD) {
-    if (!titleOk) notes.unshift("Only a similar title was found. Compare the details before you rely on it.");
+    if (!titleOk) notes.unshift(t("Only a similar title was found. Compare the details before you rely on it.", "Chỉ tìm thấy một bài có tên gần giống. Bạn so lại từng chi tiết trước khi dùng nhé."));
     return { status: "check", score, notes };
   }
   return { status: "not_found", score, notes: [] };
@@ -217,7 +233,8 @@ export function judgeMatch(ref: ParsedReference, c: Candidate | undefined): Matc
 
 // Trích dẫn có DOI/arXiv/PMID: mã dẫn tới một bài có thật, nhưng có đúng là bài được trích không?
 // (chatbot hay ghép một DOI có thật với một tên bài bịa)
-export function judgeIdMatch(ref: ParsedReference, c: Candidate): MatchJudgement {
+export function judgeIdMatch(ref: ParsedReference, c: Candidate, locale: Locale = "en"): MatchJudgement {
+  const t = translator(locale);
   const notes: string[] = [];
   const year = yearsMatch(ref.year, c.year);
   const author = sameAuthor(ref.firstAuthor, c.firstAuthor);
@@ -228,13 +245,30 @@ export function judgeIdMatch(ref: ParsedReference, c: Candidate): MatchJudgement
         status: "check",
         score,
         notes: [
-          "The DOI or ID belongs to a different paper than the title in the reference. AI chatbots often pair a real DOI with a made-up title.",
+          t(
+            "The DOI or ID belongs to a different paper than the title in the reference. AI chatbots often pair a real DOI with a made-up title.",
+            "DOI hoặc mã này là của một bài khác, không phải bài có tên trong trích dẫn. Chatbot AI hay ghép một DOI có thật với một tên bài bịa.",
+          ),
         ],
       };
     }
-    if (score < MATCH_THRESHOLD) notes.push("The title in the reference is only similar to the paper this ID points to.");
+    if (score < MATCH_THRESHOLD) notes.push(t("The title in the reference is only similar to the paper this ID points to.", "Tên trong trích dẫn chỉ gần giống tên bài mà mã này trỏ tới."));
   }
-  if (year === false) notes.push(`Year differs: the reference says ${ref.year}, the paper is from ${c.year}.`);
-  if (author === false) notes.push(`First author differs: the reference says ${ref.firstAuthor}, the paper lists ${c.firstAuthor}.`);
+  if (year === false) {
+    notes.push(
+      t(
+        `Year differs: the reference says ${ref.year}, the paper is from ${c.year}.`,
+        `Khác năm: trích dẫn ghi ${ref.year}, bài này là năm ${c.year}.`,
+      ),
+    );
+  }
+  if (author === false) {
+    notes.push(
+      t(
+        `First author differs: the reference says ${ref.firstAuthor}, the paper lists ${c.firstAuthor}.`,
+        `Khác tác giả đầu: trích dẫn ghi ${ref.firstAuthor}, bài này ghi ${c.firstAuthor}.`,
+      ),
+    );
+  }
   return { status: notes.length ? "check" : "found", score: 1, notes };
 }

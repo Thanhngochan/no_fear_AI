@@ -16,7 +16,7 @@ Trong tài liệu này, `example.com` là tên miền mẫu và `your-app.vercel
 ## 0. Database
 
 - Cài mới: chạy `supabase/schema.sql` trong Supabase **SQL Editor**.
-- Database tạo từ `schema.sql` bản trước: chạy lần lượt `supabase/migrations/002_admin.sql`, `003_signup_fix.sql`, `004_topics_tags_library.sql`, `005_report_limits_indexes.sql` và `006_sources_refocus.sql`. Các file này chạy lại nhiều lần vẫn an toàn. Lưu ý: 006 xoá vĩnh viễn 4 bài mẫu cũ (kèm bình luận), các mục Thư viện loại `book` và cột `posts.rating`; code từ 006 trở đi đọc cột `posts.sources`, nên chạy 006 trước khi deploy bản code này.
+- Database tạo từ `schema.sql` bản trước: chạy lần lượt `supabase/migrations/002_admin.sql`, `003_signup_fix.sql`, `004_topics_tags_library.sql`, `005_report_limits_indexes.sql` và `006_sources_refocus.sql`. Các file này chạy lại nhiều lần vẫn an toàn. Từ bản hai ngôn ngữ, chạy thêm `008_post_translations.sql` (bản tiếng Việt của bài viết; chưa chạy thì trang `/vi` vẫn mở được, chỉ là bài viết hiện bằng tiếng Anh). Lưu ý: 006 xoá vĩnh viễn 4 bài mẫu cũ (kèm bình luận), các mục Thư viện loại `book` và cột `posts.rating`; code từ 006 trở đi đọc cột `posts.sources`, nên chạy 006 trước khi deploy bản code này.
 - Kiểm tra trên máy: `npm run dev`, đăng nhập bằng tài khoản admin, menu có mục **Admin** (viết/sửa bài, **Reports**).
 
 ## 1. Vercel

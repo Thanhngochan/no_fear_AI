@@ -1,7 +1,7 @@
 "use client";
 // Trình soạn bài cho admin: viết Markdown, bấm "Preview" để xem trước.
 import { useActionState, useState } from "react";
-import { savePost, type FormState } from "@/app/admin/actions";
+import { savePost, type FormState } from "@/app/[locale]/admin/actions";
 import { CATEGORIES, type Source } from "@/lib/types";
 import { Markdown } from "@/components/Markdown";
 

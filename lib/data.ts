@@ -4,7 +4,8 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
-import { MOCK_POSTS } from "@/lib/mock-posts";
+import type { Locale } from "@/lib/i18n";
+import { MOCK_POSTS, MOCK_TRANSLATIONS } from "@/lib/mock-posts";
 import { MOCK_LIBRARY } from "@/lib/mock-library";
 import type { Category, Comment, LibraryItem, LibraryKind, Page, Post, PostSummary } from "@/lib/types";
 
@@ -23,16 +24,54 @@ export function parsePage(raw: unknown): number {
   return Number.isInteger(n) && n >= 1 && n <= 1000 ? n : 1;
 }
 
-export type PostFilter = { category?: Category; tag?: string; page?: number };
+// ----- Bản tiếng Việt của bài viết (bảng post_translations, migration 008) -----
+// Bản dịch nằm ở bảng riêng và được lấy bằng câu hỏi riêng: bảng chưa có, hoặc bài chưa dịch,
+// thì trang vẫn chạy và hiện bản tiếng Anh. RLS chỉ cho khách thấy bản dịch đã đăng.
+export type Translation = { post_id: string; title: string; excerpt: string; body?: string; published: boolean };
+
+async function getTranslations(postIds: string[], columns: string): Promise<Map<string, Translation>> {
+  if (!postIds.length) return new Map();
+  if (!isSupabaseConfigured) {
+    return new Map(MOCK_TRANSLATIONS.filter((t) => postIds.includes(t.post_id)).map((t) => [t.post_id, t]));
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("post_translations")
+    .select(columns)
+    .eq("locale", "vi")
+    .in("post_id", postIds);
+  if (error || !data) return new Map();
+  return new Map((data as unknown as Translation[]).map((t) => [t.post_id, t]));
+}
+
+// Thay tên, tóm tắt (và nội dung) bằng bản dịch nếu có
+function translated<T extends PostSummary>(post: T, t: Translation | undefined): T {
+  if (!t) return post;
+  return {
+    ...post,
+    title: t.title,
+    excerpt: t.excerpt,
+    ...(t.body ? { body: t.body } : {}),
+    translation: t.published ? "vi" : "draft",
+  };
+}
+
+async function inLocale(posts: PostSummary[], locale: Locale): Promise<PostSummary[]> {
+  if (locale === "en") return posts;
+  const found = await getTranslations(posts.map((p) => p.id), "post_id, title, excerpt, published");
+  return posts.map((p) => translated(p, found.get(p.id)));
+}
+
+export type PostFilter = { category?: Category; tag?: string; page?: number; locale?: Locale };
 
 export async function getPosts(filter: PostFilter = {}): Promise<Page<PostSummary>> {
-  const { category, tag, page = 1 } = filter;
+  const { category, tag, page = 1, locale = "en" } = filter;
   const from = (page - 1) * POSTS_PER_PAGE;
   if (!isSupabaseConfigured) {
     const all = MOCK_POSTS.filter(
       (p) => (!category || p.category === category) && (!tag || p.tags.includes(tag)),
     ).sort((a, b) => b.created_at.localeCompare(a.created_at));
-    return { items: all.slice(from, from + POSTS_PER_PAGE), hasMore: all.length > from + POSTS_PER_PAGE };
+    return { items: await inLocale(all.slice(from, from + POSTS_PER_PAGE), locale), hasMore: all.length > from + POSTS_PER_PAGE };
   }
   const supabase = await createClient();
   // Lấy thừa 1 bài để biết còn trang sau hay không
@@ -46,7 +85,7 @@ export async function getPosts(filter: PostFilter = {}): Promise<Page<PostSummar
   const { data, error } = await query;
   if (error) throw new Error("Could not load posts");
   const rows = data as PostSummary[];
-  return { items: rows.slice(0, POSTS_PER_PAGE), hasMore: rows.length > POSTS_PER_PAGE };
+  return { items: await inLocale(rows.slice(0, POSTS_PER_PAGE), locale), hasMore: rows.length > POSTS_PER_PAGE };
 }
 
 // Đếm số bài + mục thư viện theo từng tag và từng chủ đề (blog nhỏ => đếm ngay trong code)
@@ -101,12 +140,22 @@ export async function getLibraryItems(filter: LibraryFilter = {}): Promise<Libra
   return data as LibraryItem[];
 }
 
-export async function getPost(slug: string): Promise<Post | null> {
-  if (!isSupabaseConfigured) return MOCK_POSTS.find((p) => p.slug === slug) ?? null;
-  const supabase = await createClient();
-  const { data } = await supabase.from("posts").select(POST_COLUMNS).eq("slug", slug).maybeSingle();
-  return (data as Post | null) ?? null;
-}
+// cache(): thẻ meta và nội dung trang cùng cần bài này, chỉ hỏi database một lần
+export const getPost = cache(async (slug: string, locale: Locale = "en"): Promise<Post | null> => {
+  let post: Post | null;
+  if (!isSupabaseConfigured) {
+    post = MOCK_POSTS.find((p) => p.slug === slug) ?? null;
+  } else {
+    const supabase = await createClient();
+    const { data } = await supabase.from("posts").select(POST_COLUMNS).eq("slug", slug).maybeSingle();
+    post = (data as Post | null) ?? null;
+  }
+  if (!post) return null;
+  const columns = locale === "vi" ? "post_id, title, excerpt, body, published" : "post_id, published";
+  const t = (await getTranslations([post.id], columns)).get(post.id);
+  const languages: Locale[] = t?.published ? ["en", "vi"] : ["en"];
+  return { ...(locale === "vi" ? translated(post, t) : post), languages };
+});
 
 export async function getComments(postId: string): Promise<Comment[]> {
   if (!isSupabaseConfigured) return [];
@@ -188,19 +237,29 @@ export async function getPostCategoryCounts(): Promise<Partial<Record<Category, 
 
 // Dữ liệu cho sitemap.xml: chỉ những gì khách xem được (bài đã xuất bản, chủ đề Forum không bị ẩn)
 export async function getSitemapData(): Promise<{
-  posts: { slug: string; updated_at: string }[];
+  posts: { slug: string; updated_at: string; vietnamese: boolean }[];
   threads: { id: number; created_at: string }[];
 }> {
   if (!isSupabaseConfigured) {
-    return { posts: MOCK_POSTS.map(({ slug, updated_at }) => ({ slug, updated_at })), threads: [] };
+    return { posts: MOCK_POSTS.map(({ id, slug, updated_at }) => ({
+        slug,
+        updated_at,
+        vietnamese: MOCK_TRANSLATIONS.some((t) => t.post_id === id && t.published),
+      })), threads: [] };
   }
   const supabase = await createClient();
-  const [posts, threads] = await Promise.all([
-    supabase.from("posts").select("slug, updated_at").eq("published", true).order("updated_at", { ascending: false }).limit(5000),
+  const [posts, threads, translations] = await Promise.all([
+    supabase.from("posts").select("id, slug, updated_at").eq("published", true).order("updated_at", { ascending: false }).limit(5000),
     supabase.from("threads").select("id, created_at").eq("is_hidden", false).order("created_at", { ascending: false }).limit(5000),
+    supabase.from("post_translations").select("post_id").eq("locale", "vi").eq("published", true).limit(5000),
   ]);
+  const vietnamese = new Set((translations.data ?? []).map((t) => t.post_id as string));
   return {
-    posts: (posts.data ?? []) as { slug: string; updated_at: string }[],
+    posts: ((posts.data ?? []) as { id: string; slug: string; updated_at: string }[]).map((p) => ({
+      slug: p.slug,
+      updated_at: p.updated_at,
+      vietnamese: vietnamese.has(p.id),
+    })),
     threads: (threads.data ?? []) as { id: number; created_at: string }[],
   };
 }

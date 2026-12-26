@@ -6,22 +6,36 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { emailSchema } from "@/lib/validation";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import { useT } from "@/components/LocaleProvider";
+import type { Translate } from "@/lib/i18n";
 import { OAuthButtons, OAUTH_ENABLED } from "@/components/OAuthButtons";
 
 // Lỗi gửi email -> câu báo dễ hiểu. Supabase trả 429 khi chạm giới hạn gửi email:
 //  - "after N seconds": cùng một email gửi lại quá nhanh (chờ vài chục giây)
 //  - còn lại: hết hạn mức email của cả web trong giờ này (SMTP mặc định rất thấp)
-function sendErrorText(error: { status?: number; code?: string; message: string }): string {
+function sendErrorText(error: { status?: number; code?: string; message: string }, t: Translate): string {
   const limited = error.status === 429 || error.code?.startsWith("over_") === true;
-  if (!limited) return "Could not send the link. Please try again in a moment.";
+  if (!limited) return t("Could not send the link. Please try again in a moment.", "Chưa gửi được link. Bạn thử lại sau ít phút nhé.");
   const wait = /after (\d+) seconds?/i.exec(error.message)?.[1];
-  if (wait) return `A link was just sent. You can request another one in ${wait} seconds.`;
+  if (wait) {
+    return t(
+      `A link was just sent. You can request another one in ${wait} seconds.`,
+      `Link vừa được gửi. Bạn có thể xin link mới sau ${wait} giây.`,
+    );
+  }
   return OAUTH_ENABLED
-    ? "Too many sign-in emails were sent in the last hour. Please use a sign-in button above, or try email again later."
-    : "Too many sign-in emails were sent in the last hour. Please try again later. If you already received a link, you can still use it.";
+    ? t(
+        "Too many sign-in emails were sent in the last hour. Please use a sign-in button above, or try email again later.",
+        "Trong một giờ qua đã gửi quá nhiều email đăng nhập. Bạn dùng nút đăng nhập ở trên, hoặc thử lại bằng email sau nhé.",
+      )
+    : t(
+        "Too many sign-in emails were sent in the last hour. Please try again later. If you already received a link, you can still use it.",
+        "Trong một giờ qua đã gửi quá nhiều email đăng nhập. Bạn thử lại sau nhé. Nếu đã nhận được link, bạn vẫn dùng link đó được.",
+      );
 }
 
 export function LoginForm({ next }: { next: string }) {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -33,8 +47,8 @@ export function LoginForm({ next }: { next: string }) {
   async function sendMagicLink(e: React.FormEvent) {
     e.preventDefault();
     const parsed = emailSchema.safeParse(email.trim());
-    if (!parsed.success) return setStatus({ ok: false, text: "Enter a valid email." });
-    if (TURNSTILE_SITE_KEY && !captcha) return setStatus({ ok: false, text: "Please complete the bot check." });
+    if (!parsed.success) return setStatus({ ok: false, text: t("Enter a valid email.", "Email chưa đúng.") });
+    if (TURNSTILE_SITE_KEY && !captcha) return setStatus({ ok: false, text: t("Please complete the bot check.", "Bạn hoàn thành bước xác nhận không phải robot nhé.") });
 
     setSending(true);
     const { error } = await createClient().auth.signInWithOtp({
@@ -46,7 +60,7 @@ export function LoginForm({ next }: { next: string }) {
     setCaptcha(null);
     setRound((r) => r + 1);
     // Thông báo chung chung: không tiết lộ email đó đã có tài khoản hay chưa
-    setStatus(error ? { ok: false, text: sendErrorText(error) } : { ok: true, text: "Check your inbox for a sign-in link." });
+    setStatus(error ? { ok: false, text: sendErrorText(error, t) } : { ok: true, text: t("Check your inbox for a sign-in link.", "Mở hộp thư của bạn để lấy link đăng nhập.") });
   }
 
   return (
@@ -56,7 +70,7 @@ export function LoginForm({ next }: { next: string }) {
           <div className="row start">
             <OAuthButtons next={next} />
           </div>
-          <p className="meta note">Or get a sign-in link by email</p>
+          <p className="meta note">{t("Or get a sign-in link by email", "Hoặc nhận link đăng nhập qua email")}</p>
         </>
       ) : null}
       <form onSubmit={sendMagicLink} noValidate>
@@ -75,7 +89,7 @@ export function LoginForm({ next }: { next: string }) {
         <div className="row">
           <span />
           <button className={OAUTH_ENABLED ? "btn ghost" : "btn"} disabled={sending}>
-            {sending ? "Sending…" : "Send magic link"}
+            {sending ? t("Sending…", "Đang gửi…") : t("Send magic link", "Gửi link đăng nhập")}
           </button>
         </div>
       </form>

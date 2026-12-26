@@ -2,6 +2,7 @@
 // Có DOI/arXiv/PMID: tra mã đó rồi xem tên bài có khớp không.
 // Không có mã: tìm theo tên bài (OpenAlex) và theo cả trích dẫn (Crossref), chọn kết quả giống nhất.
 // Bài tìm được còn được kiểm tra rút bài như Paper Check thường.
+import { translator, type Locale } from "../i18n";
 import { buildReport, type Report } from "./analyze";
 import { fullTitle, harvardCitation, type HarvardCitation } from "./cite-harvard";
 import { MATCH_THRESHOLD } from "./match";
@@ -64,9 +65,9 @@ function candidateFrom(doi: string, report: Report, cr: Fetched<CrossrefWork>, o
 }
 
 // Bài bị rút (hoặc là thông báo rút bài): ghi rõ, vì đây là điều quan trọng nhất cần biết
-function withFlags(result: RefResult, report: Report): RefResult {
+function withFlags(result: RefResult, report: Report, locale: Locale): RefResult {
   if (report.overall.level === "red" && !report.noticeFor) {
-    return { ...result, status: "retracted", notes: [report.overall.reasons[0] ?? "Retracted.", ...result.notes] };
+    return { ...result, status: "retracted", notes: [report.overall.reasons[0] ?? translator(locale)("Retracted.", "Đã bị rút lại."), ...result.notes] };
   }
   const concern = report.signals.find((s) => s.key === "retraction" && s.level === "caution");
   if (concern) return { ...result, notes: [concern.title, ...result.notes] };
@@ -76,15 +77,16 @@ function withFlags(result: RefResult, report: Report): RefResult {
 // Crossref hay để phụ đề ở ô riêng, nên tên bài trong bản ghi có thể ngắn hơn tên người dùng dán vào.
 // So với cả hai cách viết và lấy cách khớp hơn, để bài đúng không bị báo "Check this".
 function judgeWithSubtitle(
-  judge: (ref: ParsedReference, c: Candidate) => MatchJudgement,
+  judge: (ref: ParsedReference, c: Candidate, locale?: Locale) => MatchJudgement,
   ref: ParsedReference,
   c: Candidate,
   cr: Fetched<CrossrefWork>,
+  locale: Locale,
 ): { j: MatchJudgement; match: Candidate } {
-  const plain = { j: judge(ref, c), match: c };
+  const plain = { j: judge(ref, c, locale), match: c };
   if (plain.j.status === "found" || cr.status !== "ok" || !cr.data.subtitle?.length) return plain;
   const match = { ...c, title: fullTitle(cr.data) || c.title };
-  const full = { j: judge(ref, match), match };
+  const full = { j: judge(ref, match, locale), match };
   return full.j.status === "found" || full.j.score > plain.j.score ? full : plain;
 }
 
@@ -97,13 +99,15 @@ function withCitation(
   report: Report,
   cr: Fetched<CrossrefWork>,
   oa: Fetched<OpenAlexWork>,
+  locale: Locale,
 ): RefResult {
   const sure = result.status === "found" || (result.status === "check" && j.score >= MATCH_THRESHOLD);
   if (!sure || report.noticeFor) return result;
-  return { ...result, citation: harvardCitation(report.doi, cr, oa) ?? undefined };
+  return { ...result, citation: harvardCitation(report.doi, cr, oa, locale) ?? undefined };
 }
 
-async function lookupById(ref: ParsedReference): Promise<RefResult> {
+async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResult> {
+  const t = translator(locale);
   const id = ref.id!;
   let doi: string | undefined;
   let oa: Fetched<OpenAlexWork> | undefined;
@@ -115,30 +119,39 @@ async function lookupById(ref: ParsedReference): Promise<RefResult> {
       return {
         raw: ref.raw,
         status: "not_found",
-        notes: [`PubMed ID ${id.pmid} was not found with a DOI in the open databases. Check it on PubMed.`],
+        notes: [
+          t(
+            `PubMed ID ${id.pmid} was not found with a DOI in the open databases. Check it on PubMed.`,
+            `Không tìm thấy DOI của mã PubMed ${id.pmid} trong các cơ sở dữ liệu mở. Bạn kiểm tra trên PubMed nhé.`,
+          ),
+        ],
       };
     }
   } else {
     doi = id.doi;
   }
   const [cr, oaData] = await Promise.all([fetchCrossrefWork(doi), oa ?? fetchOpenAlexWork(doi)]);
-  const report = buildReport(doi, cr, oaData);
+  const report = buildReport(doi, cr, oaData, { locale });
   if (!report) {
     if (cr.status === "error" || oaData.status === "error") return { raw: ref.raw, status: "error", notes: [] };
     return {
       raw: ref.raw,
       status: "not_found",
       notes: [
-        `${id.kind === "doi" ? "This DOI" : id.kind === "arxiv" ? "This arXiv ID" : "This ID"} does not exist in Crossref or OpenAlex. Check it for typos. If the reference came from an AI chatbot, it may be made up.`,
+        t(
+          `${id.kind === "doi" ? "This DOI" : id.kind === "arxiv" ? "This arXiv ID" : "This ID"} does not exist in Crossref or OpenAlex. Check it for typos. If the reference came from an AI chatbot, it may be made up.`,
+          `${id.kind === "doi" ? "DOI này" : id.kind === "arxiv" ? "Mã arXiv này" : "Mã này"} không có trong Crossref hay OpenAlex. Bạn xem có gõ nhầm không. Nếu trích dẫn do chatbot AI viết, nó có thể là bịa.`,
+        ),
       ],
     };
   }
-  const { j, match } = judgeWithSubtitle(judgeIdMatch, ref, candidateFrom(report.doi, report, cr, oaData), cr);
-  const result = withFlags({ raw: ref.raw, status: j.status, match, notes: j.notes }, report);
-  return withCitation(result, j, report, cr, oaData);
+  const { j, match } = judgeWithSubtitle(judgeIdMatch, ref, candidateFrom(report.doi, report, cr, oaData), cr, locale);
+  const result = withFlags({ raw: ref.raw, status: j.status, match, notes: j.notes }, report, locale);
+  return withCitation(result, j, report, cr, oaData, locale);
 }
 
-async function lookupBySearch(ref: ParsedReference): Promise<RefResult> {
+async function lookupBySearch(ref: ParsedReference, locale: Locale): Promise<RefResult> {
+  const t = translator(locale);
   // OpenAlex tìm tốt theo tên bài; Crossref có chế độ tìm theo cả trích dẫn (query.bibliographic)
   const [oa, cr] = await Promise.all([searchOpenAlex(ref.title ?? ref.raw), searchCrossref(ref.raw)]);
   if (oa.status === "error" && cr.status === "error") return { raw: ref.raw, status: "error", notes: [] };
@@ -165,21 +178,24 @@ async function lookupBySearch(ref: ParsedReference): Promise<RefResult> {
       raw: ref.raw,
       status: "not_found",
       notes: [
-        "No paper with this title was found in Crossref or OpenAlex. It may not exist, or it may be a book, report or web page that these databases do not cover.",
+        t(
+          "No paper with this title was found in Crossref or OpenAlex. It may not exist, or it may be a book, report or web page that these databases do not cover.",
+          "Không có bài nào mang tên này trong Crossref hay OpenAlex. Có thể bài không tồn tại, hoặc đây là sách, báo cáo hay trang web mà các cơ sở dữ liệu này không có.",
+        ),
       ],
     };
   }
   // Kiểm tra rút bài cho bài tìm được
   const [crWork, oaWork] = await Promise.all([fetchCrossrefWork(best.doi), fetchOpenAlexWork(best.doi)]);
-  const report = buildReport(best.doi, crWork, oaWork);
-  const { j, match } = judgeWithSubtitle(judgeMatch, ref, best, crWork);
+  const report = buildReport(best.doi, crWork, oaWork, { locale });
+  const { j, match } = judgeWithSubtitle(judgeMatch, ref, best, crWork, locale);
   const result: RefResult = { raw: ref.raw, status: j.status, match, notes: j.notes };
-  return report ? withCitation(withFlags(result, report), j, report, crWork, oaWork) : result;
+  return report ? withCitation(withFlags(result, report, locale), j, report, crWork, oaWork, locale) : result;
 }
 
-export async function lookupReference(ref: ParsedReference): Promise<RefResult> {
+export async function lookupReference(ref: ParsedReference, locale: Locale = "en"): Promise<RefResult> {
   try {
-    return ref.id ? await lookupById(ref) : await lookupBySearch(ref);
+    return ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale);
   } catch {
     return { raw: ref.raw, status: "error", notes: [] };
   }

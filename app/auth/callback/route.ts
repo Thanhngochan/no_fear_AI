@@ -2,6 +2,7 @@
 // Ta đổi "code" một lần lấy phiên đăng nhập, rồi đưa họ về trang cũ.
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { localePath, splitLocale } from "@/lib/i18n";
 import { safeNextPath } from "@/lib/safe-redirect";
 
 export async function GET(request: Request) {
@@ -31,5 +32,6 @@ export async function GET(request: Request) {
 
   // Về trang đăng nhập với mã lý do cố định (không đưa chữ từ URL lên trang), vẫn nhớ trang cũ
   const back = next === "/" ? "" : `&next=${encodeURIComponent(next)}`;
-  return NextResponse.redirect(`${origin}/login?error=${reason}${back}`);
+  const login = localePath(splitLocale(next).locale, "/login");
+  return NextResponse.redirect(`${origin}${login}?error=${reason}${back}`);
 }

@@ -1,0 +1,117 @@
+// Kiểm tra cả danh sách tài liệu tham khảo: dán danh sách, mỗi trích dẫn được tra như Paper Check.
+import type { Metadata } from "next";
+import Link from "@/components/SiteLink";
+import { pageMeta } from "@/lib/seo";
+import { translator } from "@/lib/i18n";
+import { getLocale, getT } from "@/lib/i18n-server";
+import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
+import { UNSW_HARVARD_URL } from "@/lib/paper-check/cite-harvard";
+
+// Một danh sách 25 trích dẫn cần vài chục lượt gọi API: cho phép tối đa 60 giây
+export const maxDuration = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = translator(locale);
+  return pageMeta({
+    locale,
+    title: t("Reference Check: are these references real?", "Kiểm tra trích dẫn: tài liệu tham khảo có thật không?"),
+    description: t(
+      "Paste a reference list and see which references exist, which were retracted, and which may be made up by an AI chatbot. Copy a Harvard reference for the real ones.",
+      "Dán danh sách tài liệu tham khảo để xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra. Chép được trích dẫn kiểu Harvard cho các nguồn có thật.",
+    ),
+    path: "/tools/reference-check",
+  });
+}
+
+export default async function ReferenceCheckPage() {
+  const t = await getT();
+  return (
+    <div className="band wide pc">
+      <Link className="back" href="/tools/paper-check">
+        ← {t("Paper Check", "Kiểm tra bài nghiên cứu")}
+      </Link>
+      <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
+      <p className="lead">
+        {t(
+          "Got a reference list from an AI chatbot, or checking your own assignment? Paste it below. Each reference is looked up in Crossref and OpenAlex: does it exist, does the DOI match the title, and was it retracted? For the real ones, you can copy a Harvard reference.",
+          "Chatbot AI vừa viết cho bạn một danh sách tài liệu tham khảo, hay bạn muốn soát lại bài của mình? Dán vào đây. Từng nguồn sẽ được tra trong Crossref và OpenAlex: có tồn tại không, DOI có khớp với tên bài không, và đã bị rút lại chưa. Nguồn nào có thật thì bạn chép được trích dẫn kiểu Harvard.",
+        )}
+      </p>
+      <ReferenceCheckForm />
+      <section className="box guard pc-limits">{t(<GuideEn />, <GuideVi />)}</section>
+    </div>
+  );
+}
+
+function GuideEn() {
+  return (
+    <>
+        <h2>How to read the results</h2>
+        <ul>
+          <li>
+            <strong>Found</strong>: a paper with this title, year and first author exists. It does not prove the paper
+            says what it is cited for.
+          </li>
+          <li>
+            <strong>Check this</strong>: something differs, for example the year, the first author, or the DOI points
+            to a different paper. Compare the details yourself.
+          </li>
+          <li>
+            <strong>Not found</strong>: no matching paper in Crossref or OpenAlex. AI chatbots often invent references
+            like this. Books, reports and web pages are often missing from these databases too, so check those by hand.
+          </li>
+          <li>
+            <strong>Retracted</strong>: the paper was withdrawn by its journal. Do not cite it as evidence.
+          </li>
+        </ul>
+        <h2>About the Harvard references</h2>
+        <p>
+          They follow <a href={UNSW_HARVARD_URL}>UNSW&apos;s public Harvard guide</a> and are built from the
+          database record of the paper, not from what you pasted. Harvard has several versions, so check which one your
+          course uses. Compare each reference with the paper itself, because database records can have gaps or mistakes.
+          When you quote, paraphrase or summarise, add the page number to the in-text citation, for example (Karskens
+          1997, p. 23).
+        </p>
+        <p className="meta">
+          The references you paste are sent to Crossref and OpenAlex to search for them. This site does not store them.
+        </p>
+    </>
+  );
+}
+
+function GuideVi() {
+  return (
+    <>
+      <h2>Cách đọc kết quả</h2>
+      <ul>
+        <li>
+          <strong>Tìm thấy</strong>: có một bài đúng tên, năm và tác giả đầu này. Điều đó chưa chứng minh bài nói đúng
+          điều được trích dẫn.
+        </li>
+        <li>
+          <strong>Cần xem lại</strong>: có chỗ không khớp, ví dụ năm, tác giả đầu, hoặc DOI trỏ tới một bài khác. Bạn tự
+          so lại từng chi tiết.
+        </li>
+        <li>
+          <strong>Không tìm thấy</strong>: không có bài nào khớp trong Crossref hay OpenAlex. Chatbot AI thường bịa ra
+          trích dẫn kiểu này. Sách, báo cáo và trang web cũng hay không có trong hai cơ sở dữ liệu này, nên bạn tự kiểm
+          tra những loại đó.
+        </li>
+        <li>
+          <strong>Đã bị rút lại</strong>: tạp chí đã rút bài. Đừng trích dẫn làm bằng chứng.
+        </li>
+      </ul>
+      <h2>Về trích dẫn kiểu Harvard</h2>
+      <p>
+        Trích dẫn theo <a href={UNSW_HARVARD_URL}>hướng dẫn Harvard công khai của UNSW</a> và được viết từ dữ liệu của
+        bài trong cơ sở dữ liệu, không phải từ phần bạn dán vào. Harvard có nhiều phiên bản, nên bạn xem môn học của mình
+        dùng bản nào. So từng trích dẫn với bài gốc, vì dữ liệu có thể thiếu hoặc sai. Khi trích nguyên văn, diễn đạt lại
+        hoặc tóm tắt, bạn thêm số trang vào trích dẫn trong bài, ví dụ (Karskens 1997, p. 23).
+      </p>
+      <p className="meta">
+        Danh sách bạn dán được gửi tới Crossref và OpenAlex để tìm. Trang này không lưu lại danh sách đó.
+      </p>
+    </>
+  );
+}
