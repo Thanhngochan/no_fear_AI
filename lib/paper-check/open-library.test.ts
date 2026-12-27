@@ -73,13 +73,14 @@ const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;
 });
-function databases({ crossref = [], openAlex = [], books = [] }: { crossref?: object[]; openAlex?: object[]; books?: OpenLibraryBook[] | number }) {
+function databases({ crossref = [], openAlex = [], books = [] }: { crossref?: object[] | number; openAlex?: object[]; books?: OpenLibraryBook[] | number }) {
   const calls: string[] = [];
   globalThis.fetch = (async (input: unknown) => {
     const { hostname, pathname } = new URL(String(input));
     calls.push(`${hostname}${pathname}`);
     if (hostname === "openlibrary.org") return typeof books === "number" ? new Response(null, { status: books }) : Response.json({ docs: books });
     if (hostname === "api.openalex.org") return pathname === "/works" ? Response.json({ results: openAlex }) : new Response(null, { status: 404 });
+    if (typeof crossref === "number") return new Response(null, { status: crossref });
     if (pathname === "/works") return Response.json({ message: { items: crossref } });
     const work = crossref.find((w) => decodeURIComponent(pathname).endsWith((w as { DOI: string }).DOI));
     return work ? Response.json({ message: work }) : new Response(null, { status: 404 });
@@ -94,11 +95,30 @@ test("Lỗi 2026-12-27: Sapiens khớp nhầm một chương năm 2022, giờ l�
     DOI: "10.12987/9780300268461-084", title: ["Sapiens: A Brief History of Humankind"], type: "book-chapter",
     author: [{ family: "Harari", given: "Yuval Noah" }], issued: { "date-parts": [[2022]] }, "container-title": ["Sunday Best"],
   };
-  databases({ crossref: [chapter], books: SAPIENS });
+  const calls = databases({ crossref: [chapter], books: SAPIENS });
   const r = await look(SAPIENS_REF);
   assert.equal(r.status, "found");
   assert.equal(r.match, undefined);
   assert.equal(r.citation, undefined);
+  assert.ok(!calls.includes("api.crossref.org/works")); // có trong Open Library rồi thì không tìm trong Crossref
+});
+
+test("Open Library chỉ khớp một phần: vẫn hỏi Crossref, và chỉ hỏi Open Library một lần", async () => {
+  const calls = databases({ books: SAPIENS });
+  assert.equal((await look("Harari, Y. N. (2003). Sapiens: A brief history of humankind. Harvill Secker.")).status, "check");
+  assert.equal(calls.filter((c) => c === "openlibrary.org/search.json").length, 1);
+  assert.ok(calls.includes("api.crossref.org/works"));
+});
+
+test("Trang web: OpenAlex đã trả lời thì không tìm trong Crossref", async () => {
+  const calls = databases({});
+  assert.equal((await look("Mayo Clinic. (2023). Sleep: The foundation for healthy habits. https://www.mayoclinic.org/healthy-lifestyle")).status, "unsupported");
+  assert.deepEqual(calls, ["api.openalex.org/works"]);
+});
+
+test("Crossref không trả lời: báo Could not check, không báo Not found", async () => {
+  databases({ crossref: 500 });
+  assert.equal((await look("Tran, L. (2022). Prompt fatigue among nursing cohorts. Computers & Education, 188, 104561.")).status, "error");
 });
 
 test("Không có trong Open Library, hoặc Open Library lỗi: vẫn là không kiểm tra được, không phải Not found", async () => {

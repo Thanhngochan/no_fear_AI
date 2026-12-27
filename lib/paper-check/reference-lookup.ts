@@ -9,7 +9,7 @@ import { bibtexEntry } from "./cite-bibtex";
 import { harvardCitation, type HarvardCitation } from "./cite-harvard";
 import { fullTitle } from "./cite-source";
 import { MATCH_THRESHOLD } from "./match";
-import { findBook } from "./open-library";
+import { findBook, type BookResult } from "./open-library";
 import { cleanText } from "./text";
 import {
   bareDoi,
@@ -166,17 +166,29 @@ async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResu
   return withCitation(result, j, report, cr, oaData, locale);
 }
 
-async function lookupBySearch(ref: ParsedReference, locale: Locale): Promise<RefResult> {
+type AskOpenLibrary = () => Promise<BookResult | null>;
+
+async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibrary: AskOpenLibrary): Promise<RefResult> {
   const t = translator(locale);
+  const type = sourceType(ref);
   // OpenAlex tìm tốt theo tên bài; Crossref có chế độ tìm theo cả trích dẫn (query.bibliographic)
-  // Crossref chỉ cho tìm rất ít lượt mỗi giây, nên chỉ hỏi khi OpenAlex chưa cho kết quả chắc chắn
+  // Một lượt tìm trong Crossref mất 3-6 giây và không được gọi nhiều lượt cùng lúc (sources.ts), nên chỉ hỏi khi cần:
+  // - OpenAlex đã có kết quả chắc chắn thì thôi
+  // - sách: hỏi Open Library trước, có đúng cuốn đó thì thôi
+  // - trang web: Crossref không ghi trang web, nên OpenAlex đã trả lời là đủ
   const oa = await searchOpenAlex(ref.title ?? ref.raw);
+  const oaHits = oa.status === "ok" ? oa.data : [];
+  const certain = oaHits.some((h) => isCertain(ref, h));
+  if (type === "book" && !certain && !oaHits.some((h) => judgeMatch(ref, h).status === "found")) {
+    const book = await askOpenLibrary();
+    if (book?.status === "found") return { raw: ref.raw, ...book };
+  }
   const cr: Awaited<ReturnType<typeof searchCrossref>> =
-    oa.status === "ok" && oa.data.some((h) => isCertain(ref, h)) ? { status: "missing" } : await searchCrossref(ref.raw);
+    certain || (type === "website" && oa.status === "ok") ? { status: "missing" } : await searchCrossref(ref.raw);
   if (oa.status === "error" && cr.status === "error") return { raw: ref.raw, status: "error", notes: [] };
   const seen = new Set<string>();
   const hits: SearchHit[] = [];
-  for (const h of [...(oa.status === "ok" ? oa.data : []), ...(cr.status === "ok" ? cr.data : [])]) {
+  for (const h of [...oaHits, ...(cr.status === "ok" ? cr.data : [])]) {
     if (!seen.has(h.doi)) {
       seen.add(h.doi);
       hits.push(h);
@@ -194,13 +206,14 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale): Promise<Ref
     .map((c) => ({ c, s: scoreCandidate(ref, c) }))
     .sort((a, b) => b.s - a.s)[0]?.c;
   // Chỉ xét loại nguồn SAU khi đã tra: nhiều cuốn sách và báo cáo có trong Crossref, khi đó vẫn báo "Found" như thường
-  const type = sourceType(ref);
   const first = best ? judgeMatch(ref, best).status : "not_found";
   if (type && !(best && sameSource(ref, best, first))) {
     const { notes, links } = selfCheck(type, ref, locale);
     return { raw: ref.raw, status: "unsupported", notes, links };
   }
   if (!best || first === "not_found") {
+    // Crossref không trả lời thì chưa đủ căn cứ để nói "không tìm thấy"
+    if (cr.status === "error") return { raw: ref.raw, status: "error", notes: [] };
     return {
       raw: ref.raw,
       status: "not_found",
@@ -244,20 +257,23 @@ export function withNextStep(result: RefResult, ref: ParsedReference, locale: Lo
 
 // Sách mà Crossref và OpenAlex không có, hoặc chỉ có bản ghi không khớp hẳn: hỏi thêm Open Library.
 // Không thấy ở đó thì giữ nguyên kết quả cũ, vì Open Library cũng thiếu nhiều sách.
-async function withOpenLibrary(result: RefResult, ref: ParsedReference, locale: Locale): Promise<RefResult> {
+async function withOpenLibrary(result: RefResult, ref: ParsedReference, askOpenLibrary: AskOpenLibrary): Promise<RefResult> {
   if (ref.id || result.status === "found" || result.status === "retracted") return result;
   const sure = sourceType(ref) === "book";
   if (!sure && !(result.status === "not_found" && couldBeBook(ref))) return result;
-  const book = await findBook(ref, sure, locale);
+  const book = await askOpenLibrary();
   // Cả hai nơi đều chỉ khớp một phần thì giữ bản ghi Crossref, vì bản ghi đó có sẵn trích dẫn để chép
   if (!book || (result.status === "check" && book.status === "check")) return result;
   return { raw: ref.raw, ...book };
 }
 
 export async function lookupReference(ref: ParsedReference, locale: Locale = "en"): Promise<RefResult> {
+  // Hỏi Open Library nhiều nhất một lần cho mỗi trích dẫn
+  let asked: ReturnType<AskOpenLibrary> | undefined;
+  const askOpenLibrary = () => (asked ??= findBook(ref, sourceType(ref) === "book", locale));
   try {
-    const looked = ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale);
-    const result = await withOpenLibrary(looked, ref, locale);
+    const looked = ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale, askOpenLibrary);
+    const result = await withOpenLibrary(looked, ref, askOpenLibrary);
     return result.status === "not_found" ? withNextStep(result, ref, locale) : result;
   } catch {
     return { raw: ref.raw, status: "error", notes: [] };
