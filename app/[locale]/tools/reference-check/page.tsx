@@ -76,6 +76,14 @@ function GuideEn() {
             <strong>Retracted</strong>: the paper was withdrawn by its journal. Do not cite it as evidence.
           </li>
         </ul>
+        <h2>About the abstracts</h2>
+        <p>
+          Under each “Found” paper you can read its abstract, so you can see whether the paper is about the point you
+          cite it for. We do not judge that for you, and an abstract is only a summary, so read the paper before you
+          cite it. Abstracts come from Crossref (sent in by the publisher), arXiv, or OpenAlex when the paper has an
+          open licence. Many publishers do not share theirs. Then you get only the link to the paper, and this says
+          nothing bad about it.
+        </p>
         <h2>About the APA 7th list</h2>
         <p>
           It follows the <a href={APA_EXAMPLES_URL}>examples on the official APA Style site</a> and is built from the
@@ -132,6 +140,13 @@ function GuideVi() {
           <strong>Đã bị rút lại</strong>: tạp chí đã rút bài. Đừng trích dẫn làm bằng chứng.
         </li>
       </ul>
+      <h2>Về phần tóm tắt</h2>
+      <p>
+        Dưới mỗi bài “Tìm thấy” có phần tóm tắt (abstract), để bạn xem bài có nói về điều mình trích không. Trang này
+        không kết luận thay bạn, và tóm tắt chỉ là bản rút gọn, nên bạn đọc bài gốc trước khi trích dẫn. Tóm tắt lấy từ
+        Crossref (do nhà xuất bản gửi lên), arXiv, hoặc OpenAlex khi bài có giấy phép mở. Nhiều nhà xuất bản không chia
+        sẻ tóm tắt. Khi đó chỉ có link tới bài gốc, và điều này không có nghĩa là bài có vấn đề.
+      </p>
       <h2>Về danh mục kiểu APA 7th</h2>
       <p>
         Danh mục theo <a href={APA_EXAMPLES_URL}>các ví dụ trên trang chính thức của APA Style</a> và được viết từ dữ

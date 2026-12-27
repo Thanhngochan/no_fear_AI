@@ -73,6 +73,7 @@ export type CrossrefWork = {
   relation?: Record<string, CrossrefRelationItem[] | undefined>;
   funder?: { name?: string }[];
   URL?: string;
+  abstract?: string; // JATS XML, chỉ có khi nhà xuất bản gửi lên
 };
 
 export type OpenAlexSource = {
@@ -90,6 +91,7 @@ export type OpenAlexLocation = {
   is_published?: boolean;
   landing_page_url?: string | null;
   pdf_url?: string | null;
+  license?: string | null; // ví dụ "cc-by", null khi không rõ
   source?: OpenAlexSource | null;
 };
 
@@ -114,6 +116,7 @@ export type OpenAlexWork = {
   authorships?: { author?: { display_name?: string } }[];
   biblio?: { volume?: string | null; issue?: string | null; first_page?: string | null; last_page?: string | null } | null;
   funders?: { display_name?: string }[];
+  abstract_inverted_index?: Record<string, number[]> | null; // từng từ kèm các vị trí của nó
 };
 
 export type SearchHit = {

@@ -241,6 +241,13 @@ article .box h2:first-child{margin-top:0}
 .cite-item .cite-notes{margin:-2px 0 12px}
 .cite-remind{margin:10px 0 0}
 
+/* Reference Check: tóm tắt của bài, để tự xem bài có nói đúng điều mình trích không */
+.abs{margin:12px 0 8px;padding:12px 0 0;border-top:1px solid var(--line)}
+.abs h4{margin:0 0 6px;font-size:15px}
+.abs-text{margin:8px 0;padding:10px 14px;border-radius:10px;background:var(--sky);font-size:15px;overflow-wrap:anywhere}
+.abs-text p,.hero .hero-check .rc-results .abs-text p{margin:0 0 8px;color:var(--ink)}
+.abs-more{min-height:44px;padding:0;border:0;background:none;color:var(--cobaltInk);font-weight:600;text-decoration:underline;cursor:pointer}
+
 /* Nút chuyển English / Tiếng Việt: luôn hiện trên đầu trang, kể cả khi menu điện thoại đang thu gọn */
 .lang{order:1;display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--cobaltInk);text-decoration:none;white-space:nowrap}
 .lang:hover{text-decoration:underline}
