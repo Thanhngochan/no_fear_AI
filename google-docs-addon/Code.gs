@@ -42,14 +42,60 @@ function getReferences(mode) {
   var paragraphs = readParagraphs_(tab.getBody());
   var chosen = mode === 'selection' ? selectedParagraphs_(tab.getBody(), paragraphs) : listParagraphs_(paragraphs);
   if (!chosen) return { found: false, items: [] };
+  return { found: true, items: referenceItems_(chosen, listParagraphs_(paragraphs) || []) };
+}
 
-  var items = [];
-  chosen.forEach(function (p) {
-    splitSoftBreaks_(p.text).forEach(function (text) {
-      if (text.length >= MIN_LENGTH && !LIST_HEADING.test(text)) items.push({ text: text, at: p.at });
-    });
+/**
+ * Cả bài, để thanh bên so trích dẫn trong bài với danh sách nguồn. Chỉ trả về cho thanh bên trong Google Docs;
+ * thanh bên không gửi phần này đi đâu.
+ * Trả về { found, items, body: [{ text, at }] }; chú thích cuối trang có at = -1.
+ */
+function getEssay() {
+  var tab = DocumentApp.getActiveDocument().getActiveTab().asDocumentTab();
+  var body = tab.getBody();
+  var list = listParagraphs_(readParagraphs_(body));
+  if (!list) return { found: false, items: [], body: [] };
+  var inList = {};
+  list.forEach(function (p) {
+    inList[p.at] = true;
   });
-  return { found: true, items: items };
+  var essay = readParagraphs_(body, true).filter(function (p) {
+    return p.text.trim() && !inList[p.at] && !LIST_HEADING.test(p.text.trim());
+  });
+  (tab.getFootnotes() || []).forEach(function (note) {
+    // Chú thích đã bị xoá khỏi bài vẫn có thể nằm trong danh sách này, và không còn nội dung
+    var contents = note.getFootnoteContents();
+    if (contents) essay.push({ at: -1, text: contents.getText() });
+  });
+  return {
+    found: true,
+    items: referenceItems_(list, list),
+    body: essay.map(function (p) {
+      return { text: p.text, at: p.at };
+    })
+  };
+}
+
+/** Bôi đen đúng một trích dẫn trong bài. Trả về false nếu bài đã đổi. */
+function showCitation(at, text) {
+  var doc = DocumentApp.getActiveDocument();
+  var tab = doc.getActiveTab().asDocumentTab();
+  var body = tab.getBody();
+  var places = readParagraphs_(body, true).filter(function (p) {
+    return p.text.indexOf(text) >= 0;
+  });
+  if (!places.length) return false;
+  places.sort(function (a, b) {
+    return Math.abs(a.at - at) - Math.abs(b.at - at);
+  });
+  var element = body.getChild(places[0].at);
+  var pattern = text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+  var hit = (element.getType() === DocumentApp.ElementType.TABLE ? element.asTable() : element).findText(pattern);
+  var range = tab.newRange();
+  if (hit) range.addElement(hit.getElement(), hit.getStartOffset(), hit.getEndOffsetInclusive());
+  else range.addElement(element);
+  doc.setSelection(range.build());
+  return true;
 }
 
 /** Bôi đen đoạn văn chứa trích dẫn để người dùng thấy nó nằm ở đâu. Trả về false nếu bài đã đổi. */
@@ -71,7 +117,23 @@ function showReference(at, text) {
 
 // ---------- Hàm phụ (tên kết thúc bằng _ thì thanh bên không gọi được) ----------
 
-function readParagraphs_(body) {
+// Mỗi trích dẫn một mục. inList = nằm dưới mục References: thanh bên dựa vào đó để không gửi nhầm đoạn văn trong bài.
+function referenceItems_(chosen, list) {
+  var inList = {};
+  list.forEach(function (p) {
+    inList[p.at] = true;
+  });
+  var items = [];
+  chosen.forEach(function (p) {
+    splitSoftBreaks_(p.text).forEach(function (text) {
+      if (text.length >= MIN_LENGTH && !LIST_HEADING.test(text)) items.push({ text: text, at: p.at, inList: !!inList[p.at] });
+    });
+  });
+  return items;
+}
+
+// tables = true: lấy cả chữ trong bảng (bài viết hay có trích dẫn trong bảng)
+function readParagraphs_(body, tables) {
   var out = [];
   for (var i = 0; i < body.getNumChildren(); i++) {
     var child = body.getChild(i);
@@ -80,6 +142,8 @@ function readParagraphs_(body) {
       out.push({ at: i, text: textOf_(child.asParagraph()), level: headingLevel_(child.asParagraph()) });
     } else if (type === DocumentApp.ElementType.LIST_ITEM) {
       out.push({ at: i, text: textOf_(child.asListItem()), level: headingLevel_(child.asListItem()) });
+    } else if (tables && type === DocumentApp.ElementType.TABLE) {
+      out.push({ at: i, text: child.asTable().getText(), level: 0 });
     }
   }
   return out;

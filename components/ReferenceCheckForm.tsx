@@ -9,7 +9,8 @@ import type { RefResult, RefStatus } from "@/lib/paper-check/reference-lookup";
 import { MAX_LIST_LENGTH, MAX_REFERENCES } from "@/lib/paper-check/references";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { summarizeList } from "@/lib/paper-check/list-summary";
-import { decodeList, EXAMPLE_LIST, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
+import { decodeList, EXAMPLE_LIST, OWN_PREFIX, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
+import { referencePart } from "@/lib/paper-check/only-references";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
 import { ApaList } from "@/components/ApaList";
 import { HarvardList, HarvardReference } from "@/components/HarvardReference";
@@ -34,7 +35,7 @@ export function ReferenceCheckForm() {
   const [round, setRound] = useState(0);
   const [token, setToken] = useState<string | null>(null);
   // Vì sao ô đang có sẵn chữ: bấm "Try an example" hay mở link được chia sẻ
-  const [notice, setNotice] = useState<"example" | "shared" | null>(null);
+  const [notice, setNotice] = useState<"example" | "shared" | "cut" | "essay" | null>(null);
   const [autoRun, setAutoRun] = useState(false);
   const [shareUrl, setShareUrl] = useState<string>();
   const form = useRef<HTMLFormElement>(null);
@@ -50,12 +51,13 @@ export function ReferenceCheckForm() {
   // Mở link chia sẻ (#list=...): điền danh sách và kiểm tra lại ngay
   useEffect(() => {
     const { hash } = window.location;
-    if (!hash.startsWith(SHARE_PREFIX)) return;
+    const prefix = [SHARE_PREFIX, OWN_PREFIX].find((p) => hash.startsWith(p));
+    if (!prefix) return;
     let cancelled = false;
-    void decodeList(hash.slice(SHARE_PREFIX.length)).then((list) => {
+    void decodeList(hash.slice(prefix.length)).then((list) => {
       if (cancelled || !list) return;
       setText(list);
-      setNotice("shared");
+      setNotice(prefix === SHARE_PREFIX ? "shared" : null);
       setAutoRun(true);
     });
     return () => {
@@ -88,14 +90,33 @@ export function ReferenceCheckForm() {
     setAutoRun(true);
   }
 
+  // Dán cả bài luận: cắt lấy phần dưới mục References ngay trong trình duyệt, trước khi gửi.
+  // Link chia sẻ cũng được tạo từ phần đã cắt, nên không bao giờ chứa bài viết.
+  function prepare(e: React.FormEvent) {
+    const { list, removed, essay } = referencePart(text);
+    if (essay) {
+      e.preventDefault();
+      setNotice("essay");
+      return;
+    }
+    if (removed) {
+      setText(list);
+      setNotice("cut");
+    }
+    checkedText.current = list;
+  }
+
+  function submit(data: FormData) {
+    data.set("refs", checkedText.current);
+    formAction(data);
+  }
+
   return (
     <>
       <form
         ref={form}
-        action={formAction}
-        onSubmit={() => {
-          checkedText.current = text;
-        }}
+        action={submit}
+        onSubmit={prepare}
         className="box rc-form"
       >
         <div className="row rc-top">
@@ -123,13 +144,26 @@ export function ReferenceCheckForm() {
               "Có người chia sẻ danh sách này với bạn. Danh sách đang được kiểm tra lại ngay bây giờ nên kết quả là mới nhất.",
             )}
           </p>
+        ) : notice === "cut" ? (
+          <p className="meta rc-notice" role="status">
+            {t(
+              "You pasted more than a reference list. Only the part under your “References” heading was sent. The rest was removed in your browser first.",
+              "Bạn dán nhiều hơn một danh sách nguồn. Chỉ phần dưới mục “References” được gửi đi, phần còn lại đã được bỏ ra ngay trong trình duyệt.",
+            )}
+          </p>
+        ) : notice === "essay" ? (
+          <p className="err rc-notice" role="alert">
+            {t(
+              "This looks like an essay, not a reference list, so nothing was sent. Paste only your references, or keep the “References” heading above them.",
+              "Phần này giống một bài viết hơn là danh sách nguồn nên chưa có gì được gửi đi. Bạn chỉ dán danh sách nguồn, hoặc giữ tiêu đề “References” ở phía trên danh sách nhé.",
+            )}
+          </p>
         ) : null}
         <textarea
           id="refs"
           name="refs"
           required
           rows={10}
-          maxLength={MAX_LIST_LENGTH}
           value={text}
           onChange={(e) => {
             setText(e.target.value);

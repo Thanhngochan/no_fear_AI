@@ -1,6 +1,6 @@
 # Reference Check trong Google Docs
 
-Thanh bên trong Google Docs: tìm mục References trong bài, gửi các trích dẫn tới `https://www.no-fear.dev/api/reference-check`, rồi báo nguồn nào có thật, cần xem lại, không tìm thấy hoặc đã bị rút lại. Công cụ chỉ đọc, không sửa bài.
+Thanh bên trong Google Docs: tìm mục References trong bài, gửi các trích dẫn tới `https://www.no-fear.dev/api/reference-check`, rồi báo nguồn nào có thật, cần xem lại, không tìm thấy hoặc đã bị rút lại. Nút thứ hai so trích dẫn trong bài với danh sách đó ngay trong thanh bên, không gửi gì đi. Công cụ chỉ đọc, không sửa bài.
 
 ## Cài để dùng thử (khoảng 5 phút, làm trên máy tính)
 
@@ -16,6 +16,8 @@ Thanh bên trong Google Docs: tìm mục References trong bài, gửi các tríc
 ## Khi sửa mã
 
 - Google không tự cập nhật: sửa ở đây xong phải dán lại vào Apps Script.
+- Phần giữa hai dòng `BEGIN shared code` và `END shared code` trong `Sidebar.html` được tạo tự động từ `lib/paper-check/docs-sidebar.ts`. Sửa `citations.ts` hoặc `only-references.ts` xong thì chạy `npm run build:addon`.
+- Dòng "Your essay is never sent" dựa vào `onlyReferences()`: mọi thứ gửi tới API đều phải đi qua hàm đó.
 - `npm test` chạy cả bài test cho `Code.gs` (`lib/paper-check/docs-addon.test.ts`).
 - API chỉ nhận yêu cầu từ thanh bên của Apps Script (`lib/paper-check/docs-request.ts`). Chương trình ngoài trình duyệt vẫn giả được, nên quy tắc giới hạn lượt gọi trong Vercel Firewall cần có thêm đường dẫn `/api/reference-check`.
 

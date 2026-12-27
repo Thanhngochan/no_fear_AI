@@ -19,7 +19,8 @@ Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but 
 - **Reporting**: content reported by 3 different people is hidden automatically until reviewed
 - **Admin area**: write and edit posts, manage library sources, review reports (hide, unhide, delete, dismiss)
 - **Paper Check** (`/tools/paper-check`): paste a DOI or a title and get a plain-English credibility report (retractions incl. Retraction Watch data, preprint vs peer-reviewed, journal checks, citations, funding), built on the free Crossref and OpenAlex APIs
-- **Reference Check in Google Docs** (`google-docs-addon/`): a sidebar that checks the reference list of the open document through `/api/reference-check`; read-only, not on the Marketplace yet
+- **Citation Match** (`/tools/citation-match`): compares in-text citations with the reference list and shows citations with no source and sources never cited. Runs entirely in the browser; the text is never sent
+- **Reference Check in Google Docs** (`google-docs-addon/`): a sidebar that checks the reference list of the open document through `/api/reference-check` and compares citations with the list inside the sidebar; read-only, not on the Marketplace yet
 - **Demo mode**: without Supabase credentials the site runs on sample data (2 articles, 3 forum threads)
 
 ## Stack

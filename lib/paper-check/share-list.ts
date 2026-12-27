@@ -6,6 +6,8 @@ import { localePath, type Locale } from "../i18n";
 import { MAX_LIST_LENGTH } from "./references";
 
 export const SHARE_PREFIX = "#list=";
+// Danh sách của chính người dùng, chuyển từ trang So trích dẫn sang (không phải ai chia sẻ)
+export const OWN_PREFIX = "#mylist=";
 const VERSION = "1.";
 
 // Danh sách mẫu cho nút "Try an example": bài thật, bài bị rút lại (retracted), và một trích dẫn bịa.
@@ -78,6 +80,11 @@ export async function decodeList(code: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Link mở Reference Check với danh sách của chính người dùng (từ /tools/citation-match). */
+export async function ownListLink(origin: string, text: string, locale: Locale = "en"): Promise<string> {
+  return `${origin}${localePath(locale, "/tools/reference-check")}${OWN_PREFIX}${await encodeList(text)}`;
 }
 
 /** Link đầy đủ để chia sẻ (luôn trỏ về trang Reference Check, kể cả khi kiểm tra ở trang chủ). */

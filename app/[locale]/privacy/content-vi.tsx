@@ -34,9 +34,16 @@ export function PrivacyVi() {
         </p>
         <h2 id="google-docs">Kiểm tra trích dẫn trong Google Docs</h2>
         <p>
-          Bản dùng trong Google Docs đọc tài liệu bạn đang mở và chỉ gửi các trích dẫn bạn muốn kiểm tra tới web này để
-          tra trong Crossref và OpenAlex. Phần còn lại của bài vẫn nằm trong Google Docs, và bài của bạn không bị sửa gì.
-          Web không lưu các trích dẫn đó. Mỗi lượt kiểm tra được đếm giống như trên web.
+          Bản dùng trong Google Docs đọc tài liệu bạn đang mở và chỉ gửi danh sách nguồn tới web này để tra trong Crossref
+          và OpenAlex. Đoạn nào không giống một trích dẫn nguồn thì được giữ lại, kể cả khi bạn bôi đen nhầm. Bài viết vẫn
+          nằm trong Google Docs và không bị sửa gì. Web không lưu các nguồn đó. Mỗi lượt kiểm tra được đếm giống như trên
+          web.
+        </p>
+        <h2 id="citation-match">So trích dẫn với danh sách nguồn</h2>
+        <p>
+          Công cụ này so trích dẫn trong bài với danh sách nguồn ngay trên máy bạn: trong trình duyệt khi dùng trên web,
+          và trong thanh bên khi dùng Google Docs. Bài viết không được gửi tới web này hay bất kỳ đâu, và các lượt so này
+          cũng không được đếm.
         </p>
         <h2 id="email">Nhận tin qua email</h2>
         <p>
