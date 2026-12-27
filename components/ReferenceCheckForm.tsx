@@ -13,6 +13,7 @@ import { decodeList, EXAMPLE_LIST, OWN_PREFIX, SHARE_PREFIX, shareLink } from "@
 import { referencePart } from "@/lib/paper-check/only-references";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
 import { ApaList } from "@/components/ApaList";
+import { ZoteroExport } from "@/components/ZoteroExport";
 import { HarvardList, HarvardReference } from "@/components/HarvardReference";
 import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
 import type { PcEvent } from "@/lib/paper-check/outcome";
@@ -305,6 +306,7 @@ function Results({
         ))}
       </ol>
       <ApaList results={results} onCopied={recordCopy("copy_apa")} />
+      <ZoteroExport results={results} />
       <HarvardList
         citations={results.flatMap((r) => (r.status === "found" && r.citation ? [r.citation] : []))}
         onCopied={recordCopy("copy_harvard")}

@@ -5,6 +5,7 @@
 import { translator, type Locale } from "../i18n";
 import { buildReport, type Report } from "./analyze";
 import { apaCitation, type ApaCitation } from "./cite-apa";
+import { bibtexEntry } from "./cite-bibtex";
 import { harvardCitation, type HarvardCitation } from "./cite-harvard";
 import { fullTitle } from "./cite-source";
 import { MATCH_THRESHOLD } from "./match";
@@ -43,6 +44,7 @@ export type RefResult = {
   links?: SelfCheck["links"]; // nơi để tự kiểm tra, có khi status là "unsupported" hoặc "not_found"
   citation?: HarvardCitation;
   apa?: ApaCitation; // có trong cùng những trường hợp như `citation`
+  bibtex?: string; // một mục BibTeX cho Zotero, cũng cùng những trường hợp đó
 };
 
 // Gọi tối đa `limit` việc cùng lúc, giữ nguyên thứ tự kết quả
@@ -114,6 +116,7 @@ function withCitation(
     ...result,
     citation: harvardCitation(report.doi, cr, oa, locale) ?? undefined,
     apa: apaCitation(report.doi, cr, oa, locale) ?? undefined,
+    bibtex: bibtexEntry(report.doi, cr, oa) ?? undefined,
   };
 }
 

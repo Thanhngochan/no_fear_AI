@@ -83,6 +83,12 @@ function GuideEn() {
           tell a name from an ordinary word. “Not found”, “Retracted” and “We can&apos;t check this type here” references are never
           in the list.
         </p>
+        <h2>About the Zotero file</h2>
+        <p>
+          The .bib file (BibTeX) holds the same references as the APA list. In Zotero, choose File, then Import, and
+          pick the file. Titles keep the capital letters used in the database, so for APA style change them to sentence
+          case in Zotero. Look over each item before you cite it.
+        </p>
         <h2>About the Harvard references</h2>
         <p>
           They follow <a href={UNSW_HARVARD_URL}>UNSW&apos;s public Harvard guide</a> and are built from the
@@ -131,6 +137,12 @@ function GuideVi() {
         tiết đó được bỏ ra, không tự đoán. Chỗ hay phải sửa nhất là chữ hoa trong tên bài, vì máy không phải lúc nào
         cũng phân biệt được tên riêng với từ thường. Nguồn “Không tìm thấy”, “Đã bị rút lại” và “Loại này không kiểm tra
         được ở đây” không bao giờ có trong danh mục.
+      </p>
+      <h2>Về file cho Zotero</h2>
+      <p>
+        File .bib (BibTeX) có đúng những nguồn trong danh mục APA. Trong Zotero, bạn chọn File, rồi Import, và chọn file
+        này. Tên bài giữ nguyên chữ hoa như trong cơ sở dữ liệu, nên nếu dùng kiểu APA thì bạn đổi tên bài sang dạng
+        “sentence case” trong Zotero. Bạn xem lại từng mục trước khi trích dẫn.
       </p>
       <h2>Về trích dẫn kiểu Harvard</h2>
       <p>
