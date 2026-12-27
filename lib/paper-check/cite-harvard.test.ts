@@ -1,17 +1,9 @@
 // Bộ test cố định cho trích dẫn Harvard. Mẫu đúng lấy từ hướng dẫn Harvard của UNSW. Chạy: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  arxivYear,
-  citationsHtml,
-  citationText,
-  harvardCitation,
-  initialsOf,
-  looksTitleCase,
-  referenceList,
-  sameInText,
-  splitFullName,
-} from "./cite-harvard";
+import { harvardCitation, referenceList, sameInText } from "./cite-harvard";
+import { citationsHtml, citationText } from "./cite-parts";
+import { arxivYear, initialsOf, looksTitleCase, splitFullName } from "./cite-source";
 import type { CrossrefWork, Fetched, OpenAlexWork } from "./sources";
 
 const none = { status: "missing" } as const;

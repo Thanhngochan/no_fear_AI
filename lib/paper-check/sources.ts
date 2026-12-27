@@ -21,7 +21,7 @@ export type CrossrefUpdate = {
   updated?: DateParts;
 };
 
-export type CrossrefPerson = { given?: string; family?: string; name?: string };
+export type CrossrefPerson = { given?: string; family?: string; name?: string; suffix?: string };
 
 export type CrossrefRelationItem = { id?: string; "id-type"?: string };
 
@@ -37,7 +37,7 @@ export type CrossrefWork = {
   issued?: DateParts;
   published?: DateParts;
   author?: CrossrefPerson[];
-  // Các trường dưới đây dùng để viết trích dẫn (cite-harvard.ts)
+  // Các trường dưới đây dùng để viết trích dẫn (cite-source.ts)
   editor?: CrossrefPerson[];
   subtitle?: string[];
   volume?: string;

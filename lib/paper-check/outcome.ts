@@ -1,7 +1,9 @@
 // Loại đầu vào và loại kết quả của một lần kiểm tra, dùng cho thống kê và nút 👍👎.
-// Phải khớp với CHECK trong supabase/migrations/007_paper_check_stats_subscribers.sql.
+// Phải khớp với CHECK trong supabase/migrations/007_paper_check_stats_subscribers.sql và 009_copy_events.sql.
 // File này không gọi server, nên component chạy trên trình duyệt cũng import được.
-export const PC_EVENTS = ["check", "helpful", "not_helpful", "share"] as const;
+// Nút copy trong Reference Check: cả danh mục APA, cả danh mục Harvard, một trích dẫn Harvard
+export const PC_COPY_EVENTS = ["copy_apa", "copy_harvard", "copy_harvard_one"] as const;
+export const PC_EVENTS = ["check", "helpful", "not_helpful", "share", ...PC_COPY_EVENTS] as const;
 export const PC_INPUT_KINDS = ["doi", "arxiv", "pmid", "title", "list"] as const;
 export const PC_RESULTS = [
   "red",
@@ -17,6 +19,7 @@ export const PC_RESULTS = [
 ] as const;
 
 export type PcEvent = (typeof PC_EVENTS)[number];
+export type PcCopyEvent = (typeof PC_COPY_EVENTS)[number];
 export type PcInputKind = (typeof PC_INPUT_KINDS)[number];
 export type PcResult = (typeof PC_RESULTS)[number];
 
@@ -34,6 +37,12 @@ export const PC_RESULT_LABELS: Record<PcResult, string> = {
   title_match: "Title: match",
   title_close: "Title: similar only",
   title_none: "Title: not found",
+};
+
+export const PC_COPY_LABELS: Record<PcCopyEvent, string> = {
+  copy_apa: "Copied: APA 7th list",
+  copy_harvard: "Copied: Harvard list",
+  copy_harvard_one: "Copied: one Harvard reference",
 };
 
 export const PC_KIND_LABELS: Record<PcInputKind, string> = {

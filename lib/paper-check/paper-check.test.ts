@@ -198,7 +198,7 @@ test("Hiển thị: bài arXiv đã gộp với bản NeurIPS hiện 'Conference
 
 // ---------- Thống kê (/admin/stats) ----------
 
-test("Thống kê: cộng đúng lượt kiểm tra, 👍👎 và chia sẻ; bỏ dòng lạ", async () => {
+test("Thống kê: cộng đúng lượt kiểm tra, 👍👎, chia sẻ và copy; bỏ dòng lạ", async () => {
   const { summarizeStats } = await import("./stats");
   const s = summarizeStats([
     { event: "check", input_kind: "doi", result: "red", n: "3" }, // Postgres trả bigint dạng chuỗi
@@ -206,12 +206,16 @@ test("Thống kê: cộng đúng lượt kiểm tra, 👍👎 và chia sẻ; b�
     { event: "helpful", input_kind: "doi", result: "red", n: 1 },
     { event: "not_helpful", input_kind: "title", result: "title_none", n: 4 },
     { event: "share", input_kind: "doi", result: "red", n: 1 },
+    { event: "copy_apa", input_kind: "list", result: "clear", n: "2" },
+    { event: "copy_apa", input_kind: "list", result: "red", n: 1 },
+    { event: "copy_harvard", input_kind: "list", result: "clear", n: 1 },
     { event: "check", input_kind: "doi", result: "something-else", n: 9 },
   ]);
   assert.equal(s.checks, 5);
   assert.equal(s.helpful, 1);
   assert.equal(s.notHelpful, 4);
   assert.equal(s.shares, 1);
+  assert.deepEqual(s.copies, { copy_apa: 3, copy_harvard: 1, copy_harvard_one: 0 });
   assert.deepEqual(s.byKind.find((k) => k.kind === "arxiv"), { kind: "arxiv", checks: 2 });
   assert.deepEqual(s.byResult.map((r) => r.result), ["red", "clear", "title_none"]);
 });

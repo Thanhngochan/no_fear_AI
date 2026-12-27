@@ -4,7 +4,9 @@
 // Bài tìm được còn được kiểm tra rút bài như Paper Check thường.
 import { translator, type Locale } from "../i18n";
 import { buildReport, type Report } from "./analyze";
-import { fullTitle, harvardCitation, type HarvardCitation } from "./cite-harvard";
+import { apaCitation, type ApaCitation } from "./cite-apa";
+import { harvardCitation, type HarvardCitation } from "./cite-harvard";
+import { fullTitle } from "./cite-source";
 import { MATCH_THRESHOLD } from "./match";
 import { cleanText } from "./text";
 import {
@@ -36,6 +38,7 @@ export type RefResult = {
   match?: Candidate;
   notes: string[];
   citation?: HarvardCitation;
+  apa?: ApaCitation; // có trong cùng những trường hợp như `citation`
 };
 
 // Gọi tối đa `limit` việc cùng lúc, giữ nguyên thứ tự kết quả
@@ -103,7 +106,11 @@ function withCitation(
 ): RefResult {
   const sure = result.status === "found" || (result.status === "check" && j.score >= MATCH_THRESHOLD);
   if (!sure || report.noticeFor) return result;
-  return { ...result, citation: harvardCitation(report.doi, cr, oa, locale) ?? undefined };
+  return {
+    ...result,
+    citation: harvardCitation(report.doi, cr, oa, locale) ?? undefined,
+    apa: apaCitation(report.doi, cr, oa, locale) ?? undefined,
+  };
 }
 
 async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResult> {

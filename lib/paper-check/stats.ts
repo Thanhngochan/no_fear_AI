@@ -1,6 +1,6 @@
 // Gom các dòng từ hàm SQL paper_check_stats() thành số liệu cho trang /admin/stats.
 // Hàm thuần, không gọi database, để test được.
-import { PC_INPUT_KINDS, PC_RESULTS, type PcInputKind, type PcResult } from "./outcome";
+import { PC_COPY_EVENTS, PC_INPUT_KINDS, PC_RESULTS, type PcCopyEvent, type PcInputKind, type PcResult } from "./outcome";
 
 export type StatRow = { event: string; input_kind: string; result: string; n: number | string };
 
@@ -11,6 +11,7 @@ export type PaperCheckStats = {
   helpful: number;
   notHelpful: number;
   shares: number;
+  copies: Record<PcCopyEvent, number>;
   byKind: { kind: PcInputKind; checks: number }[];
   byResult: ResultStats[];
 };
@@ -20,6 +21,7 @@ export function summarizeStats(rows: StatRow[]): PaperCheckStats {
   const byResult = new Map<PcResult, ResultStats>(
     PC_RESULTS.map((r) => [r, { result: r, checks: 0, helpful: 0, notHelpful: 0, shares: 0 }]),
   );
+  const copies: Record<PcCopyEvent, number> = { copy_apa: 0, copy_harvard: 0, copy_harvard_one: 0 };
   const total = { checks: 0, helpful: 0, notHelpful: 0, shares: 0 };
 
   for (const row of rows) {
@@ -40,11 +42,14 @@ export function summarizeStats(rows: StatRow[]): PaperCheckStats {
     } else if (row.event === "share") {
       r.shares += n;
       total.shares += n;
+    } else if ((PC_COPY_EVENTS as readonly string[]).includes(row.event)) {
+      copies[row.event as PcCopyEvent] += n;
     }
   }
 
   return {
     ...total,
+    copies,
     byKind: [...byKind].map(([kind, checks]) => ({ kind, checks })),
     // Bỏ các loại kết quả chưa xảy ra lần nào
     byResult: [...byResult.values()].filter((r) => r.checks || r.helpful || r.notHelpful || r.shares),

@@ -5,6 +5,7 @@ import { pageMeta } from "@/lib/seo";
 import { translator } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n-server";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
+import { APA_EXAMPLES_URL } from "@/lib/paper-check/cite-apa";
 import { UNSW_HARVARD_URL } from "@/lib/paper-check/cite-harvard";
 
 // Một danh sách 25 trích dẫn cần vài chục lượt gọi API: cho phép tối đa 60 giây
@@ -17,8 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
     locale,
     title: t("Reference Check: are these references real?", "Kiểm tra trích dẫn: tài liệu tham khảo có thật không?"),
     description: t(
-      "Paste a reference list and see which references exist, which were retracted, and which may be made up by an AI chatbot. Copy a Harvard reference for the real ones.",
-      "Dán danh sách tài liệu tham khảo để xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra. Chép được trích dẫn kiểu Harvard cho các nguồn có thật.",
+      "Paste a reference list and see which references exist, which were retracted, and which may be made up by an AI chatbot. Copy the real ones in APA 7th or Harvard.",
+      "Dán danh sách tài liệu tham khảo để xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra. Chép được các nguồn có thật theo kiểu APA 7th hoặc Harvard.",
     ),
     path: "/tools/reference-check",
   });
@@ -34,8 +35,8 @@ export default async function ReferenceCheckPage() {
       <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
       <p className="lead">
         {t(
-          "Got a reference list from an AI chatbot, or checking your own assignment? Paste it below. Each reference is looked up in Crossref and OpenAlex: does it exist, does the DOI match the title, and was it retracted? For the real ones, you can copy a Harvard reference.",
-          "Chatbot AI vừa viết cho bạn một danh sách tài liệu tham khảo, hay bạn muốn soát lại bài của mình? Dán vào đây. Từng nguồn sẽ được tra trong Crossref và OpenAlex: có tồn tại không, DOI có khớp với tên bài không, và đã bị rút lại chưa. Nguồn nào có thật thì bạn chép được trích dẫn kiểu Harvard.",
+          "Got a reference list from an AI chatbot, or checking your own assignment? Paste it below. Each reference is looked up in Crossref and OpenAlex: does it exist, does the DOI match the title, and was it retracted? You can copy the real ones as an APA 7th or Harvard reference list.",
+          "Chatbot AI vừa viết cho bạn một danh sách tài liệu tham khảo, hay bạn muốn soát lại bài của mình? Dán vào đây. Từng nguồn sẽ được tra trong Crossref và OpenAlex: có tồn tại không, DOI có khớp với tên bài không, và đã bị rút lại chưa. Nguồn nào có thật thì bạn chép được theo kiểu APA 7th hoặc Harvard.",
         )}
       </p>
       <ReferenceCheckForm />
@@ -65,6 +66,13 @@ function GuideEn() {
             <strong>Retracted</strong>: the paper was withdrawn by its journal. Do not cite it as evidence.
           </li>
         </ul>
+        <h2>About the APA 7th list</h2>
+        <p>
+          It follows the <a href={APA_EXAMPLES_URL}>examples on the official APA Style site</a> and is built from the
+          database record of each paper, not from what you pasted. If a detail is missing from the database, it is left
+          out, not guessed. The part most likely to need fixing is capital letters in titles: software cannot always
+          tell a name from an ordinary word. “Not found” and “Retracted” references are never in the list.
+        </p>
         <h2>About the Harvard references</h2>
         <p>
           They follow <a href={UNSW_HARVARD_URL}>UNSW&apos;s public Harvard guide</a> and are built from the
@@ -102,6 +110,14 @@ function GuideVi() {
           <strong>Đã bị rút lại</strong>: tạp chí đã rút bài. Đừng trích dẫn làm bằng chứng.
         </li>
       </ul>
+      <h2>Về danh mục kiểu APA 7th</h2>
+      <p>
+        Danh mục theo <a href={APA_EXAMPLES_URL}>các ví dụ trên trang chính thức của APA Style</a> và được viết từ dữ
+        liệu của từng bài trong cơ sở dữ liệu, không phải từ phần bạn dán vào. Cơ sở dữ liệu thiếu chi tiết nào thì chi
+        tiết đó được bỏ ra, không tự đoán. Chỗ hay phải sửa nhất là chữ hoa trong tên bài, vì máy không phải lúc nào
+        cũng phân biệt được tên riêng với từ thường. Nguồn “Không tìm thấy” và “Đã bị rút lại” không bao giờ có trong
+        danh mục.
+      </p>
       <h2>Về trích dẫn kiểu Harvard</h2>
       <p>
         Trích dẫn theo <a href={UNSW_HARVARD_URL}>hướng dẫn Harvard công khai của UNSW</a> và được viết từ dữ liệu của
