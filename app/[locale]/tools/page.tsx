@@ -37,6 +37,15 @@ export default async function ToolsPage() {
       ),
       spine: "s-ai-learning",
     },
+    {
+      href: "/tools/citation-match",
+      name: t("Citation Match", "So trích dẫn với danh sách nguồn"),
+      blurb: t(
+        "Paste your essay or paper. Find citations that are missing from the reference list, and sources you never cite. Your text stays in your browser.",
+        "Dán bài viết của bạn. Tìm trích dẫn không có trong danh sách nguồn và nguồn không được nhắc tới. Bài viết không rời khỏi trình duyệt.",
+      ),
+      spine: "s-ai-learning",
+    },
   ];
   return (
     <div className="band">

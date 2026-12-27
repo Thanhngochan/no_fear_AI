@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "build:addon": "node google-docs-addon/build.mjs",
     "test": "node --import tsx --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }

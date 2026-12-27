@@ -10,7 +10,7 @@ export const MAX_LIST_LENGTH = 20000;
 
 // ---------- Tách danh sách ----------
 
-const NUMBERING = /^\s*(?:\[\d{1,3}\]|\(\d{1,3}\)|\d{1,3}[.)])\s+/;
+export const NUMBERING = /^\s*(?:\[\d{1,3}\]|\(\d{1,3}\)|\d{1,3}[.)])\s+/;
 const HEADING = /^(?:references?|bibliography|works cited|reference list|sources|tài liệu tham khảo)\s*:?$/i;
 // Dòng nối tiếp của trích dẫn trước (khi dán từ PDF, một trích dẫn bị ngắt thành nhiều dòng)
 const CONTINUATION = /^(?:\p{Ll}|https?:|doi:|10\.\d{4,9}\/|&|\(|\d{1,4}[-–(:,])/u;
@@ -113,7 +113,7 @@ function readTitle(s: string): { title?: string; shortTitle?: string } {
   return end > short.length && title ? { title, shortTitle: cleanTitle(short) } : { title: cleanTitle(short) };
 }
 
-function isAuthorList(s: string): boolean {
+export function isAuthorList(s: string): boolean {
   // Toàn tên + chữ viết tắt: "Vaswani A, Shazeer N, Parmar N" hoặc "Smith, J., & Lee, K"
   const words = s.replace(/[,&;]/g, " ").split(/\s+/).filter(Boolean);
   if (!words.length) return true;

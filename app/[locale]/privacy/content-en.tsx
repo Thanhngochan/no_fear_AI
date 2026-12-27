@@ -36,9 +36,16 @@ export function PrivacyEn() {
         </p>
         <h2 id="google-docs">Reference Check in Google Docs</h2>
         <p>
-          The Google Docs version reads the document you have open and sends only the references you ask it to check to
-          this site, which looks them up in Crossref and OpenAlex. The rest of your document stays in Google Docs, and
-          nothing in it is changed. The references are not stored. Each check is counted in the same way as on the site.
+          The Google Docs version reads the document you have open and sends only your references to this site, which
+          looks them up in Crossref and OpenAlex. Paragraphs that do not read like a reference are held back, even if you
+          select them by mistake. Your essay stays in Google Docs, and nothing in it is changed. The references are not
+          stored. Each check is counted in the same way as on the site.
+        </p>
+        <h2 id="citation-match">Comparing citations with your list</h2>
+        <p>
+          Citation Match compares the citations in your text with your reference list on your own device: in your browser
+          on this site, and in the sidebar in Google Docs. Your text is not sent to this site or anyone else, and these
+          comparisons are not counted.
         </p>
         <h2 id="email">Email updates</h2>
         <p>

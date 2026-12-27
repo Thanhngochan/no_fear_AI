@@ -40,6 +40,10 @@ export default async function ReferenceCheckPage() {
         )}
       </p>
       <ReferenceCheckForm />
+      <p className="cm-link">
+        {t("Do the citations in your text match this list?", "Trích dẫn trong bài đã khớp với danh sách này chưa?")}{" "}
+        <Link href="/tools/citation-match">{t("Compare them with Citation Match", "So trích dẫn với danh sách nguồn")} →</Link>
+      </p>
       <section className="box guard pc-limits">{t(<GuideEn />, <GuideVi />)}</section>
     </div>
   );

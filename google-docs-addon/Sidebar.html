@@ -35,6 +35,10 @@
   .apa{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
   .apa .main{margin:4px 0 8px}
   .apa .cite{padding-left:26px;text-indent:-16px}
+  .second{display:block;width:100%;min-height:40px;margin-top:12px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:600}
+  .second:disabled{opacity:.5;cursor:default}
+  .safe{margin:6px 0 0;color:var(--mute);font-size:12.5px}
+  h2{font-size:15px;margin:18px 0 4px}
   .foot{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
   .off{position:absolute;left:-9999px;top:0;width:280px}
 </style>
@@ -42,11 +46,555 @@
 <body>
 <p id="intro"></p>
 <button class="main" id="checkList"></button>
+<p class="safe" id="safeList"></p>
 <button class="link" id="checkSelection"></button>
+<button class="second" id="compare"></button>
+<p class="safe" id="safeCompare"></p>
 <div class="status" id="status" role="status" aria-live="polite"></div>
+<div id="held"></div>
 <div id="results"></div>
 <div class="foot" id="foot"></div>
 
+<script>
+/* BEGIN shared code: made by npm run build:addon, do not edit here */
+"use strict";
+var NoFear = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+  var docs_sidebar_exports = {};
+  __export(docs_sidebar_exports, {
+    explainIssue: () => explainIssue,
+    isProse: () => isProse,
+    matchCitations: () => matchCitations,
+    onlyReferences: () => onlyReferences
+  });
+  function translator(locale) {
+    return (en, vi) => locale === "vi" ? vi : en;
+  }
+  function normalizeTitle(s) {
+    return s.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+  var NEW_ID = String.raw`(\d{2}(?:0[1-9]|1[0-2])\.\d{4,5})(?:v\d+)?`;
+  var OLD_ID = String.raw`([a-z]+(?:-[a-z]+)?)(?:\.[a-z]+(?:-[a-z]+)?)?\/(\d{2}(?:0[1-9]|1[0-2])\d{3})(?:v\d+)?`;
+  var ID = String.raw`(?:${NEW_ID}|${OLD_ID})`;
+  var ARXIV_PREFIXED = new RegExp(String.raw`\barxiv\s*:\s*${ID}(?!\w|\.\d)`, "i");
+  var ARXIV_URL = new RegExp(String.raw`\barxiv\.org\/(?:abs|pdf|html)\/${ID}(?:\.pdf)?(?!\w|\.\d)`, "i");
+  var ARXIV_BARE = new RegExp(String.raw`^${NEW_ID}$`, "i");
+  var NUMBERING = /^\s*(?:\[\d{1,3}\]|\(\d{1,3}\)|\d{1,3}[.)])\s+/;
+  var cleanReference = (s) => s.replace(NUMBERING, "").replace(/\s+/g, " ").trim();
+  var NAME = String.raw`\p{Lu}[\p{L}'’\-]+`;
+  var AUTHOR_COMMA = new RegExp(String.raw`^((?:(?:van|von|de|der|den|da|di|du|le|la)\s+)*${NAME}(?:[\s-]${NAME})?)\s*,\s*\p{Lu}`, "u");
+  var AUTHOR_INITIALS_FIRST = new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*(${NAME})`, "u");
+  var AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
+  function isAuthorList(s) {
+    const words2 = s.replace(/[,&;]/g, " ").split(/\s+/).filter(Boolean);
+    if (!words2.length) return true;
+    const initials = words2.filter((w) => /^(?:\p{Lu}\.?){1,3}$/u.test(w) || /^(?:et|al\.?|and)$/i.test(w)).length;
+    return initials / words2.length >= 0.35;
+  }
+  var NAME2 = String.raw`\p{Lu}[\p{L}\p{M}'’\-]+`;
+  var PARTICLE = "(?:van|von|de|der|den|da|di|du|la|le|del|dos|ten|ter)";
+  var STARTS_REFERENCE = [
+    NUMBERING,
+    new RegExp(String.raw`^(?:${PARTICLE}\s+)*${NAME2}(?:[\s-]${NAME2}){0,2},\s*\p{Lu}`, "u"),
+    // Smith, J.
+    new RegExp(String.raw`^${NAME2}\s+\p{Lu}{1,3}[,.]\s`, "u"),
+    // Smith J,
+    new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*${NAME2}`, "u"),
+    // J. Smith
+    /^\p{Lu}.{2,150}?\((?:\d{4}|n\.\s?d\.|in press)/u,
+    // World Health Organization. (2020)
+    /^\p{Lu}[^,.()\d]{2,100}\.?\s(?:19|20)\d\d[a-z]?[,.]/u
+    // World Health Organization 2020,
+  ];
+  var LOWERCASE_SURNAME = new RegExp(String.raw`^(?:${PARTICLE}\s+)+${NAME2},`, "u");
+  var norm = (s) => normalizeTitle(s).replace(/đ/g, "d");
+  var words = (s) => s.split(" ").filter(Boolean);
+  var SMALL = /* @__PURE__ */ new Set(["of", "the", "for", "and", "on", "in", "to", "de", "la", "va", "a", "an"]);
+  var YEAR = String.raw`(?:1[5-9]|20)\d\d`;
+  var NO_DATE = String.raw`n\.\s?d\.?|in press|forthcoming`;
+  var PAREN_YEAR = new RegExp(String.raw`\(\s*(?:c\.\s*)?(?:(${YEAR})([a-z])?(?:\s*[/–-]\s*(${YEAR}))?|(${NO_DATE}))(?:[-,\s][^)]{0,40})?\)`, "i");
+  var BARE_YEAR = new RegExp(String.raw`[\s,(](?:(${YEAR})([a-z])?|(n\.\s?d\.))(?=[,.:;]?(?:\s|$))`);
+  function noDate(s) {
+    const x = s.toLowerCase().replace(/\s/g, "");
+    return x.startsWith("n") ? "n.d." : s.toLowerCase();
+  }
+  function readEntry(raw, index) {
+    const number = raw.match(/^\s*[[(]?(\d{1,3})[\].)]+\s/)?.[1];
+    const text = cleanReference(raw);
+    const plain = text.replace(/https?:\/\/\S+|\bdoi:\s*\S+|\b10\.\d{4,9}\/\S+/gi, " ");
+    const quote = plain.search(/[“"]/);
+    const paren = plain.match(PAREN_YEAR);
+    const bare = plain.match(BARE_YEAR);
+    let head;
+    let years = [];
+    if (paren && (quote < 0 || paren.index < quote)) {
+      head = plain.slice(0, paren.index);
+      years = paren[4] ? [noDate(paren[4])] : [paren[1] + (paren[2] ?? ""), ...paren[3] ? [paren[3]] : []];
+    } else if (bare && (quote < 0 || bare.index < quote)) {
+      const before = plain.slice(0, bare.index).trim();
+      if (before && before.length < 400 && !/(?<!\bal)(?<=[^\s.]{2})\.\s+\S/.test(before)) {
+        head = before;
+        years = [bare[3] ? noDate(bare[3]) : bare[1] + (bare[2] ?? "")];
+      }
+    }
+    const dated = head !== void 0;
+    if (head === void 0) {
+      if (quote > 0) head = plain.slice(0, quote);
+      else {
+        const sentences = plain.split(/(?<=[^\s.]{2}\.)\s+/);
+        const names = sentences.findIndex((s) => !isAuthorList(s));
+        head = sentences.slice(0, Math.max(1, names)).join(" ");
+      }
+      years = [...new Set(Array.from(plain.matchAll(new RegExp(String.raw`(?<![\d–-])${YEAR}[a-z]?(?![\d–-])`, "g")), (m) => m[0]))];
+    }
+    head = head.replace(/\((?:eds?|ed\. by|chủ biên|cb)\.?\)/gi, " ").replace(/[\s.,(]+$/, "").trim();
+    const person = head.match(new RegExp(String.raw`^([^,&]{2,60}?),\s*(?:\p{Lu}(?:[.\s,-]|$)|${NAME2})`, "u"))?.[1] ?? head.match(new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*((?:${PARTICLE}\s+)*${NAME2}(?:-${NAME2})?)`, "u"))?.[1] ?? head.match(new RegExp(String.raw`^(${NAME2}(?:\s${NAME2}){0,2})\s+\p{Lu}{1,3}(?:[,.]|$|\s+et\b|\s*&)`, "u"))?.[1];
+    const org = head.replace(/[[(][^\])]*[\])]/g, " ");
+    const name = person ?? org;
+    const first = norm(name).replace(/^the /, "");
+    const authors = norm(head);
+    const lead = authors.replace(/^(?:\p{L} )+(?=\p{L}{2})/u, "").replace(/^the /, "");
+    const initials = head.match(/\p{Lu}\.?(?:[\s-]?\p{Lu}\.?){0,3}(?=\s*(?:[,&;]|$|and\b))/gu)?.length ?? 0;
+    const etAl = /\bet\.? al\b|\. \. \.|…/i.test(head);
+    return {
+      index,
+      raw: text,
+      number: number ? Number(number) : void 0,
+      first,
+      lead,
+      authors,
+      authorCount: person ? etAl ? 99 : Math.max(1, initials) : 1,
+      acronym: person ? "" : words(first).filter((w) => !SMALL.has(w)).map((w) => w[0]).join(""),
+      years,
+      dated,
+      label: `${name.trim().replace(/[.,]+$/, "")}${dated ? ` (${years[0]})` : ""}`
+    };
+  }
+  var JOINER = /^(?:and|&|và|et|with)$/i;
+  var ET_AL = /[\s,]*(?:\bet\.?\s*al\b\.?|(?:\band|&|và)\s+(?:others|colleagues|(?:các\s+)?cộng sự|cs\b\.?|ctv\b\.?)|(?:,|\s)cộng sự|(?<=\s)cs\.)/giu;
+  var PREFIX = /^(?:[\s,;:()[\]–—-]+|(?:see(?: also| for example)?|e\.\s?g\.|i\.\s?e\.|cf\.|for (?:example|instance|a review)|such as|compare|but see|and|&|also|in|by|from|both|xem(?: thêm)?|ví dụ|chẳng hạn|theo|như|và)(?=[\s,:(])[\s,:]*)+/iu;
+  var LOCATOR = /[,:]?\s*\b(?:pp?|paras?|ch(?:ap)?|chapters?|sec(?:tion)?s?|figs?|figures?|tables?|vol|no|lines?|slides?|tr|trang|chương|bảng|hình)\b\.?\s*\d+(?:\s*[-–,]\s*\d+)*/giu;
+  var CITED_IN = /\b(?:as\s+)?(?:cited|quoted|discussed|referenced)\s+(?:in|by)\b|\bqtd\.?\s+in\b|(?:trích|dẫn)\s+(?:dẫn\s+)?(?:trong|theo|lại(?:\s+từ)?)/iu;
+  var PERSONAL = /personal communication|trao đổi cá nhân/i;
+  var NOT_NAMES = new Set(
+    "january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec spring summer autumn fall winter semester term trimester week quarter figure fig table appendix chapter section equation part phase version study experiment usd aud vnd eur gbp since until circa year fy page volume issue thang nam hoc quy hinh bang chuong phan".split(" ")
+  );
+  var OPENERS = new Set(
+    "in the as however while but and although though see both for when by since similarly moreover furthermore also additionally later recently earlier yet thus therefore whereas like unlike according following from to if because after before then here this these that a an using theo trong tuy nhung con nhu khi vi va ong ba gan day ngoai".split(" ")
+  );
+  var YEARS = new RegExp(String.raw`(?<![\d$€£–-]|\d[.,])(?:(${YEAR})([a-z])?(?:\s*/\s*(${YEAR}))?|(${NO_DATE}))(?![\p{L}\d]|\s?[–-]\s?\d|[.,]\d)`, "giu");
+  var blank = (s) => " ".repeat(s.length);
+  function namesBefore(text) {
+    const all = Array.from(text.matchAll(/\S+/g), (m) => ({ at: m.index, word: m[0] }));
+    const out = [];
+    let joined = false;
+    for (let i = all.length - 1; i >= 0 && out.length < 16; i--) {
+      const { word } = all[i];
+      const last = i === all.length - 1;
+      const bare = word.replace(/^[“"‘'(\[]+|[,”"]+$/g, "");
+      const isJoiner = JOINER.test(bare);
+      const isEtAl = /^(?:al\.?|cs\.?|ctv\.?|others|colleagues|cộng|sự|các)$/iu.test(bare);
+      const isName = /^\p{Lu}[\p{L}\p{M}'’.\-]*$/u.test(bare);
+      const isSmall = /^(?:van|von|de|der|den|da|di|du|la|le|del|dos|ten|ter|of|for|the|on)$/.test(bare);
+      if (!isJoiner && !isEtAl && !isName && !isSmall) break;
+      if (!last && word.endsWith(",") && !joined) break;
+      if (!last && /\.$/.test(word) && !/^(?:\p{Lu}\.)+$/u.test(bare) && !/^(?:al|cs|ctv|St|Jr|Dr|Prof)\.$/.test(bare)) break;
+      if (isJoiner || isEtAl) joined = true;
+      out.unshift(all[i]);
+      if (/^[“"(\[]/.test(word)) break;
+    }
+    const useless = (w) => /^(?:of|for|the|on)$/.test(w) || JOINER.test(w) || OPENERS.has(norm(w));
+    while (out.length && useless(out[0].word.replace(/,$/, ""))) out.shift();
+    return out;
+  }
+  function variants(text, tokens) {
+    const out = [];
+    for (const { at } of tokens) {
+      const name = text.slice(at).trim();
+      if (JOINER.test(name.split(/\s/)[0]) || /^(?:al|cộng)\b/iu.test(name)) break;
+      if (/^(?:of|for|the|on)\s/.test(name)) continue;
+      out.push({ at, name });
+    }
+    return out;
+  }
+  function place(part, start, end) {
+    const { text } = part;
+    while (/\s/.test(text[start] ?? "")) start++;
+    let from = Math.max(0, start - 70);
+    let to = Math.min(text.length, end + 45);
+    if (from > 0) from += text.slice(from, start).search(/\s|$/);
+    if (to < text.length) to = end + text.slice(end, to).replace(/\S*$/, "").length;
+    return {
+      raw: text.slice(start, end),
+      before: (from > 0 ? "…" : "") + text.slice(from, start).trimStart(),
+      after: text.slice(end, to).trimEnd() + (to < text.length ? "…" : ""),
+      at: part.at
+    };
+  }
+  var GROUP = /\((?:[^()]|\([^()]{0,200}\)){1,800}\)|\[[^[\]]{1,800}\]/g;
+  function findAuthorDate(part) {
+    const { text } = part;
+    const out = [];
+    for (const group of text.matchAll(GROUP)) {
+      if (/https?:|www\./i.test(group[0]) || !new RegExp(YEARS.source, "iu").test(group[0])) continue;
+      const inner = group[0].slice(1, -1).replace(LOCATOR, blank);
+      const base2 = group.index + 1;
+      let names = null;
+      let beforeYear = "";
+      let sure = false;
+      let startAt = base2;
+      const lead = inner.match(/^\s*/)[0].length;
+      const opening = inner.matchAll(YEARS).next().value;
+      if (opening?.index === lead) {
+        const before = text.slice(0, group.index);
+        const stripped = before.replace(/['’]s?\s*$/, (s) => blank(s));
+        const near = stripped.slice(-200);
+        const found = variants(near, namesBefore(near));
+        beforeYear = near;
+        names = found.map((v) => v.name);
+        startAt = group.index;
+        if (found.length) {
+          startAt = stripped.length - near.length + found[0].at;
+          sure = /\bet al\b|[&]|\band\b|và|cộng sự/iu.test(names[0]) || group[0].length > opening[0].length + 5;
+        }
+      }
+      let offset = 0;
+      for (const segment of inner.split(";")) {
+        const from = offset;
+        offset += segment.length + 1;
+        if (PERSONAL.test(segment)) continue;
+        const secondary = segment.match(CITED_IN);
+        let cur = 0;
+        if (secondary) {
+          cur = secondary.index + secondary[0].length;
+          names = null;
+        }
+        for (const y of segment.matchAll(YEARS)) {
+          if (y.index < cur) continue;
+          if (/^\s+(?!and\b|as\b|cited\b|in\b|và\b)\p{Ll}{2,}/u.test(segment.slice(y.index + y[0].length))) continue;
+          const between = segment.slice(cur, y.index);
+          const skip = between.match(PREFIX)?.[0].length ?? 0;
+          const own = between.slice(skip).replace(/[\s,.:(\[]+$/, (s) => /\bal\.|\.\p{Lu}\.$/u.test(between) ? s.replace(/[^.]/g, "") : "");
+          if (own.trim()) {
+            const firstWord = norm(own).split(" ")[0];
+            const namelike = /^(?:["“‘']?\p{Lu}|(?:van|von|de|der|da|di|du|la|le|del|al)[\s-])/u.test(own) && !/[=<>%$]|\d{4,}/.test(own);
+            const tail = variants(own, namesBefore(own));
+            if (NOT_NAMES.has(firstWord) || !namelike && !tail.length) {
+              names = null;
+              cur = y.index + y[0].length;
+              continue;
+            }
+            names = [.../* @__PURE__ */ new Set([...namelike && words(own).length <= 16 ? [own.trim()] : [], ...tail.map((v) => v.name)])];
+            beforeYear = own;
+            startAt = base2 + from + cur + skip + (namelike ? 0 : tail[0].at);
+            sure = /,\s*$/.test(between) || /\bet al\b|&|\band\b|và|cộng sự/iu.test(own) || /^\s*[,:]\s*\S/.test(segment.slice(y.index + y[0].length));
+          }
+          cur = y.index + y[0].length;
+          if (!names || names.length && NOT_NAMES.has(norm(names[0]).split(" ")[0])) continue;
+          const end = base2 + from + cur;
+          const start = Math.min(startAt, end - y[0].length);
+          out.push({
+            names,
+            before: beforeYear,
+            years: y[4] ? [noDate(y[4])] : [y[1] + (y[2] ?? "").toLowerCase(), ...y[3] ? [y[3]] : []],
+            sure,
+            place: place(part, start, start < group.index ? Math.max(end, group.index + group[0].length) : end)
+          });
+        }
+      }
+    }
+    return out;
+  }
+  function findNumbers(part, open) {
+    const re = open === "[" ? /\[([^[\]]{1,80})\]/g : /\(([^()]{1,80})\)/g;
+    const out = [];
+    const text = part.text.replace(/\](\s*[-–—]\s*)\[(?=\d)/g, (_, dash) => ` ${dash} `);
+    for (const m of text.matchAll(re)) {
+      const inner = m[1].replace(LOCATOR, "").trim();
+      if (!/^\d{1,3}(?:\s*[-–—,;]\s*\d{1,3})*$/.test(inner)) continue;
+      const numbers = [];
+      for (const piece of inner.split(/[,;]/)) {
+        const [a, b] = piece.split(/[-–—]/).map(Number);
+        if (b && b > a && b - a < 100) for (let n = a; n <= b; n++) numbers.push(n);
+        else if (a) numbers.push(a);
+      }
+      if (numbers.length) out.push({ numbers, place: place(part, m.index, m.index + m[0].length) });
+    }
+    return out;
+  }
+  function findAuthorPage(part) {
+    const out = [];
+    for (const m of part.text.matchAll(/\((?:see |qtd\. in )?((?:\p{Lu}|["“])[^()\d]{1,80}?),?\s+\d{1,4}(?:\s*[-–,]\s*\d{1,4})*\)/gu)) {
+      if (NOT_NAMES.has(norm(m[1]).split(" ")[0])) continue;
+      out.push({ names: [m[1].trim()], before: "", years: [], sure: true, place: place(part, m.index + 1, m.index + m[0].length - 1) });
+    }
+    return out;
+  }
+  function readNames(text) {
+    const acronyms = Array.from(text.matchAll(/[[(]\s*(\p{Lu}[\p{Lu}\p{L}\d&-]{1,11})\s*[\])]?/gu), (m) => norm(m[1]));
+    let s = text.replace(/[[(][^\])]*[\])]?/g, " ");
+    const etAl = new RegExp(ET_AL.source, "iu").test(s);
+    s = s.replace(ET_AL, " ").replace(/['’]s\b|['’](?=\s|$)/g, "");
+    const whole = norm(s).replace(/^the /, "");
+    const parts = s.split(/\s*(?:,|&|\band\b|\bvà\b)\s*/u).map((p) => p.replace(/^(?:\p{Lu}\.[\s-]?)+(?=\p{L})/u, "").replace(/(?:[\s-]?\b\p{Lu}\.)+$/u, "").trim()).filter((p) => p && !/^\p{Lu}\.?$/u.test(p)).map(norm).filter(Boolean);
+    const [first = whole, ...others] = parts;
+    return { whole, first: first.replace(/^the /, ""), others, etAl, acronyms };
+  }
+  function distance(a, b) {
+    for (let i = 0; i + 1 < a.length && a.length === b.length; i++) {
+      if (a[i] !== b[i]) return a.slice(0, i) + a[i + 1] + a[i] + a.slice(i + 2) === b ? 1 : levenshtein(a, b);
+    }
+    return levenshtein(a, b);
+  }
+  function levenshtein(a, b) {
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  var noParticles = (s) => s.replace(new RegExp(`^(?:${PARTICLE} )+`), "");
+  var has = (text, name) => ` ${text} `.includes(` ${name} `);
+  function sameFirst(c, e, acronyms) {
+    const full = c.others.length ? [c.whole, c.first] : [c.first, c.whole];
+    for (const name of full) if (name && (name === e.first || noParticles(name) === noParticles(e.first))) return 3;
+    for (const name of full) if (name.length > 1 && e.lead.startsWith(`${name} `)) return 2;
+    for (const a of [...c.acronyms, .../^\S{2,8}$/.test(c.whole) ? [c.whole] : []]) {
+      if (a.length > 1 && (a === e.acronym || acronyms.has(a) && e.lead.startsWith(acronyms.get(a)))) return 2;
+    }
+    const n = Math.min(c.first.length, e.first.length);
+    if (n >= 5 && distance(c.first, e.first) <= (n >= 9 ? 2 : 1)) return 1;
+    return 0;
+  }
+  var base = (y) => y.replace(/[a-z]$/, "");
+  function sameYear(c, e) {
+    if (c.some((y) => e.years.includes(y))) return "yes";
+    if (c.some((y) => /^\d/.test(y) && e.years.some((x) => base(x) === base(y)))) return "letter";
+    return "no";
+  }
+  function readAcronyms(body) {
+    const out = /* @__PURE__ */ new Map();
+    for (const { text } of body) {
+      for (const m of text.matchAll(/((?:\p{Lu}[\p{L}'’-]+|of|the|for|and|on)(?:\s+(?:\p{Lu}[\p{L}'’-]+|of|the|for|and|on)){1,9})\s*[[(](\p{Lu}[\p{Lu}\d]{1,9})\b/gu)) {
+        const short = norm(m[2]);
+        const long = words(norm(m[1]));
+        for (let i = 0; i < long.length; i++) {
+          const tail = long.slice(i);
+          if (tail[0][0] === short[0] && [tail, tail.filter((w) => !SMALL.has(w))].some((ws) => ws.map((w) => w[0]).join("") === short)) {
+            out.set(short, tail.join(" ").replace(/^the /, ""));
+            break;
+          }
+        }
+      }
+    }
+    return out;
+  }
+  function judge(f, entries, acronyms) {
+    const reads = f.names.map(readNames);
+    const year = (e) => f.years.length ? sameYear(f.years, e) : "yes";
+    const others = (c, e) => has(e.authors, c.whole) || c.others.every((o) => has(e.authors, o));
+    const label = (i) => `${f.names[i].replace(/\s+/g, " ").replace(/^[“"(\[]+|[,”"]+$/g, "")}${f.years.length ? `, ${f.years.join("/")}` : ""}`;
+    for (let i = 0; i < reads.length; i++) {
+      const c = reads[i];
+      let fit = entries.filter((e) => sameFirst(c, e, acronyms) >= 2 && year(e) === "yes" && others(c, e));
+      if (!fit.length) continue;
+      const narrow = (keep) => {
+        const kept = fit.filter(keep);
+        if (kept.length) fit = kept;
+      };
+      narrow((e) => sameFirst(c, e, acronyms) === 3);
+      if (c.etAl) narrow((e) => e.authorCount >= 3);
+      else narrow((e) => e.authorCount === c.others.length + 1);
+      const distinct = new Set(fit.map((e) => norm(e.raw))).size;
+      return { kind: distinct > 1 ? "ambiguous" : "ok", entries: fit, label: label(i) };
+    }
+    const before = ` ${norm(f.before)}`;
+    const whole = entries.filter((e) => e.dated && e.acronym.length > 1 && year(e) === "yes" && before.endsWith(` ${e.first}`));
+    if (whole.length) return { kind: "ok", entries: whole, label: whole[0].label };
+    if (!f.names.length) return null;
+    const tests = [
+      ["letter", (c, e) => sameFirst(c, e, acronyms) >= 2 && year(e) === "letter" && others(c, e)],
+      ["coauthor", (c, e) => sameFirst(c, e, acronyms) >= 2 && year(e) === "yes"],
+      ["spelling", (c, e) => sameFirst(c, e, acronyms) === 1 && year(e) === "yes"],
+      ["order", (c, e) => e.dated && c.first.length > 1 && !e.acronym && has(e.authors, c.first) && year(e) === "yes" && others(c, e)],
+      ["year", (c, e) => sameFirst(c, e, acronyms) >= 2 && e.years.length > 0 && others(c, e)]
+    ];
+    for (const [kind, test] of tests) {
+      for (let i = 0; i < reads.length; i++) {
+        const fit = entries.filter((e) => test(reads[i], e));
+        if (fit.length) return { kind, entries: fit, label: label(i) };
+      }
+    }
+    return { kind: "missing", entries: [], label: label(0) };
+  }
+  function matchCitations(body, list) {
+    const entries = list.map(readEntry);
+    const dated = body.flatMap(findAuthorDate);
+    const numbered = entries.length > 0 && entries.filter((e) => e.number).length / entries.length > 0.6;
+    const brackets = body.flatMap((p) => findNumbers(p, "["));
+    const empty = { style: "none", entries, cited: 0, matched: 0, missing: [], check: [], uncited: [] };
+    if (brackets.length && (numbered || brackets.length > dated.length)) return byNumber(brackets, entries, numbered);
+    if (numbered && dated.length < 3) {
+      const round = body.flatMap((p) => findNumbers(p, "("));
+      if (round.length > dated.length) return byNumber(round, entries, numbered);
+    }
+    const acronyms = readAcronyms(body);
+    let found = dated;
+    let style = "author-date";
+    if (!dated.length || !dated.some((f) => f.sure || judge(f, entries, acronyms)?.kind === "ok")) {
+      const pages = body.flatMap(findAuthorPage);
+      if (pages.some((f) => judge(f, entries, acronyms)?.kind === "ok")) {
+        found = pages;
+        style = "author-page";
+      }
+    }
+    if (!found.length) return empty;
+    const groups = /* @__PURE__ */ new Map();
+    for (const f of found) {
+      const v = judge(f, entries, acronyms);
+      if (!v) continue;
+      const key = v.kind === "ok" ? `ok|${v.entries[0].index}` : `${v.kind}|${norm(v.label).replace(/ and | va /g, " ")}`;
+      const g = groups.get(key);
+      if (g) {
+        g.places.push(f.place);
+        g.sure || (g.sure = f.sure);
+      } else groups.set(key, { ...v, sure: f.sure, places: [f.place] });
+    }
+    const all = [...groups.values()];
+    if (!all.length) return empty;
+    const used = new Set(all.filter((g) => g.kind === "ok" || g.kind === "ambiguous").flatMap((g) => g.entries.map((e) => e.index)));
+    const missing = [];
+    const check = [];
+    const related = /* @__PURE__ */ new Set();
+    for (const { kind, label, entries: near, sure, places } of all) {
+      if (kind === "ok") continue;
+      const free = near.filter((e) => !used.has(e.index));
+      if (kind === "missing" || kind === "year" && !free.length) {
+        missing.push({ kind: "missing", label, entries: near, sure, places });
+        continue;
+      }
+      const shown = kind === "ambiguous" || !free.length ? near : free;
+      for (const e of shown) related.add(e.index);
+      check.push({ kind, label, entries: shown, sure: true, places });
+    }
+    missing.sort((a, b) => Number(b.sure) - Number(a.sure));
+    const text = ` ${norm(body.map((p) => p.text).join(" "))} `;
+    const uncited = entries.filter((e) => !used.has(e.index) && !related.has(e.index)).map((entry) => ({ entry, nameInText: entry.first.length > 2 && text.includes(` ${entry.first} `) })).filter((u) => style !== "author-page" || !u.nameInText);
+    return { style, entries, cited: all.length, matched: all.filter((g) => g.kind === "ok").length, missing, check, uncited };
+  }
+  function byNumber(found, entries, numbered) {
+    const byNo = new Map(entries.map((e) => [numbered ? e.number ?? e.index + 1 : e.index + 1, e]));
+    const places = /* @__PURE__ */ new Map();
+    for (const f of found) for (const n of f.numbers) places.set(n, [...places.get(n) ?? [], f.place]);
+    const cited = [...places.keys()].sort((a, b) => a - b);
+    const missing = cited.filter((n) => !byNo.has(n)).map((n) => ({ kind: "missing", label: `[${n}]`, entries: [], sure: true, places: places.get(n) }));
+    return {
+      style: "numeric",
+      entries,
+      cited: cited.length,
+      matched: cited.length - missing.length,
+      missing,
+      check: [],
+      uncited: [...byNo].filter(([n]) => !places.has(n)).map(([, entry]) => ({ entry, nameInText: false }))
+    };
+  }
+  function explainIssue(issue, locale) {
+    const t = translator(locale);
+    const names = issue.entries.map((e) => e.label).join("; ");
+    switch (issue.kind) {
+      case "missing":
+        if (issue.entries.length) {
+          return t(
+            `Your list has ${names}, but not this year. Add this source, or correct the year.`,
+            `Danh sách có ${names}, nhưng không có năm này. Bạn thêm nguồn này, hoặc sửa lại năm.`
+          );
+        }
+        return issue.sure ? t("No source in your list matches this. Add it to the list, or remove the citation.", "Không có nguồn nào trong danh sách khớp với trích dẫn này. Bạn thêm nguồn vào danh sách, hoặc bỏ trích dẫn.") : t("No source in your list matches this. If it is only a date and not a citation, ignore it.", "Không có nguồn nào trong danh sách khớp. Nếu đây chỉ là một mốc thời gian, không phải trích dẫn, bạn bỏ qua nhé.");
+      case "year":
+        return t(`The year is different. Your list has ${names}.`, `Khác năm. Danh sách ghi ${names}.`);
+      case "letter":
+        return t(`The letter after the year is different or missing. Your list has ${names}.`, `Chữ cái sau năm bị khác hoặc bị thiếu. Danh sách ghi ${names}.`);
+      case "spelling":
+        return t(`The name is spelled differently. Your list has ${names}.`, `Tên viết khác nhau. Danh sách ghi ${names}.`);
+      case "coauthor":
+        return t(`The first author and year match ${names}, but the other authors do not.`, `Tác giả đầu và năm khớp với ${names}, nhưng các tác giả còn lại thì không.`);
+      case "order":
+        return t(`This name is in your list, but not as the first author. Your list has ${names}.`, `Tên này có trong danh sách nhưng không phải tác giả đầu. Danh sách ghi ${names}.`);
+      case "ambiguous":
+        return t(
+          `${issue.entries.length} sources in your list fit this citation. Make clear which one you mean, for example 2020a and 2020b.`,
+          `Có ${issue.entries.length} nguồn trong danh sách cùng khớp với trích dẫn này. Bạn ghi rõ là nguồn nào, ví dụ 2020a và 2020b.`
+        );
+    }
+  }
+  var SURNAME = String.raw`(?:${PARTICLE}\s+)*${NAME2}(?:[\s-]${NAME2}){0,2}`;
+  var DATE = String.raw`(?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.?|in press|forthcoming`;
+  var PERSON = [
+    new RegExp(String.raw`^${SURNAME},\s*(?:\p{Lu}\.|\p{Lu}{1,3}(?=[\s,&.]))`, "u"),
+    // Smith, J. / Smith, J 2020
+    new RegExp(String.raw`^${NAME2}(?:\s${NAME2})?\s+\p{Lu}{1,3}(?:[,.]\s|\s+(?:et al|\())`, "u"),
+    // Smith J, Lee K. / Smith J (2020)
+    new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*${SURNAME}(?:,|\s+(?:and|&|et al)\b|\s*\()`, "u"),
+    // J. Smith, K. Lee, "..."
+    new RegExp(String.raw`^${SURNAME},\s+${NAME2}(?:\s+\p{Lu}\.)?(?:\.|,\s+(?:and|et al)\b)`, "u")
+    // Smith, John. / Smith, John, and
+  ];
+  var TITLE = [
+    new RegExp(String.raw`^\p{Lu}[^()]{1,250}\((?:${DATE})(?:,[^)]{0,30})?\)\s*[.,:]?\s*(?=["“'‘*_\p{Lu}\d])`, "u"),
+    // Tổ chức (2020). Tên
+    new RegExp(String.raw`^\p{Lu}[^().\d]{1,120}\.?\s(?:19|20)\d\d[a-z]?[,.]\s*["“'‘*_\p{Lu}]`, "u"),
+    // Tổ chức 2020, Tên
+    /^["“][^"”]{8,300}[,.?!]?["”]/
+    // "Tên bài." Trang web, 2020
+  ];
+  var HAS_DATE = new RegExp(String.raw`(?<!\d)(?:${DATE})(?!\d)`, "i");
+  var HAS_LINK = /https?:\/\/|www\.|\b10\.\d{4,9}\/|\barxiv:/i;
+  var SENTENCE = new RegExp(String.raw`\((?:${DATE})[^)]{0,40}\)(?:['’]s)?,?\s+(?!pp?\b|no\b|vol\b|doi\b|https?\b|in\b|edn?\b|eds?\b|arxiv\b|trang\b|tr\b)\p{Ll}{2,}`, "u");
+  var PROSE = /(?<![\p{L}'’])(?:is|are|was|were|be|been|has|have|had|this|these|those|that|which|we|our|i|my|it|they|their|he|she|his|her|because|however|therefore|although|also|may|might|would|could|should|will|cannot|not|argues?|argued|shows?|showed|suggests?|suggested|found|claims?|là|được|này|rằng|những|nhưng|mình|tôi|chúng|vì|nên|đã|sẽ|cũng|không|thì|mà)(?![\p{L}'’])/giu;
+  function looksLikeReference(raw, inList = true) {
+    const text = cleanReference(raw).replace(/^[-–•*_\s]+/, "");
+    if (text.length < 15 || text.length > 1500 || SENTENCE.test(text)) return false;
+    const count = text.split(/\s+/).length;
+    const prose = text.match(PROSE)?.length ?? 0;
+    if (prose >= 3 && prose / count > (inList ? 0.3 : 0.1)) return false;
+    if (PERSON.some((r) => r.test(text))) return HAS_DATE.test(text) || HAS_LINK.test(text);
+    if (!inList || prose >= 6) return false;
+    if (HAS_LINK.test(text) && count <= 40) return true;
+    return HAS_DATE.test(text) && TITLE.some((r) => r.test(text));
+  }
+  function onlyReferences(items) {
+    const send = [];
+    const held = [];
+    for (const item of items) (looksLikeReference(item.text, item.inList === true) ? send : held).push(item);
+    return { send, held };
+  }
+  function isProse(text) {
+    const clean = cleanReference(text);
+    if (looksLikeReference(text) || PERSON.some((r) => r.test(clean)) && !SENTENCE.test(clean)) return false;
+    return (text.match(PROSE)?.length ?? 0) >= 3 || SENTENCE.test(text);
+  }
+  return __toCommonJS(docs_sidebar_exports);
+})();
+/* END shared code */
+</script>
 <script>
 (function () {
   var API = 'https://www.no-fear.dev/api/reference-check';
@@ -78,10 +626,16 @@
     'Find out which references in this document are real, retracted, or may be made up by AI.',
     'Xem nguồn nào trong bài là có thật, đã bị rút lại, hoặc có thể do AI bịa ra.');
   $('checkList').textContent = t('Check my reference list', 'Kiểm tra danh sách nguồn');
-  $('checkSelection').textContent = t('Check only the text I selected', 'Chỉ kiểm tra đoạn đang bôi đen');
+  $('checkSelection').textContent = t('Check only the references I selected', 'Chỉ kiểm tra các nguồn đang bôi đen');
+  // Câu này phải luôn đúng với code: mọi thứ gửi đi đều qua NoFear.onlyReferences() trong start()
+  $('safeList').textContent = t('Only your reference list is sent to be checked. Your essay is never sent.',
+    'Chỉ danh sách nguồn được gửi đi kiểm tra. Bài viết của bạn không bao giờ bị gửi đi.');
+  $('compare').textContent = t('Compare citations with my list', 'So trích dẫn trong bài với danh sách');
+  $('safeCompare').textContent = t('Finds citations missing from your list, and sources you never cite. This runs here in Google Docs. Nothing is sent.',
+    'Tìm trích dẫn không có trong danh sách và nguồn không được nhắc tới trong bài. Việc này chạy ngay trong Google Docs, không gửi gì đi.');
   $('foot').appendChild(el('p', '', t(
-    'Only your references are sent to no-fear.dev, which looks them up in Crossref and OpenAlex. They are not stored, the rest of your document is not sent, and nothing in it is changed.',
-    'Chỉ các trích dẫn được gửi tới no-fear.dev để tra trong Crossref và OpenAlex, và không được lưu lại. Phần còn lại của bài không bị gửi đi, và bài của bạn không bị sửa gì.')));
+    'Your references go to no-fear.dev, which looks them up in Crossref and OpenAlex. They are not stored, and nothing in your document is changed.',
+    'Các nguồn được gửi tới no-fear.dev để tra trong Crossref và OpenAlex, và không được lưu lại. Bài của bạn không bị sửa gì.')));
   var guide = el('a', '', t('How to read the results', 'Cách đọc kết quả'));
   guide.href = SITE + (locale === 'vi' ? '/vi' : '') + '/tools/reference-check';
   $('foot').appendChild(guide);
@@ -89,6 +643,7 @@
   function busy(on) {
     $('checkList').disabled = on;
     $('checkSelection').disabled = on;
+    $('compare').disabled = on;
   }
   function say(text, bad) {
     $('status').textContent = '';
@@ -98,6 +653,7 @@
   function start(mode) {
     busy(true);
     $('results').textContent = '';
+    $('held').textContent = '';
     say(t('Reading your document…', 'Đang đọc bài…'));
     google.script.run
       .withFailureHandler(function () {
@@ -111,8 +667,8 @@
           say(mode === 'selection'
             ? t('Select your references in the document first, then press the link again.',
               'Bạn bôi đen các trích dẫn trong bài trước, rồi bấm lại.')
-            : t('No heading called “References” or “Bibliography” was found. Add one above your list, or select the references and use “Check only the text I selected”.',
-              'Không thấy mục nào tên “References”, “Bibliography” hay “Tài liệu tham khảo”. Bạn thêm tiêu đề đó phía trên danh sách, hoặc bôi đen các trích dẫn rồi bấm “Chỉ kiểm tra đoạn đang bôi đen”.'), true);
+            : t('No heading called “References” or “Bibliography” was found. Add one above your list, or select the references and use “Check only the references I selected”.',
+              'Không thấy mục nào tên “References”, “Bibliography” hay “Tài liệu tham khảo”. Bạn thêm tiêu đề đó phía trên danh sách, hoặc bôi đen các nguồn rồi bấm “Chỉ kiểm tra các nguồn đang bôi đen”.'), true);
           return;
         }
         if (!doc.items.length) {
@@ -120,9 +676,31 @@
           say(t('No references found there.', 'Không thấy trích dẫn nào ở đó.'), true);
           return;
         }
-        run(doc.items);
+        // Chốt chặn riêng tư: đoạn nào không giống một trích dẫn thì ở lại trong Google Docs
+        var parts = NoFear.onlyReferences(doc.items);
+        showHeld(parts.held);
+        if (!parts.send.length) {
+          busy(false);
+          say(t('Nothing was sent, because none of this reads like a reference.', 'Không có gì được gửi đi, vì không đoạn nào giống một trích dẫn nguồn.'), true);
+          return;
+        }
+        run(parts.send);
       })
       .getReferences(mode);
+  }
+
+  function showHeld(held) {
+    $('held').textContent = '';
+    if (!held.length) return;
+    var box = el('details');
+    box.appendChild(el('summary', '', t(
+      held.length + (held.length === 1 ? ' paragraph was' : ' paragraphs were') + ' not sent',
+      held.length + ' đoạn không được gửi đi')));
+    box.appendChild(el('p', 'det', t(
+      'These do not read like references, so they stayed in Google Docs. If one is a real source, check that it sits under your References heading and has an author and a year.',
+      'Các đoạn này không giống trích dẫn nguồn nên được giữ lại trong Google Docs. Nếu có đoạn đúng là nguồn, bạn xem nó đã nằm dưới mục References và có tác giả, năm chưa.')));
+    held.forEach(function (h) { box.appendChild(el('div', 'cite', h.text.length > 160 ? h.text.slice(0, 160) + '…' : h.text)); });
+    $('held').appendChild(box);
   }
 
   // Gửi lần lượt từng nhóm 25 trích dẫn; nhóm nào lỗi thì ghi "Chưa kiểm tra được", các nhóm khác vẫn có kết quả
@@ -333,6 +911,113 @@
     return ok;
   }
 
+  // ---------- So trích dẫn trong bài với danh sách nguồn: chạy hết ở đây, không gọi API ----------
+
+  function compare() {
+    busy(true);
+    $('results').textContent = '';
+    $('held').textContent = '';
+    say(t('Reading your document…', 'Đang đọc bài…'));
+    google.script.run
+      .withFailureHandler(function () {
+        busy(false);
+        say(t('Google Docs did not let the tool read this document. Reload the page and try again.',
+          'Google Docs chưa cho công cụ đọc bài này. Bạn tải lại trang rồi thử lại nhé.'), true);
+      })
+      .withSuccessHandler(function (doc) {
+        busy(false);
+        var items = doc.items.filter(function (i) { return !NoFear.isProse(i.text); });
+        if (!doc.found || !items.length) {
+          say(t('No heading called “References” or “Bibliography” with sources under it was found. Add one above your list, then try again.',
+            'Không thấy mục “References”, “Bibliography” hay “Tài liệu tham khảo” có nguồn bên dưới. Bạn thêm tiêu đề đó phía trên danh sách rồi thử lại nhé.'), true);
+          return;
+        }
+        var report = NoFear.matchCitations(doc.body, items.map(function (i) { return i.text; }));
+        if (report.style === 'none') {
+          say(t('No citations like (Smith, 2020) or [1] were found in your text. Citations in footnotes only, or as raised numbers, cannot be read yet.',
+            'Không thấy trích dẫn nào dạng (Smith, 2020) hay [1] trong bài. Công cụ chưa đọc được kiểu chỉ ghi nguồn ở chú thích cuối trang hoặc dùng số nhỏ phía trên.'), true);
+          return;
+        }
+        say('');
+        showCompared(report, items);
+      })
+      .getEssay();
+  }
+
+  function showCompared(report, items) {
+    var root = $('results');
+    var missing = report.missing.length, check = report.check.length, uncited = report.uncited.length;
+    var sum = el('div', 'sum ' + (missing ? 'red' : check || uncited ? 'caution' : 'clear'));
+    sum.appendChild(el('strong', '', missing || check || uncited
+      ? t(report.cited + ' citations compared with ' + items.length + ' sources', 'Đã so ' + report.cited + ' trích dẫn với ' + items.length + ' nguồn')
+      : t('Every citation has a source, and every source is cited', 'Trích dẫn nào cũng có nguồn, nguồn nào cũng được nhắc tới')));
+    var ul = el('ul');
+    [[missing, t('Not in your list', 'Không có trong danh sách')], [check, t('Details differ', 'Có chi tiết không khớp')],
+      [uncited, t('In your list, never cited', 'Có trong danh sách nhưng không được nhắc tới')], [report.matched, t('Match', 'Khớp')]]
+      .forEach(function (row) { if (row[0]) ul.appendChild(el('li', '', row[1] + ': ' + row[0])); });
+    sum.appendChild(ul);
+    root.appendChild(sum);
+
+    section(root, t('Cited, but not in your list', 'Có trích dẫn, không có trong danh sách'), report.missing.map(issueCard));
+    section(root, t('Details differ', 'Có chi tiết không khớp'), report.check.map(issueCard));
+    section(root, t('In your list, never cited', 'Có trong danh sách, không được nhắc tới'), report.uncited.map(function (u) {
+      var li = el('li', 'ref');
+      li.appendChild(el('p', 'raw', u.entry.raw));
+      if (u.nameInText) li.appendChild(el('p', 'det', t('This name appears in your text, but not as a citation with this year.', 'Tên này có trong bài, nhưng không ở dạng trích dẫn có đúng năm.')));
+      var item = items[u.entry.index];
+      li.appendChild(finder([item], function (i) { return ['showReference', i.at, i.text]; }));
+      return li;
+    }));
+    root.appendChild(el('p', 'det', t('This compares names, years and numbers. It cannot tell whether a source says what you cite it for.',
+      'Phần này so tên, năm và số thứ tự. Nó không biết nguồn có nói đúng điều bạn trích hay không.')));
+  }
+
+  function section(root, title, cards) {
+    if (!cards.length) return;
+    root.appendChild(el('h2', '', title));
+    var ol = el('ol');
+    cards.forEach(function (c) { ol.appendChild(c); });
+    root.appendChild(ol);
+  }
+
+  function issueCard(issue) {
+    var li = el('li', 'ref');
+    li.appendChild(el('strong', '', issue.label));
+    var first = issue.places[0];
+    var quote = el('p', 'raw');
+    quote.appendChild(document.createTextNode(first.before));
+    quote.appendChild(el('b', '', first.raw));
+    quote.appendChild(document.createTextNode(first.after));
+    li.appendChild(quote);
+    li.appendChild(el('p', 'det', NoFear.explainIssue(issue, locale)));
+    var places = issue.places.filter(function (p) { return p.at >= 0; });
+    if (places.length) li.appendChild(finder(places, function (p) { return ['showCitation', p.at, p.raw]; }));
+    else li.appendChild(el('p', 'det', t('This citation is in a footnote.', 'Trích dẫn này nằm trong chú thích cuối trang.')));
+    return li;
+  }
+
+  // Nút "Xem trong bài": trích dẫn xuất hiện nhiều lần thì mỗi lần bấm đi tới chỗ kế tiếp
+  function finder(places, call) {
+    var next = 0;
+    var acts = el('div', 'acts');
+    var go = el('button', 'link');
+    function name() {
+      go.textContent = t('Show in document', 'Xem trong bài') + (places.length > 1 ? ' (' + (next + 1) + '/' + places.length + ')' : '');
+    }
+    name();
+    go.onclick = function () {
+      var c = call(places[next]);
+      next = (next + 1) % places.length;
+      google.script.run.withSuccessHandler(function (ok) {
+        if (ok) name();
+        else go.textContent = t('No longer in the document', 'Không còn trong bài');
+      })[c[0]](c[1], c[2]);
+    };
+    acts.appendChild(go);
+    return acts;
+  }
+
+  $('compare').onclick = compare;
   $('checkList').onclick = function () { start('list'); };
   $('checkSelection').onclick = function () { start('selection'); };
 })();
