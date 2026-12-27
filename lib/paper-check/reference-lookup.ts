@@ -3,6 +3,7 @@
 // Không có mã: tìm theo tên bài (OpenAlex) và theo cả trích dẫn (Crossref), chọn kết quả giống nhất.
 // Bài tìm được còn được kiểm tra rút bài như Paper Check thường.
 import { translator, type Locale } from "../i18n";
+import { paperAbstract, type PaperAbstract } from "./abstract";
 import { buildReport, type Report } from "./analyze";
 import { apaCitation, type ApaCitation } from "./cite-apa";
 import { bibtexEntry } from "./cite-bibtex";
@@ -45,6 +46,7 @@ export type RefResult = {
   citation?: HarvardCitation;
   apa?: ApaCitation; // có trong cùng những trường hợp như `citation`
   bibtex?: string; // một mục BibTeX cho Zotero, cũng cùng những trường hợp đó
+  abstract?: PaperAbstract; // chỉ có khi status là "found" và nguồn cho phép hiện
 };
 
 // Gọi tối đa `limit` việc cùng lúc, giữ nguyên thứ tự kết quả
@@ -114,6 +116,7 @@ function withCitation(
   if (!sure || report.noticeFor) return result;
   return {
     ...result,
+    abstract: (result.status === "found" && paperAbstract(report.doi, cr, oa, locale)) || undefined,
     citation: harvardCitation(report.doi, cr, oa, locale) ?? undefined,
     apa: apaCitation(report.doi, cr, oa, locale) ?? undefined,
     bibtex: bibtexEntry(report.doi, cr, oa) ?? undefined,

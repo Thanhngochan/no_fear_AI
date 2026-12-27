@@ -14,6 +14,7 @@ import { referencePart } from "@/lib/paper-check/only-references";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
 import { ApaList } from "@/components/ApaList";
 import { ZoteroExport } from "@/components/ZoteroExport";
+import { PaperAbstract } from "@/components/PaperAbstract";
 import { HarvardList, HarvardReference } from "@/components/HarvardReference";
 import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
 import type { PcEvent } from "@/lib/paper-check/outcome";
@@ -283,6 +284,7 @@ function Results({
                 )}
               </p>
             ) : null}
+            {r.status === "found" && r.match ? <PaperAbstract doi={r.match.doi} abstract={r.abstract} /> : null}
             {r.citation ? (
               <HarvardReference citation={r.citation} check={r.status === "check"} onCopied={recordCopy("copy_harvard_one")} />
             ) : null}
