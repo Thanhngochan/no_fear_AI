@@ -49,7 +49,7 @@ function apaEditors(people: Person[]): string {
 const stop = (s: string) => (/[.?!…]["'”’]*$/.test(s) ? s : `${s}.`);
 const letters = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-function thesisType(degree: string | undefined): string {
+export function thesisType(degree: string | undefined): string {
   if (degree && /ph\.?\s?d|doctor|d\.?phil/i.test(degree)) return "Doctoral dissertation";
   if (degree && /master|^m\.?\s?(?:a|s|sc|phil|ed)\b/i.test(degree)) return "Master's thesis";
   return "Thesis";

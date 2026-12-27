@@ -196,7 +196,7 @@ test("Tên viết tắt và tách họ", () => {
   assert.equal(initialsOf("Aidan N."), "AN");
   assert.equal(initialsOf("SR"), "SR");
   assert.equal(initialsOf(""), "");
-  assert.deepEqual(splitFullName("Jan van der Berg"), { family: "van der Berg", initials: "J" });
+  assert.deepEqual(splitFullName("Jan van der Berg"), { family: "van der Berg", initials: "J", given: "Jan" });
   assert.deepEqual(splitFullName("Plato"), { family: "Plato", initials: "" });
 });
 

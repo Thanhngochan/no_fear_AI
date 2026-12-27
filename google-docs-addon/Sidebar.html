@@ -181,6 +181,8 @@
 
     var apa = apaBox(done.map(function (d) { return d.result; }));
     if (apa) root.appendChild(apa);
+    var zotero = zoteroBox(done.map(function (d) { return d.result; }));
+    if (zotero) root.appendChild(zotero);
 
     // Điều đáng lo đứng trước, trong cùng nhóm thì theo thứ tự trong bài
     var ol = el('ol');
@@ -305,6 +307,48 @@
     box.appendChild(status);
     box.appendChild(el('p', 'det', t('Check capital letters and italics before you submit.', 'Bạn kiểm tra lại chữ hoa và chữ in nghiêng trước khi nộp bài.')));
     box.appendChild(preview);
+    return box;
+  }
+
+  // File .bib cho Zotero. Từng mục do server viết sẵn (lib/paper-check/cite-bibtex.ts), chọn nguồn giống apaBox().
+  function zoteroBox(results) {
+    var byDoi = {};
+    var out = 0;
+    results.forEach(function (r) {
+      if ((r.status !== 'found' && r.status !== 'check') || !r.apa || !r.bibtex) { out++; return; }
+      var key = r.apa.doi.toLowerCase();
+      byDoi[key] = { r: r, check: r.status === 'check' && (!byDoi[key] || byDoi[key].check) };
+    });
+    var items = Object.keys(byDoi).map(function (k) { return byDoi[k]; }).sort(function (a, b) {
+      return a.r.apa.sort.localeCompare(b.r.apa.sort, 'en', { sensitivity: 'base' });
+    });
+    if (!items.length) return null;
+    var n = items.length;
+    var toCheck = items.filter(function (i) { return i.check; }).length;
+
+    var box = el('section', 'apa');
+    box.appendChild(el('strong', '', t('Use Zotero?', 'Bạn dùng Zotero?')));
+    box.appendChild(el('p', 'det', t(
+      'Save ' + (n === 1 ? 'the 1 reference' : 'the ' + n + ' references') + ' as a file, then in Zotero choose File > Import.' + (out ? ' ' + out + ' left out.' : ''),
+      'Tải ' + n + ' nguồn thành một file, rồi trong Zotero chọn File > Import.' + (out ? ' Đã bỏ ra ' + out + ' nguồn.' : ''))));
+    if (toCheck) {
+      box.appendChild(el('p', 'det', t(
+        toCheck + ' in the file ' + (toCheck === 1 ? 'is' : 'are') + ' marked “Check this” here. Zotero will not show that mark.',
+        toCheck + ' nguồn trong file đang được đánh dấu “Cần xem lại” ở đây. Zotero sẽ không hiện dấu này.')));
+    }
+    var save = el('button', 'main', t('Download for Zotero (.bib)', 'Tải file cho Zotero (.bib)'));
+    save.onclick = function () {
+      var url = URL.createObjectURL(new Blob([items.map(function (i) { return i.r.bibtex; }).join('\n\n') + '\n'], { type: 'application/x-bibtex;charset=utf-8' }));
+      var a = el('a');
+      a.href = url;
+      a.target = '_self';
+      a.download = 'references.bib';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    };
+    box.appendChild(save);
     return box;
   }
 

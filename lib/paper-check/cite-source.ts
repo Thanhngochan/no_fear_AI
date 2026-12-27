@@ -1,16 +1,18 @@
 // Đọc bản ghi của Crossref/OpenAlex thành một dạng chung (Source) để viết trích dẫn.
-// Dùng chung cho Harvard (cite-harvard.ts) và APA 7th (cite-apa.ts): hai kiểu luôn lấy cùng một dữ liệu.
+// Dùng chung cho Harvard (cite-harvard.ts), APA 7th (cite-apa.ts) và file cho Zotero (cite-bibtex.ts): luôn cùng một dữ liệu.
 // Hàm thuần, không gọi mạng. Thiếu dữ liệu thì ghi vào `notes`, không tự đoán.
 import type { Translate } from "../i18n";
 import { cleanText, SMALL_WORDS, venueCase } from "./text";
 import type { CrossrefPerson, CrossrefWork, DateParts, Fetched, OpenAlexWork } from "./sources";
 
-export type Person = { family: string; initials: string; suffix?: string }; // tổ chức: chỉ có family; suffix = "Jr."
+// tổ chức: chỉ có family; suffix = "Jr."; given = tên đầy đủ, chỉ dùng cho file Zotero (cite-bibtex.ts)
+export type Person = { family: string; initials: string; given?: string; suffix?: string };
 
 export type Kind = "journal" | "chapter" | "conference" | "book" | "thesis" | "preprint";
 
 export type Source = {
   kind: Kind;
+  report?: boolean; // báo cáo: APA/Harvard viết như sách, Zotero có loại riêng
   authors: Person[];
   editors: Person[];
   year?: number;
@@ -50,8 +52,9 @@ export function initialsOf(given: string): string {
 function fromCrossref(p: CrossrefPerson): Person | null {
   const family = cleanText(p.family);
   if (family) {
+    const given = cleanText(p.given);
     const suffix = cleanText(p.suffix);
-    return { family, initials: initialsOf(cleanText(p.given)), ...(suffix ? { suffix } : {}) };
+    return { family, initials: initialsOf(given), ...(given ? { given } : {}), ...(suffix ? { suffix } : {}) };
   }
   const name = cleanText(p.name);
   return name ? { family: name, initials: "" } : null;
@@ -65,7 +68,8 @@ export function splitFullName(name: string): Person | null {
   if (!words.length) return null;
   let at = words.length - 1;
   while (at > 1 && PARTICLES.has(words[at - 1])) at--;
-  return { family: words.slice(at).join(" "), initials: initialsOf(words.slice(0, at).join(" ")) };
+  const given = words.slice(0, at).join(" ");
+  return { family: words.slice(at).join(" "), initials: initialsOf(given), ...(given ? { given } : {}) };
 }
 
 const present = <T>(x: T | null | undefined): x is T => x !== null && x !== undefined;
@@ -138,6 +142,7 @@ function readCrossref(doi: string, c: CrossrefWork, t: Translate): Source | null
   }
   return {
     kind,
+    ...(c.type === "report" ? { report: true } : {}),
     authors: (c.author ?? []).map(fromCrossref).filter(present),
     editors: (c.editor ?? []).map(fromCrossref).filter(present),
     year: print ?? online,
