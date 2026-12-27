@@ -54,12 +54,13 @@ export function AboutVi({ updated }: { updated: string }) {
           <p>
             Dán danh sách tài liệu tham khảo mà chatbot viết cho bạn, hoặc danh sách trong bài của chính bạn.{" "}
             <Link href="/tools/reference-check">Công cụ kiểm tra trích dẫn</Link> sẽ tra từng nguồn trong Crossref và
-            OpenAlex, hai cơ sở dữ liệu công khai lớn về các nghiên cứu đã đăng, rồi cho bạn biết nguồn nào có thật, nguồn
-            nào đã bị rút lại, nguồn nào không tìm thấy và có thể là bịa.
+            OpenAlex, hai cơ sở dữ liệu công khai lớn về các nghiên cứu đã đăng. Riêng sách thì tra thêm Open Library, một
+            danh mục sách trực tuyến miễn phí. Sau đó công cụ cho bạn biết nguồn nào có thật, nguồn nào đã bị rút lại,
+            nguồn nào không tìm thấy và có thể là bịa.
           </p>
           <p className="meta">
-            &quot;Không tìm thấy&quot; là lời cảnh báo, chưa phải bằng chứng: sách, báo cáo và trang web thường không có
-            trong hai cơ sở dữ liệu này, nên bạn tự kiểm tra những loại đó nhé.
+            &quot;Không tìm thấy&quot; là lời cảnh báo, chưa phải bằng chứng. Báo cáo, trang web và một số sách không có
+            trong các cơ sở dữ liệu này, nên bạn tự kiểm tra những loại đó nhé.
           </p>
           <div className="ctas">
             <Link className="btn" href="/tools/reference-check">

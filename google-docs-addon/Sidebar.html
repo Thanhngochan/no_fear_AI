@@ -960,12 +960,13 @@ var NoFear = (() => {
   // Quy tắc chọn phải giống apaList() trong file đó: lấy Found và Check this, bỏ nguồn không tìm thấy và bài bị rút.
   function apaBox(results) {
     var byDoi = {};
-    var why = { notFound: 0, retracted: 0, unsupported: 0, error: 0, unsafe: 0 };
+    var why = { notFound: 0, retracted: 0, unsupported: 0, error: 0, books: 0, unsafe: 0 };
     results.forEach(function (r) {
       if (r.status === 'not_found') why.notFound++;
       else if (r.status === 'retracted') why.retracted++;
       else if (r.status === 'unsupported') why.unsupported++;
       else if (r.status === 'error') why.error++;
+      else if (!r.apa && r.book) why.books++;
       else if (!r.apa) why.unsafe++;
       else {
         var key = r.apa.doi.toLowerCase();
@@ -977,12 +978,12 @@ var NoFear = (() => {
     });
     if (!items.length) return null;
     var n = items.length;
-    var out = why.notFound + why.retracted + why.unsupported + why.error + why.unsafe;
+    var out = why.notFound + why.retracted + why.unsupported + why.error + why.books + why.unsafe;
     var toCheck = items.filter(function (i) { return i.check; }).length;
 
     var box = el('section', 'apa');
     box.appendChild(el('strong', '', t('APA 7th reference list', 'Danh mục kiểu APA 7th')));
-    if (out) {
+    if (out > why.books) {
       box.appendChild(el('p', 'det', t('Left out: ', 'Đã bỏ ra: ') + [
         why.notFound && t(why.notFound + ' not found', why.notFound + ' không tìm thấy'),
         why.retracted && t(why.retracted + ' retracted', why.retracted + ' đã bị rút lại'),
@@ -991,6 +992,11 @@ var NoFear = (() => {
         why.unsafe && t(why.unsafe + ' without a clear match or enough data', why.unsafe + ' chưa rõ là bài nào hoặc thiếu dữ liệu'),
         why.error && t(why.error + ' could not be checked', why.error + ' chưa kiểm tra được')
       ].filter(Boolean).join(', ') + '.'));
+    }
+    if (why.books) {
+      box.appendChild(el('p', 'det', t(
+        why.books + (why.books === 1 ? ' book left out: add it by hand.' : ' books left out: add them by hand.'),
+        'Còn ' + why.books + ' cuốn sách chưa có trong danh mục: bạn tự thêm vào nhé.')));
     }
     if (toCheck) {
       box.appendChild(el('p', 'det', t(

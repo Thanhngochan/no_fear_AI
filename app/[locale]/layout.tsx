@@ -50,6 +50,7 @@ export default async function RootLayout({ children, params }: Props) {
   const links: NavLink[] = [
     { href: "/tools/reference-check", label: t("Reference Check", "Kiểm tra trích dẫn") },
     { href: "/tools/paper-check", label: t("Paper Check", "Kiểm tra nghiên cứu") },
+    { href: "/tools/citation-match", label: t("Citation Match", "So trích dẫn") },
     { href: "/guides", label: t("Guides", "Hướng dẫn"), also: ["/posts", "/topics", "/tags", "/start"] },
     ...(env.forumOpen && counts.threads ? [{ href: "/forum", label: t("Forum", "Diễn đàn") }] : []),
     { href: "/about", label: t("About", "Giới thiệu") },

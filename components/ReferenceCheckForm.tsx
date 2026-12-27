@@ -311,6 +311,7 @@ function Results({
       <ZoteroExport results={results} />
       <HarvardList
         citations={results.flatMap((r) => (r.status === "found" && r.citation ? [r.citation] : []))}
+        books={results.filter((r) => r.status === "found" && r.book).length}
         onCopied={recordCopy("copy_harvard")}
       />
       <PaperCheckActions

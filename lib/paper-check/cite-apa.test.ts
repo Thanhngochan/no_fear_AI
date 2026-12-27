@@ -156,6 +156,7 @@ test("Danh mục APA: có Found và Check this, bỏ nguồn bịa và bài bị
     { status: "check", apa: a },
     { status: "check", apa: { ...b, doi: "10.1/B" } }, // trùng với nguồn đầu
     { status: "check" }, // DOI của một bài khác: không có trích dẫn
+    { status: "found", book: true }, // sách trong Open Library: phải tự thêm
     { status: "not_found" },
     { status: "retracted", apa: cite("10.1/r", article({})) }, // kể cả khi lỡ có trích dẫn
     { status: "unsupported" },
@@ -163,7 +164,7 @@ test("Danh mục APA: có Found và Check this, bỏ nguồn bịa và bài bị
   ]);
   assert.deepEqual(list.items.map((i) => [i.citation.doi.toLowerCase(), i.check]), [["10.1/a", true], ["10.1/b", false]]);
   assert.equal(list.duplicates, 1);
-  assert.deepEqual(list.leftOut, { notFound: 1, retracted: 1, unsupported: 1, error: 1, unsafe: 1 });
+  assert.deepEqual(list.leftOut, { notFound: 1, retracted: 1, unsupported: 1, error: 1, books: 1, unsafe: 1 });
 });
 
 test("Danh mục APA: xếp theo họ tác giả đầu, rồi một tác giả trước nhiều tác giả, rồi năm", () => {
