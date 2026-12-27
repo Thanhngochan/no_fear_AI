@@ -1,5 +1,6 @@
 // Nội dung tiếng Việt của trang About. Sửa ở đây thì sửa cả content-en.tsx.
 import Link from "@/components/SiteLink";
+import { env } from "@/lib/env";
 import Image from "next/image";
 import { formatDate } from "@/lib/format";
 
@@ -113,8 +114,8 @@ export function AboutVi({ updated }: { updated: string }) {
 
         <h2 id="corrections">Sửa sai</h2>
         <p>
-          Bạn thấy chỗ sai, link hỏng hoặc có nguồn tốt hơn? Để lại bình luận dưới bài, hoặc mở chủ đề trên{" "}
-          <Link href="/forum?topic=sources">diễn đàn</Link>. Lỗi đã xác nhận sẽ được sửa, và ngày &quot;cập nhật lần
+          Bạn thấy chỗ sai, link hỏng hoặc có nguồn tốt hơn? Để lại bình luận dưới bài
+          {env.forumOpen ? <>, hoặc mở chủ đề trên <Link href="/forum?topic=sources">diễn đàn</Link></> : null}. Lỗi đã xác nhận sẽ được sửa, và ngày &quot;cập nhật lần
           cuối&quot; của bài cũng đổi theo.
         </p>
 

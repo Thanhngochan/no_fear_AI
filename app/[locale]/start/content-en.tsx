@@ -1,6 +1,7 @@
 // Nội dung tiếng Anh của trang "Start here". Sửa ở đây thì sửa cả content-vi.tsx.
 import type { ReactNode } from "react";
 import Link from "@/components/SiteLink";
+import { env } from "@/lib/env";
 
 export function StartEn({ sources }: { sources: ReactNode }) {
   return (
@@ -66,8 +67,9 @@ export function StartEn({ sources }: { sources: ReactNode }) {
 
         <h2>Where to go next</h2>
         <p>
-          Browse <Link href="/topics">topics</Link> for practical guides on AI for study and AI at work, or ask a question
-          in the <Link href="/forum">forum</Link>. No question is too basic.
+          Browse the <Link href="/guides">guides</Link> for practical help with AI for study and AI at work
+          {env.forumOpen ? <>, or ask a question in the <Link href="/forum">forum</Link></> : <>, or ask a question under any of them</>}. No
+          question is too basic.
         </p>
 
         {sources}

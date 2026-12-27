@@ -1,6 +1,7 @@
 // Mọi trang trong /admin đi qua layout này: không phải admin => 404.
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
+import { env } from "@/lib/env";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 
@@ -14,6 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link className="chip" href="/admin/library">Library</Link>
         <Link className="chip" href="/admin/library/new">New source</Link>
         <Link className="chip" href="/admin/reports">Reports</Link>
+        <Link className="chip" href="/forum">{env.forumOpen ? "Forum" : "Forum (hidden)"}</Link>
         <Link className="chip" href="/admin/stats">Stats</Link>
       </nav>
       {children}

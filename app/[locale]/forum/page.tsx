@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "@/components/SiteLink";
-import { getThreads } from "@/lib/forum";
+import { getThreads, requireForum } from "@/lib/forum";
 import { getCurrentUser, parsePage } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { TOPICS, topicNames, type Topic } from "@/lib/types";
@@ -22,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ForumPage({ searchParams }: { searchParams: Promise<{ topic?: string; page?: string }> }) {
+  await requireForum();
   const { topic: raw, page: rawPage } = await searchParams;
   const locale = await getLocale();
   const t = translator(locale);

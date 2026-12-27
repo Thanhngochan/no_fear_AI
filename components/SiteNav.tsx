@@ -8,7 +8,8 @@ import { splitLocale } from "@/lib/i18n";
 import { useT } from "@/components/LocaleProvider";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 
-export type NavLink = { href: string; label: string };
+// also: những trang khác cũng thuộc mục này (đang đọc một bài thì mục Guides vẫn sáng)
+export type NavLink = { href: string; label: string; also?: string[] };
 
 export function SiteNav({ links, children }: { links: NavLink[]; children: React.ReactNode }) {
   const t = useT();
@@ -32,7 +33,7 @@ export function SiteNav({ links, children }: { links: NavLink[]; children: React
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+  const isActive = ({ href, also = [] }: NavLink) => [href, ...also].some((h) => pathname === h || pathname.startsWith(`${h}/`));
 
   return (
     <>
@@ -53,8 +54,8 @@ export function SiteNav({ links, children }: { links: NavLink[]; children: React
             <Link
               key={l.href}
               href={l.href}
-              className={isActive(l.href) ? "on" : undefined}
-              aria-current={isActive(l.href) ? "page" : undefined}
+              className={isActive(l) ? "on" : undefined}
+              aria-current={isActive(l) ? "page" : undefined}
             >
               {l.label}
             </Link>

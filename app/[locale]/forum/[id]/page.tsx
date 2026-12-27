@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "@/components/SiteLink";
 import { notFound } from "next/navigation";
-import { getReplies, getThread } from "@/lib/forum";
+import { getReplies, getThread, requireForum } from "@/lib/forum";
 import { getCurrentUser } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/env";
 import { formatDate } from "@/lib/format";
@@ -20,6 +20,7 @@ import { deleteReply, deleteThread, reportReply, reportThread } from "@/app/[loc
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  await requireForum();
   const id = idSchema.safeParse((await params).id);
   const locale = await getLocale();
   const thread = id.success ? await getThread(id.data) : null;
@@ -36,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ThreadPage({ params }: Props) {
+  await requireForum();
   const id = idSchema.safeParse((await params).id);
   if (!id.success) notFound();
   const [thread, replies, user] = await Promise.all([getThread(id.data), getReplies(id.data), getCurrentUser()]);

@@ -9,7 +9,7 @@ import { getActionT } from "@/lib/i18n-action";
 
 export type SubscribeState = { ok: boolean; message: string } | null;
 
-const sourceSchema = z.enum(["home", "paper-check"]).catch("home");
+const sourceSchema = z.enum(["guides", "paper-check"]).catch("guides");
 
 export async function subscribe(_prev: SubscribeState, formData: FormData): Promise<SubscribeState> {
   const t = await getActionT();

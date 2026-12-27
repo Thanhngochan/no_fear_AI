@@ -5,6 +5,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { Locale } from "@/lib/i18n";
+import { FEATURED_SLUGS } from "@/lib/featured";
 import { MOCK_POSTS, MOCK_TRANSLATIONS } from "@/lib/mock-posts";
 import { MOCK_LIBRARY } from "@/lib/mock-library";
 import type { Category, Comment, LibraryItem, LibraryKind, Page, Post, PostSummary } from "@/lib/types";
@@ -86,6 +87,27 @@ export async function getPosts(filter: PostFilter = {}): Promise<Page<PostSummar
   if (error) throw new Error("Could not load posts");
   const rows = data as PostSummary[];
   return { items: await inLocale(rows.slice(0, POSTS_PER_PAGE), locale), hasMore: rows.length > POSTS_PER_PAGE };
+}
+
+// Bài nổi bật, đúng thứ tự trong lib/featured.ts. Chưa đăng bài nào trong danh sách => lấy bài mới nhất.
+export async function getFeaturedPosts(limit: number, locale: Locale): Promise<PostSummary[]> {
+  let rows: PostSummary[];
+  if (!isSupabaseConfigured) {
+    rows = MOCK_POSTS.filter((p) => FEATURED_SLUGS.includes(p.slug));
+  } else {
+    const supabase = await createClient();
+    // Admin thấy cả bản nháp qua RLS: chỉ lấy bài đã đăng
+    const { data, error } = await supabase
+      .from("posts")
+      .select(POST_LIST_COLUMNS)
+      .in("slug", FEATURED_SLUGS)
+      .eq("published", true);
+    if (error) throw new Error("Could not load posts");
+    rows = data as PostSummary[];
+  }
+  if (!rows.length) return (await getPosts({ locale })).items.slice(0, limit);
+  rows.sort((a, b) => FEATURED_SLUGS.indexOf(a.slug) - FEATURED_SLUGS.indexOf(b.slug));
+  return inLocale(rows.slice(0, limit), locale);
 }
 
 // Đếm số bài + mục thư viện theo từng tag và từng chủ đề (blog nhỏ => đếm ngay trong code)

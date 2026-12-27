@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { idSchema, replySchema, threadSchema, validationMessage } from "@/lib/validation";
+import { canUseForum } from "@/lib/forum";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { getActionLocale, revalidateBoth } from "@/lib/i18n-action";
 import { localePath, translator, type Translate } from "@/lib/i18n";
@@ -32,6 +33,7 @@ export async function createThread(_prev: FormState, formData: FormData): Promis
   const t = translator(locale);
   const supabase = await signedInClient();
   if (!supabase) return { ok: false, message: t("Please sign in to start a thread.", "Bạn đăng nhập để mở chủ đề nhé.") };
+  if (!(await canUseForum())) return { ok: false, message: t("The forum is closed for now.", "Diễn đàn đang tạm đóng.") };
 
   const parsed = threadSchema.safeParse({
     topic: formData.get("topic"),
@@ -56,6 +58,7 @@ export async function addReply(_prev: FormState, formData: FormData): Promise<Fo
   const t = translator(locale);
   const supabase = await signedInClient();
   if (!supabase) return { ok: false, message: t("Please sign in to reply.", "Bạn đăng nhập để trả lời nhé.") };
+  if (!(await canUseForum())) return { ok: false, message: t("The forum is closed for now.", "Diễn đàn đang tạm đóng.") };
 
   const parsed = replySchema.safeParse({ threadId: formData.get("threadId"), body: formData.get("body") });
   if (!parsed.success) return { ok: false, message: validationMessage(parsed.error, locale) };

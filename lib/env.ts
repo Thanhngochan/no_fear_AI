@@ -11,6 +11,8 @@ export const env = {
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : "http://localhost:3000")
   ).replace(/\/+$/, ""),
+  // Diễn đàn đang ẩn với khách (dữ liệu vẫn còn nguyên). Mở lại: đặt FORUM=on trên Vercel rồi Redeploy.
+  forumOpen: process.env.FORUM === "on",
 };
 
 // Chưa điền .env.local => web chạy bằng dữ liệu mẫu (lib/mock-posts.ts)

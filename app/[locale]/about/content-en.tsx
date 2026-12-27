@@ -1,5 +1,6 @@
 // Nội dung tiếng Anh của trang About. Sửa ở đây thì sửa cả content-vi.tsx.
 import Link from "@/components/SiteLink";
+import { env } from "@/lib/env";
 import Image from "next/image";
 import { formatDate } from "@/lib/format";
 
@@ -115,8 +116,8 @@ export function AboutEn({ updated }: { updated: string }) {
 
         <h2 id="corrections">Corrections</h2>
         <p>
-          Found a mistake, a dead link or a better source? Leave a comment under the article, or start a thread in the{" "}
-          <Link href="/forum?topic=sources">forum</Link>. Confirmed mistakes are fixed and the article&apos;s
+          Found a mistake, a dead link or a better source? Leave a comment under the article
+          {env.forumOpen ? <>, or start a thread in the <Link href="/forum?topic=sources">forum</Link></> : null}. Confirmed mistakes are fixed and the article&apos;s
           &quot;last updated&quot; date changes with the fix.
         </p>
 

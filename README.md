@@ -1,6 +1,6 @@
 # No Fear AI
 
-Clear answers about AI for students and working people, with sources you can check. A lot of what people read about AI has no source, no date and plenty of hype or fear; every article here lists its sources and shows when it was last updated, and a forum lets readers ask questions and check claims together.
+Clear answers about AI for students and working people, with sources you can check. A lot of what people read about AI has no source, no date and plenty of hype or fear; every article here lists its sources and shows when it was last updated.
 
 Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but build it solid": a short feature list where every write path is checked twice, once in the app and once in the database.
 
@@ -8,11 +8,14 @@ Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but 
 
 - **Articles** with five fixed topics (AI basics, AI for study, AI at work, checking sources, AI scams & safety), tags, topic and tag pages, Markdown and drafts
 - **Sources on every article**: a published article must list at least one source (enforced in the app and in the database) and shows its published and last-updated dates
+- **Home**: Reference Check first, then three related guides (chosen in `lib/featured.ts`) and a few lines about the author
+- **Guides** (`/guides`): every article, featured ones first
 - **Start here** (`/start`): a short, sourced guide for people new to AI
 - **About** (`/about`): the site's purpose, how articles are checked, how AI is used, and how to report a mistake
 - **Library** of original sources (papers, reports, articles, PDFs), each with a plain-English summary
 - **Passwordless sign-in**: Google, or a magic link by email
-- **Comments** and a **forum** (threads + replies) for signed-in readers
+- **Comments** for signed-in readers
+- **Forum** (threads + replies), hidden for now: only admins can open `/forum`. Set `FORUM=on` and redeploy to bring it back; no data is deleted
 - **Reporting**: content reported by 3 different people is hidden automatically until reviewed
 - **Admin area**: write and edit posts, manage library sources, review reports (hide, unhide, delete, dismiss)
 - **Paper Check** (`/tools/paper-check`): paste a DOI or a title and get a plain-English credibility report (retractions incl. Retraction Watch data, preprint vs peer-reviewed, journal checks, citations, funding), built on the free Crossref and OpenAlex APIs
