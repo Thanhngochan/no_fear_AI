@@ -206,7 +206,13 @@ function tidy(s: string): string {
 
 export type SelfCheck = { sourceType: SourceType; notes: string[]; links: { label: string; url: string }[] };
 
-export function selfCheck(type: SourceType, ref: ParsedReference, locale: Locale): SelfCheck {
+// ["Crossref", "OpenAlex", "Open Library"] -> "Crossref, OpenAlex or Open Library"
+export function listPlaces(places: string[], or: string): string {
+  return places.length > 1 ? `${places.slice(0, -1).join(", ")} ${or} ${places.at(-1)}` : places.join("");
+}
+
+/** `searched` = những nơi đã thật sự tra được, để không nói "không thấy trong Crossref" khi Crossref không trả lời. */
+export function selfCheck(type: SourceType, ref: ParsedReference, locale: Locale, searched = ["Crossref", "OpenAlex", "Open Library"]): SelfCheck {
   const t = translator(locale);
   const url = firstUrl(ref.raw);
   const name = ref.title ?? ref.shortName ?? ref.raw.slice(0, 200);
@@ -253,8 +259,8 @@ export function selfCheck(type: SourceType, ref: ParsedReference, locale: Locale
       `${what} ${
         type === "book"
           ? t(
-              "It was not found in Crossref, OpenAlex or Open Library, but these do not list every book, so we cannot tell if it is real. AI chatbots make up books too.",
-              "Không thấy cuốn này trong Crossref, OpenAlex hay Open Library, nhưng các nơi này không có đủ mọi cuốn sách, nên mình không biết nó có thật hay không. Chatbot AI cũng hay bịa ra sách.",
+              `It was not found in ${listPlaces(searched, "or")}, but these do not list every book, so we cannot tell if it is real. AI chatbots make up books too.`,
+              `Không thấy cuốn này trong ${listPlaces(searched, "hay")}, nhưng các nơi này không có đủ mọi cuốn sách, nên mình không biết nó có thật hay không. Chatbot AI cũng hay bịa ra sách.`,
             )
           : t(
               "Crossref and OpenAlex do not list all sources of this type, so we cannot tell if it is real. AI chatbots make up sources like this too.",

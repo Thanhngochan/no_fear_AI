@@ -11,8 +11,8 @@ const CROSSREF = "https://api.crossref.org";
 const OPENALEX = "https://api.openalex.org";
 const OPEN_LIBRARY = "https://openlibrary.org";
 const TIMEOUT_MS = 8000;
-// Tìm theo tên trong Crossref thường mất 3-6 giây, có lúc hơn 8 giây
-const CROSSREF_SEARCH_TIMEOUT_MS = 15_000;
+// Tìm theo tên trong Crossref thường mất 3-8 giây, có lúc hơn 12 giây
+const CROSSREF_SEARCH_TIMEOUT_MS = 12_000;
 const RETRY_AFTER_MS = 1500;
 // Kết quả của cùng một DOI được giữ 1 ngày để đỡ gọi API lặp lại
 const REVALIDATE_SECONDS = 60 * 60 * 24;

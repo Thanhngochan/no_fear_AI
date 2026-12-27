@@ -116,9 +116,41 @@ test("Trang web: OpenAlex đã trả lời thì không tìm trong Crossref", asy
   assert.deepEqual(calls, ["api.openalex.org/works"]);
 });
 
-test("Crossref không trả lời: báo Could not check, không báo Not found", async () => {
+const MADE_UP = "Tran, L. (2022). Prompt fatigue among nursing cohorts. Computers & Education, 188, 104561.";
+
+test("Crossref không trả lời: vẫn dựa vào OpenAlex, nhưng nói rõ chưa tra được ở Crossref", async () => {
   databases({ crossref: 500 });
-  assert.equal((await look("Tran, L. (2022). Prompt fatigue among nursing cohorts. Computers & Education, 188, 104561.")).status, "error");
+  const r = await look(MADE_UP);
+  assert.equal(r.status, "not_found");
+  assert.match(r.notes[0], /found in OpenAlex\. /);
+  assert.match(r.notes[1], /^Crossref did not answer in time/);
+  databases({ crossref: 500, books: [] });
+  assert.match((await look(SAPIENS_REF)).notes[0], /not found in OpenAlex or Open Library,/);
+});
+
+test("Hết giờ dành cho Crossref: không gọi nữa. Cả hai nơi đều trả lời: không có ghi chú", async () => {
+  let calls = databases({});
+  const late = await lookupReference(parseReference(MADE_UP), "en", Date.now() - 1);
+  assert.equal(late.status, "not_found");
+  assert.deepEqual(calls, ["api.openalex.org/works"]);
+  calls = databases({});
+  const both = await look(MADE_UP);
+  assert.match(both.notes[0], /found in Crossref or OpenAlex\. /);
+  assert.ok(!both.notes.some((n) => /did not answer/.test(n)));
+});
+
+test("Crossref trả lời quá chậm thì không chờ quá hạn", async () => {
+  databases({});
+  const fast = globalThis.fetch;
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    if (String(input).includes("api.crossref.org")) await new Promise((r) => setTimeout(r, 400));
+    return fast(input as string, init);
+  }) as typeof fetch;
+  const start = Date.now();
+  const r = await lookupReference(parseReference(MADE_UP), "en", start + 100);
+  assert.ok(Date.now() - start < 350);
+  assert.equal(r.status, "not_found");
+  assert.match(r.notes[1], /^Crossref did not answer/);
 });
 
 test("Không có trong Open Library, hoặc Open Library lỗi: vẫn là không kiểm tra được, không phải Not found", async () => {
@@ -136,7 +168,7 @@ test("Nhà xuất bản lạ: đúng cả tên, tác giả, năm mới là Found
   databases({ books });
   const r = await look(ref.replace("2000", "2012"));
   assert.equal(r.status, "check");
-  assert.match(r.notes[1], /If you meant a journal article/);
+  assert.match(r.notes[1], /If you meant a journal article, we did not find one/);
   databases({ books: [] });
   assert.equal((await look(ref)).status, "not_found");
 });

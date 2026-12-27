@@ -18,6 +18,8 @@ function summarize(results: RefResult[]): PcResult {
 // Server dừng ở 60 giây (maxDuration) và khi đó mất hết kết quả. Tới giây thứ 50 thì trả về những gì đã có,
 // các trích dẫn chưa kịp tra ghi là "Could not check".
 export const TIME_LIMIT_MS = 50_000;
+// Từ giây thứ 30 thì thôi tìm trong Crossref (chậm), phần còn lại chỉ dựa vào OpenAlex và Open Library
+const CROSSREF_LIMIT_MS = 30_000;
 
 export async function lookupBefore(deadline: number, ref: ParsedReference, look: () => Promise<RefResult>): Promise<RefResult> {
   const late: RefResult = { raw: ref.raw, status: "error", notes: [] };
@@ -32,8 +34,9 @@ export async function lookupBefore(deadline: number, ref: ParsedReference, look:
 
 export async function checkReferences(refs: string[], locale: Locale): Promise<{ results: RefResult[]; outcome: PcResult }> {
   const parsed = refs.slice(0, MAX_REFERENCES).map(parseReference);
-  const deadline = Date.now() + TIME_LIMIT_MS;
+  const start = Date.now();
+  const deadline = start + TIME_LIMIT_MS;
   // 4 trích dẫn cùng lúc. Số lượt gọi tới từng dịch vụ được giữ trong giới hạn của họ ở sources.ts
-  const results = await mapLimit(parsed, 4, (ref) => lookupBefore(deadline, ref, () => lookupReference(ref, locale)));
+  const results = await mapLimit(parsed, 4, (ref) => lookupBefore(deadline, ref, () => lookupReference(ref, locale, start + CROSSREF_LIMIT_MS)));
   return { results, outcome: summarize(results) };
 }

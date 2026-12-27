@@ -34,7 +34,7 @@ import {
   type MatchJudgement,
   type ParsedReference,
 } from "./references";
-import { couldBeBook, selfCheck, sourceType, type SelfCheck } from "./source-type";
+import { couldBeBook, listPlaces, selfCheck, sourceType, type SelfCheck } from "./source-type";
 
 // unsupported = sách, báo cáo, trang web: không có trong Crossref/OpenAlex cũng không nói lên điều gì
 export type RefStatus = "found" | "check" | "not_found" | "retracted" | "unsupported" | "error";
@@ -169,9 +169,22 @@ async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResu
   return withCitation(result, j, report, cr, oaData, locale);
 }
 
-type AskOpenLibrary = () => Promise<BookResult | null>;
+type AskOpenLibrary = () => Promise<BookResult | null | undefined>;
 
-async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibrary: AskOpenLibrary): Promise<RefResult> {
+// Crossref có lúc mất hơn 10 giây cho một lượt tìm. Quá `until` thì thôi không chờ nữa, để danh sách dài kịp giờ
+async function searchCrossrefUntil(until: number, query: string): ReturnType<typeof searchCrossref> {
+  const late = { status: "error" as const, message: "no time left" };
+  const left = until - Date.now();
+  if (left <= 0) return late;
+  if (left === Infinity) return searchCrossref(query);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<typeof late>((resolve) => {
+    timer = setTimeout(resolve, left, late);
+  });
+  return Promise.race([searchCrossref(query), timeUp]).finally(() => clearTimeout(timer));
+}
+
+async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibrary: AskOpenLibrary, crossrefUntil: number): Promise<RefResult> {
   const t = translator(locale);
   const type = sourceType(ref);
   // OpenAlex tìm tốt theo tên bài; Crossref có chế độ tìm theo cả trích dẫn (query.bibliographic)
@@ -182,12 +195,16 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
   const oa = await searchOpenAlex(ref.title ?? ref.raw);
   const oaHits = oa.status === "ok" ? oa.data : [];
   const certain = oaHits.some((h) => isCertain(ref, h));
+  const searched = oa.status === "ok" ? ["OpenAlex"] : [];
   if ((type === "book" || (!type && couldBeBook(ref))) && !certain && !oaHits.some((h) => judgeMatch(ref, h).status === "found")) {
     const book = await askOpenLibrary();
     if (book?.status === "found") return { raw: ref.raw, ...book };
+    if (book !== undefined) searched.push("Open Library");
   }
   const cr: Awaited<ReturnType<typeof searchCrossref>> =
-    certain || (type === "website" && oa.status === "ok") ? { status: "missing" } : await searchCrossref(ref.raw);
+    certain || (type === "website" && oa.status === "ok") ? { status: "missing" } : // OpenAlex không trả lời thì Crossref là nơi duy nhất còn lại, nên chờ hết mức
+        await searchCrossrefUntil(oa.status === "ok" ? crossrefUntil : Infinity, ref.raw);
+  if (cr.status === "ok") searched.unshift("Crossref");
   if (oa.status === "error" && cr.status === "error") return { raw: ref.raw, status: "error", notes: [] };
   const seen = new Set<string>();
   const hits: SearchHit[] = [];
@@ -211,20 +228,23 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
   // Chỉ xét loại nguồn SAU khi đã tra: nhiều cuốn sách và báo cáo có trong Crossref, khi đó vẫn báo "Found" như thường
   const first = best ? judgeMatch(ref, best).status : "not_found";
   if (type && !(best && sameSource(ref, best, first))) {
-    const { notes, links } = selfCheck(type, ref, locale);
+    const { notes, links } = selfCheck(type, ref, locale, searched);
     return { raw: ref.raw, status: "unsupported", notes, links };
   }
   if (!best || first === "not_found") {
-    // Crossref không trả lời thì chưa đủ căn cứ để nói "không tìm thấy"
-    if (cr.status === "error") return { raw: ref.raw, status: "error", notes: [] };
+    const papers = searched.filter((s) => s !== "Open Library");
+    const silent = ["Crossref", "OpenAlex"].filter((s) => !papers.includes(s)).join("");
     return {
       raw: ref.raw,
       status: "not_found",
       notes: [
         t(
-          "No paper with this title was found in Crossref or OpenAlex. It may not exist, or it may be a book, report or web page that these databases do not cover.",
-          "Không có bài nào mang tên này trong Crossref hay OpenAlex. Có thể bài không tồn tại, hoặc đây là sách, báo cáo hay trang web mà các cơ sở dữ liệu này không có.",
+          `No paper with this title was found in ${listPlaces(papers, "or")}. It may not exist, or it may be a book, report or web page that is not covered there.`,
+          `Không có bài nào mang tên này trong ${listPlaces(papers, "hay")}. Có thể bài không tồn tại, hoặc đây là sách, báo cáo hay trang web mà ở đó không có.`,
         ),
+        ...(silent
+          ? [t(`${silent} did not answer in time, so it was not checked there.`, `${silent} không trả lời kịp, nên chưa tra được ở đó.`)]
+          : []),
       ],
     };
   }
@@ -270,12 +290,13 @@ async function withOpenLibrary(result: RefResult, ref: ParsedReference, askOpenL
   return { raw: ref.raw, ...book };
 }
 
-export async function lookupReference(ref: ParsedReference, locale: Locale = "en"): Promise<RefResult> {
+/** `crossrefUntil`: sau thời điểm này không tìm trong Crossref nữa, nếu OpenAlex đã trả lời. */
+export async function lookupReference(ref: ParsedReference, locale: Locale = "en", crossrefUntil = Infinity): Promise<RefResult> {
   // Hỏi Open Library nhiều nhất một lần cho mỗi trích dẫn
   let asked: ReturnType<AskOpenLibrary> | undefined;
   const askOpenLibrary = () => (asked ??= findBook(ref, sourceType(ref) === "book", locale));
   try {
-    const looked = ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale, askOpenLibrary);
+    const looked = ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale, askOpenLibrary, crossrefUntil);
     const result = await withOpenLibrary(looked, ref, askOpenLibrary);
     return result.status === "not_found" ? withNextStep(result, ref, locale) : result;
   } catch {

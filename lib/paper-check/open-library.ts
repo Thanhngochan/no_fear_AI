@@ -74,8 +74,8 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
       notes: [
         listed,
         t(
-          "If this book is your source, compare the publisher and year. If you meant a journal article, no article with this title was found in Crossref or OpenAlex.",
-          "Nếu nguồn của bạn là cuốn sách này, bạn so nhà xuất bản và năm. Nếu bạn định trích một bài báo thì không có bài nào mang tên này trong Crossref hay OpenAlex.",
+          "If this book is your source, compare the publisher and year. If you meant a journal article, we did not find one with this title.",
+          "Nếu nguồn của bạn là cuốn sách này, bạn so nhà xuất bản và năm. Nếu bạn định trích một bài báo thì mình không thấy bài nào mang tên này.",
         ),
       ],
       links,
@@ -113,11 +113,12 @@ function bookAuthor(ref: ParsedReference): string | undefined {
   return name && name.split(/\s+/).length <= 8 && !/[,;&]/.test(name) ? name : undefined;
 }
 
-export async function findBook(ref: ParsedReference, sure: boolean, locale: Locale): Promise<BookResult | null> {
+/** null = đã hỏi mà không có cuốn khớp (hoặc không đủ thông tin để hỏi); undefined = Open Library không trả lời. */
+export async function findBook(ref: ParsedReference, sure: boolean, locale: Locale): Promise<BookResult | null | undefined> {
   const cited = ref.title ?? ref.shortName;
   const author = bookAuthor(ref);
   if (!cited || !author) return null;
   // Chỉ tìm bằng tên chính: nhiều mục trong Open Library không có phụ đề
   const books = await searchOpenLibrary(mainPart(cited), author);
-  return books.status === "ok" ? judgeBook(ref, books.data, sure, locale) : null;
+  return books.status === "ok" ? judgeBook(ref, books.data, sure, locale) : undefined;
 }
