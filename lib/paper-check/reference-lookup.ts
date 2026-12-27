@@ -11,7 +11,8 @@ import { harvardCitation, type HarvardCitation } from "./cite-harvard";
 import { fullTitle } from "./cite-source";
 import { MATCH_THRESHOLD } from "./match";
 import { findBook, type BookResult } from "./open-library";
-import { cleanText } from "./text";
+import { crossrefFirstAuthor, openAlexFirstAuthor } from "./first-author";
+import { isVietnameseText } from "./vietnamese";
 import {
   bareDoi,
   fetchCrossrefWork,
@@ -67,13 +68,13 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
 }
 
 function candidateFrom(doi: string, report: Report, cr: Fetched<CrossrefWork>, oa: Fetched<OpenAlexWork>): Candidate {
-  const a = cr.status === "ok" ? cr.data.author?.[0] : undefined;
-  const oaName = oa.status === "ok" ? oa.data.authorships?.[0]?.author?.display_name : undefined;
+  const crAuthor = cr.status === "ok" ? crossrefFirstAuthor(cr.data.author, cr.data.title?.[0]) : {};
+  const oaAuthor = oa.status === "ok" ? openAlexFirstAuthor(oa.data.authorships, oa.data.display_name) : {};
   return {
     doi,
     title: report.paper.title,
     year: report.paper.year,
-    firstAuthor: (a ? cleanText(a.family ?? a.name) : undefined) || (oaName ? cleanText(oaName).split(" ").pop() : undefined),
+    ...(crAuthor.firstAuthor ? crAuthor : oaAuthor),
     journal: report.paper.venue,
   };
 }
@@ -220,6 +221,7 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
     title: h.title,
     year: h.year,
     firstAuthor: h.firstAuthor,
+    vietnameseAuthor: h.vietnameseAuthor,
     journal: h.journal,
     type: h.type,
   }));
@@ -261,6 +263,22 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
 export function withNextStep(result: RefResult, ref: ParsedReference, locale: Locale): RefResult {
   const t = translator(locale);
   const name = ref.title ?? ref.shortName ?? ref.raw.slice(0, 200);
+  const links = [{ label: t("Search Google Scholar", "Tìm trên Google Scholar"), url: `https://scholar.google.com/scholar?q=${encodeURIComponent(name)}` }];
+  // Nguồn tiếng Việt (nhìn tên bài và nơi đăng, không nhìn tên tác giả): kho dữ liệu thiếu nhiều, nên nói rõ trước khi người dùng nghĩ là bịa
+  if (isVietnameseText(ref.title || ref.shortName ? `${name} ${ref.tail ?? ""}` : ref.raw)) {
+    return {
+      ...result,
+      notes: [
+        ...result.notes,
+        t(
+          "Many Vietnamese theses, textbooks and journals are not in these databases, so “not found” does not mean the source is made up. Search the title on Google Scholar or on the journal's website.",
+          "Nhiều luận văn, giáo trình và tạp chí Việt Nam không có trong kho dữ liệu này, nên không tìm thấy chưa có nghĩa là bịa. Hãy tìm tên bài trên Google Scholar hoặc trang của tạp chí.",
+        ),
+        t("If you can't find it anywhere, don't cite it.", "Nếu tìm ở đâu cũng không thấy thì đừng trích dẫn."),
+      ],
+      links,
+    };
+  }
   return {
     ...result,
     notes: [
@@ -275,7 +293,7 @@ export function withNextStep(result: RefResult, ref: ParsedReference, locale: Lo
             "Bước tiếp theo: thử thêm DOI, hoặc tìm tên bài trên Google Scholar. Nếu tìm ở đâu cũng không thấy thì đừng trích dẫn.",
           ),
     ],
-    links: [{ label: t("Search Google Scholar", "Tìm trên Google Scholar"), url: `https://scholar.google.com/scholar?q=${encodeURIComponent(name)}` }],
+    links,
   };
 }
 

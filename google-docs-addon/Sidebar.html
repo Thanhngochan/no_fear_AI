@@ -87,7 +87,7 @@ var NoFear = (() => {
     return (en, vi) => locale === "vi" ? vi : en;
   }
   function normalizeTitle(s) {
-    return s.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return s.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/đ/g, "d").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   }
   var NEW_ID = String.raw`(\d{2}(?:0[1-9]|1[0-2])\.\d{4,5})(?:v\d+)?`;
   var OLD_ID = String.raw`([a-z]+(?:-[a-z]+)?)(?:\.[a-z]+(?:-[a-z]+)?)?\/(\d{2}(?:0[1-9]|1[0-2])\d{3})(?:v\d+)?`;
@@ -191,6 +191,11 @@ var NoFear = (() => {
   var DATE = String.raw`(?:\d{1,2} ${MONTH},? \d{4}|${MONTH} \d{1,2},? \d{4}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{4}-\d\d-\d\d)`;
   var SEEN_ON = new RegExp(String.raw`(?:\b(?:retrieved|accessed|viewed)(?: on)?|truy cập(?: ngày| lần cuối)?):? ${DATE}(?:,? from)?`, "iu");
   var DAY_IN_YEAR = new RegExp(String.raw`\(\d{4}[a-z]?, (?:${MONTH} \d{1,2}|\d{1,2} ${MONTH})\)`, "i");
+  var fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").replace(/[^\p{L}]/gu, "");
+  var SURNAMES = "nguyễn trần lê phạm huỳnh phan võ đặng bùi đỗ hồ ngô đinh trịnh trương đàm tạ phùng tô tống nghiêm quách chu khổng hứa mạc lã lại cái phó khuất nông ông mã đậu cù ngụy nguỵ bế lò sầm lường thiều nhữ khưu lục trầm".split(" ");
+  var ALSO_GIVEN_NAMES = "hoàng vũ dương lý mai hà lâm châu thái vương kiều lương đào đoàn cao lưu tăng triệu doãn la thạch bạch từ ninh giang tôn âu diệp hàn cung đồng phí đường khương tiêu lữ danh".split(" ");
+  var RANK = new Map([...ALSO_GIVEN_NAMES.map((w) => [w, 1]), ...SURNAMES.map((w) => [w, 2])]);
+  var PLAIN_RANK = new Map([...RANK].sort((a, b) => a[1] - b[1]).map(([w, rank]) => [fold(w), rank]));
   var NUMBERING = /^\s*(?:\[\d{1,3}\]|\(\d{1,3}\)|\d{1,3}[.)])\s+/;
   var cleanReference = (s) => s.replace(NUMBERING, "").replace(/\s+/g, " ").trim();
   var NAME = String.raw`\p{Lu}[\p{L}'’\-]+`;
@@ -223,7 +228,7 @@ var NoFear = (() => {
     // World Health Organization 2020,
   ];
   var LOWERCASE_SURNAME = new RegExp(String.raw`^(?:${PARTICLE}\s+)+${NAME2},`, "u");
-  var norm = (s) => normalizeTitle(s).replace(/đ/g, "d");
+  var norm = normalizeTitle;
   var words = (s) => s.split(" ").filter(Boolean);
   var SMALL = /* @__PURE__ */ new Set(["of", "the", "for", "and", "on", "in", "to", "de", "la", "va", "a", "an"]);
   var YEAR = String.raw`(?:1[5-9]|20)\d\d`;

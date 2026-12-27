@@ -5,6 +5,8 @@ import { translator, type Locale } from "../i18n";
 import { parsePaperId, type PaperId } from "./ids";
 import { normalizeTitle, titleSimilarity, CLOSE_THRESHOLD, MATCH_THRESHOLD } from "./match";
 import { harvardItalicTitle } from "./source-type";
+import { firstAuthorName, sameVietnameseName } from "./vietnamese";
+import type { FirstAuthor } from "./first-author";
 
 export const MAX_REFERENCES = 25;
 export const MAX_LIST_LENGTH = 20000;
@@ -54,6 +56,7 @@ export type ParsedReference = {
   shortTitle?: string;
   year?: number;
   firstAuthor?: string;
+  firstAuthorName?: string; // cả tên: "Trần, H. L.", "Trần Hoàng Long". Chỉ dùng để so với tên người Việt
   // Các phần dưới đây để nhận ra loại nguồn (source-type.ts)
   before?: string; // phần đứng trước năm hoặc tên: tác giả
   tail?: string; // phần đứng sau tên: nơi đăng, nhà xuất bản (đã bỏ link)
@@ -147,7 +150,7 @@ export function isAuthorList(s: string): boolean {
 }
 
 export function parseReference(raw: string): ParsedReference {
-  const text = raw.trim();
+  const text = raw.trim().normalize("NFC"); // chữ dán từ PDF hay máy Mac có khi tách rời dấu
   const id = parsePaperId(text);
   const plain = stripLinks(text);
 
@@ -207,12 +210,12 @@ export function parseReference(raw: string): ParsedReference {
   const year = italicYear ?? (yearMatch ? Number(yearMatch[1]) : undefined);
 
   before = before?.replace(/[\s.,]+$/, "");
-  return { raw: text, id, title, shortTitle, year, firstAuthor, before, tail, quoted: inQuotes, shortName };
+  return { raw: text, id, title, shortTitle, year, firstAuthor, firstAuthorName: firstAuthorName(plain), before, tail, quoted: inQuotes, shortName };
 }
 
 // ---------- So trích dẫn với bài tìm được ----------
 
-export type Candidate = { doi: string; title: string; year?: number; firstAuthor?: string; journal?: string; type?: string };
+export type Candidate = FirstAuthor & { doi: string; title: string; year?: number; journal?: string; type?: string };
 
 export type MatchJudgement = {
   status: "found" | "check" | "not_found";
@@ -226,6 +229,16 @@ function sameAuthor(a: string | undefined, b: string | undefined): boolean | und
   const y = normalizeTitle(b).replace(/\s+/g, "");
   if (!x || !y) return undefined;
   return x === y || x.endsWith(y) || y.endsWith(x);
+}
+
+// Tên trong trích dẫn và trong bản ghi, đúng như đem so với nhau
+const authorNames = (ref: ParsedReference, c: Candidate) =>
+  c.vietnameseAuthor ? { cited: ref.firstAuthorName ?? ref.firstAuthor, found: c.vietnameseAuthor } : { cited: ref.firstAuthor, found: c.firstAuthor };
+
+function authorsMatch(ref: ParsedReference, c: Candidate): boolean | undefined {
+  const { cited, found } = authorNames(ref, c);
+  if (c.vietnameseAuthor) return cited ? sameVietnameseName(cited, c.vietnameseAuthor) : undefined;
+  return sameAuthor(cited, found);
 }
 
 export function yearsMatch(cited: number | undefined, found: number | undefined): boolean | undefined {
@@ -243,7 +256,7 @@ function refSimilarity(ref: ParsedReference, title: string): number {
 // Điểm của một kết quả tìm kiếm cho trích dẫn này: độ giống tên bài, cộng thêm khi năm và tác giả khớp
 export function scoreCandidate(ref: ParsedReference, c: Candidate): number {
   const title = refSimilarity(ref, c.title);
-  const bonus = (yearsMatch(ref.year, c.year) ? 0.05 : 0) + (sameAuthor(ref.firstAuthor, c.firstAuthor) ? 0.05 : 0);
+  const bonus = (yearsMatch(ref.year, c.year) ? 0.05 : 0) + (authorsMatch(ref, c) ? 0.05 : 0);
   return title + bonus;
 }
 
@@ -253,7 +266,7 @@ export function scoreCandidate(ref: ParsedReference, c: Candidate): number {
 const WHOLE_WORK = /^(?:book|monograph|edited-book|reference-book|book-chapter|report)$/;
 export function sameSource(ref: ParsedReference, c: Candidate, status: MatchJudgement["status"]): boolean {
   if (status === "not_found") return false;
-  if (sameAuthor(ref.firstAuthor, c.firstAuthor)) return true;
+  if (authorsMatch(ref, c)) return true;
   // Không so được tác giả: bản ghi phải là sách hay báo cáo, không phải một bài trên tạp chí
   if (!WHOLE_WORK.test(c.type ?? "") || refSimilarity(ref, c.title) < MATCH_THRESHOLD) return false;
   return status === "check" || yearsMatch(ref.year, c.year) === true;
@@ -261,7 +274,7 @@ export function sameSource(ref: ParsedReference, c: Candidate, status: MatchJudg
 
 // Đúng tên, đúng năm và đúng tác giả: không cần tìm thêm ở nơi khác
 export function isCertain(ref: ParsedReference, c: Candidate): boolean {
-  return refSimilarity(ref, c.title) >= 0.95 && yearsMatch(ref.year, c.year) === true && sameAuthor(ref.firstAuthor, c.firstAuthor) === true;
+  return refSimilarity(ref, c.title) >= 0.95 && yearsMatch(ref.year, c.year) === true && authorsMatch(ref, c) === true;
 }
 
 export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, locale: Locale = "en"): MatchJudgement {
@@ -269,7 +282,8 @@ export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, local
   if (!c) return { status: "not_found", score: 0, notes: [] };
   const score = refSimilarity(ref, c.title);
   const year = yearsMatch(ref.year, c.year);
-  const author = sameAuthor(ref.firstAuthor, c.firstAuthor);
+  const author = authorsMatch(ref, c);
+  const names = authorNames(ref, c);
   const notes: string[] = [];
   if (year === false) {
     notes.push(
@@ -282,8 +296,8 @@ export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, local
   if (author === false) {
     notes.push(
       t(
-        `First author differs: the reference says ${ref.firstAuthor}, the paper found lists ${c.firstAuthor}.`,
-        `Khác tác giả đầu: trích dẫn ghi ${ref.firstAuthor}, bài tìm được ghi ${c.firstAuthor}.`,
+        `First author differs: the reference says ${names.cited}, the paper found lists ${names.found}.`,
+        `Khác tác giả đầu: trích dẫn ghi ${names.cited}, bài tìm được ghi ${names.found}.`,
       ),
     );
   }
@@ -304,7 +318,8 @@ export function judgeIdMatch(ref: ParsedReference, c: Candidate, locale: Locale 
   const t = translator(locale);
   const notes: string[] = [];
   const year = yearsMatch(ref.year, c.year);
-  const author = sameAuthor(ref.firstAuthor, c.firstAuthor);
+  const author = authorsMatch(ref, c);
+  const names = authorNames(ref, c);
   if (ref.title) {
     const score = refSimilarity(ref, c.title);
     if (score < CLOSE_THRESHOLD) {
@@ -332,8 +347,8 @@ export function judgeIdMatch(ref: ParsedReference, c: Candidate, locale: Locale 
   if (author === false) {
     notes.push(
       t(
-        `First author differs: the reference says ${ref.firstAuthor}, the paper lists ${c.firstAuthor}.`,
-        `Khác tác giả đầu: trích dẫn ghi ${ref.firstAuthor}, bài này ghi ${c.firstAuthor}.`,
+        `First author differs: the reference says ${names.cited}, the paper lists ${names.found}.`,
+        `Khác tác giả đầu: trích dẫn ghi ${names.cited}, bài này ghi ${names.found}.`,
       ),
     );
   }

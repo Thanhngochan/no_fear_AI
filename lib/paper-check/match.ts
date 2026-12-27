@@ -15,6 +15,7 @@ export function normalizeTitle(s: string): string {
     .normalize("NFKD")
     .replace(/\p{M}+/gu, "")
     .toLowerCase()
+    .replace(/đ/g, "d") // "đ" không phải chữ d thêm dấu nên phải đổi riêng
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
