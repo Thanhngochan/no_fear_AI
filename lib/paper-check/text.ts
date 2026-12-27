@@ -8,6 +8,7 @@ export function cleanText(s: string | undefined | null): string {
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
+    .normalize("NFC") // có nơi gửi chữ và dấu tách rời ("e" + dấu mũ)
     .trim();
 }
 

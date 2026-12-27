@@ -57,7 +57,7 @@ test("BibTeX, tên người: tổ chức không bị tách, Jr., họ có chữ 
       { given: "Hân", family: "Nguyễn Thị" },
     ],
   }));
-  assert.ok(e.includes("author = {{World Health Organization} and {Centers for Disease Control and Prevention} and King, Jr., Martin L. and Nguyễn Thị, Hân},"), e);
+  assert.ok(e.includes("author = {{World Health Organization} and {Centers for Disease Control and Prevention} and King, Jr., Martin L. and Nguyễn, Thị Hân},"), e); // họ và tên bị tách sai được ghép lại (vietnamese.ts)
   assert.match(entry("10.1/v", article({ author: [{ given: "Đức", family: "Đặng" }] })), /^@article\{Dang2015_v,/);
 });
 

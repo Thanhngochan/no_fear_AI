@@ -3,6 +3,8 @@
 // Hàm thuần, không gọi mạng. Thiếu dữ liệu thì ghi vào `notes`, không tự đoán.
 import type { Translate } from "../i18n";
 import { cleanText, SMALL_WORDS, venueCase } from "./text";
+import { readVietnameseNames, type RawName, type VietnameseName } from "./vietnamese";
+import { crossrefName, openAlexName } from "./first-author";
 import type { CrossrefPerson, CrossrefWork, DateParts, Fetched, OpenAlexWork } from "./sources";
 
 // tổ chức: chỉ có family; suffix = "Jr."; given = tên đầy đủ, chỉ dùng cho file Zotero (cite-bibtex.ts)
@@ -72,6 +74,22 @@ export function splitFullName(name: string): Person | null {
   return { family: words.slice(at).join(" "), initials: initialsOf(given), ...(given ? { given } : {}) };
 }
 
+const fromVietnamese = (n: VietnameseName): Person => ({ family: n.family, initials: initialsOf(n.given), ...(n.given ? { given: n.given } : {}) });
+
+// Đọc cả danh sách tác giả. Tên Việt hay bị lưu đảo họ và tên hoặc gộp vào một ô (vietnamese.ts);
+// tên không chắc thì giữ như cũ và thêm lời nhắc vào `notes`.
+function readPeople<T>(list: T[], raw: (x: T) => RawName, plain: (x: T) => Person | null, title: string, notes: string[], t: Translate): Person[] {
+  const names = readVietnameseNames(list.map(raw), title);
+  const unsure = names.flatMap((n) => (n && !n.sure ? [n.full] : []));
+  if (unsure.length) {
+    notes.push(t(
+        `The database does not make clear which word is the surname in: ${unsure.join("; ")}. Compare the names with the paper.`,
+        `Cơ sở dữ liệu không cho biết rõ đâu là họ trong tên: ${unsure.join("; ")}. Bạn so lại tên với bài gốc nhé.`,
+      ));
+  }
+  return list.map((x, i) => (names[i]?.sure ? fromVietnamese(names[i]) : plain(x))).filter(present);
+}
+
 const present = <T>(x: T | null | undefined): x is T => x !== null && x !== undefined;
 
 // ---------- Đọc dữ liệu ----------
@@ -132,6 +150,7 @@ function readCrossref(doi: string, c: CrossrefWork, t: Translate): Source | null
   if (!kind || !title) return null;
 
   const notes: string[] = [];
+  const people = (list: CrossrefPerson[] | undefined) => readPeople(list ?? [], crossrefName, fromCrossref, title, notes, t);
   const online = yearOf(c.published) ?? yearOf(c.issued);
   const print = yearOf(c["published-print"]);
   if (print && online && print !== online) {
@@ -143,8 +162,8 @@ function readCrossref(doi: string, c: CrossrefWork, t: Translate): Source | null
   return {
     kind,
     ...(c.type === "report" ? { report: true } : {}),
-    authors: (c.author ?? []).map(fromCrossref).filter(present),
-    editors: (c.editor ?? []).map(fromCrossref).filter(present),
+    authors: people(c.author),
+    editors: people(c.editor),
     year: print ?? online,
     title,
     container: tidy(c["container-title"]?.[0]) ?? tidy(c.institution?.[0]?.name),
@@ -171,14 +190,15 @@ export function arxivYear(doi: string): number | undefined {
 function readOpenAlex(doi: string, o: OpenAlexWork, t: Translate): Source | null {
   const title = cleanTitle(cleanText(o.display_name));
   if (!title) return null;
+  const notes = [t(
+      "Surnames and initials were split automatically. Compare them with the paper.",
+      "Họ và chữ viết tắt của tên được tách tự động. Bạn so lại với bài gốc nhé.",
+    )];
   const base = {
-    authors: (o.authorships ?? []).map((a) => splitFullName(a.author?.display_name ?? "")).filter(present),
+    authors: readPeople(o.authorships ?? [], openAlexName, (a) => splitFullName(a.author?.display_name ?? ""), title, notes, t),
     editors: [],
     title,
-    notes: [t(
-        "Surnames and initials were split automatically. Compare them with the paper.",
-        "Họ và chữ viết tắt của tên được tách tự động. Bạn so lại với bài gốc nhé.",
-      )],
+    notes,
   };
   if (/^10\.48550\/arxiv\./i.test(doi)) {
     return {

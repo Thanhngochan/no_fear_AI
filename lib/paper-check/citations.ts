@@ -145,7 +145,7 @@ export function splitList(text: string): string[] {
 
 // ---------- Đọc danh sách nguồn ----------
 
-const norm = (s: string) => normalizeTitle(s).replace(/đ/g, "d");
+const norm = normalizeTitle;
 const words = (s: string) => s.split(" ").filter(Boolean);
 const SMALL = new Set(["of", "the", "for", "and", "on", "in", "to", "de", "la", "va", "a", "an"]);
 

@@ -4,6 +4,7 @@
 // - Open Library: sách (open-library.ts)
 // Khoá OpenAlex (miễn phí) đặt trong biến môi trường OPENALEX_API_KEY, không bao giờ gửi xuống trình duyệt.
 import { doiPath } from "./doi";
+import { crossrefFirstAuthor, openAlexFirstAuthor, type FirstAuthor } from "./first-author";
 import { pacer, type Pace } from "./pace";
 import { cleanText } from "./text";
 
@@ -119,12 +120,11 @@ export type OpenAlexWork = {
   abstract_inverted_index?: Record<string, number[]> | null; // từng từ kèm các vị trí của nó
 };
 
-export type SearchHit = {
+export type SearchHit = FirstAuthor & {
   doi: string;
   title: string;
   journal?: string;
   year?: number;
-  firstAuthor?: string;
   type?: string;
 };
 
@@ -222,17 +222,14 @@ export async function searchCrossref(query: string): Promise<Fetched<SearchHit[]
   if (r.status !== "ok") return r;
   const hits = (r.data.message?.items ?? [])
     .filter((w) => w.DOI && w.title?.[0])
-    .map((w) => {
-      const a = w.author?.[0];
-      return {
-        doi: w.DOI.toLowerCase(),
-        title: cleanText(w.title![0]),
-        journal: cleanText(w["container-title"]?.[0]) || undefined,
-        year: w.issued?.["date-parts"]?.[0]?.[0] ?? undefined,
-        firstAuthor: a ? cleanText(a.family ?? a.name) || undefined : undefined,
-        type: w.type,
-      };
-    });
+    .map((w) => ({
+      doi: w.DOI.toLowerCase(),
+      title: cleanText(w.title![0]),
+      journal: cleanText(w["container-title"]?.[0]) || undefined,
+      year: w.issued?.["date-parts"]?.[0]?.[0] ?? undefined,
+      ...crossrefFirstAuthor(w.author, w.title![0]),
+      type: w.type,
+    }));
   return { status: "ok", data: hits };
 }
 
@@ -246,18 +243,14 @@ export async function searchOpenAlex(query: string): Promise<Fetched<SearchHit[]
   if (r.status !== "ok") return r;
   const hits = (r.data.results ?? [])
     .filter((w) => w.doi && w.display_name)
-    .map((w) => {
-      const name = w.authorships?.[0]?.author?.display_name;
-      return {
-        doi: w.doi!.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").toLowerCase(),
-        title: cleanText(w.display_name),
-        journal: cleanText(w.primary_location?.source?.display_name) || undefined,
-        year: w.publication_year ?? undefined,
-        // Chỉ lấy họ (từ cuối) cho gọn, giống kết quả Crossref
-        firstAuthor: name ? cleanText(name).split(" ").pop() : undefined,
-        type: w.type,
-      };
-    });
+    .map((w) => ({
+      doi: w.doi!.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").toLowerCase(),
+      title: cleanText(w.display_name),
+      journal: cleanText(w.primary_location?.source?.display_name) || undefined,
+      year: w.publication_year ?? undefined,
+      ...openAlexFirstAuthor(w.authorships, w.display_name),
+      type: w.type,
+    }));
   return { status: "ok", data: hits };
 }
 
