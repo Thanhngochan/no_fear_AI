@@ -1,6 +1,6 @@
 # Reference Check trong Google Docs
 
-Thanh bên trong Google Docs: tìm mục References trong bài, gửi các trích dẫn tới `https://www.no-fear.dev/api/reference-check`, rồi báo nguồn nào có thật, cần xem lại, không tìm thấy hoặc đã bị rút lại. Nút thứ hai so trích dẫn trong bài với danh sách đó ngay trong thanh bên, không gửi gì đi. Công cụ chỉ đọc, không sửa bài.
+Thanh bên trong Google Docs: tìm mục References trong bài, gửi các trích dẫn tới `https://www.no-fear.dev/api/reference-check`, rồi báo nguồn nào có thật, cần xem lại, không tìm thấy hoặc đã bị rút lại. Công cụ chỉ đọc, không sửa bài.
 
 ## Cài để dùng thử (khoảng 5 phút, làm trên máy tính)
 
@@ -12,6 +12,10 @@ Thanh bên trong Google Docs: tìm mục References trong bài, gửi các tríc
 6. Sau vài giây có menu **No Fear AI** cạnh menu Help. Chọn **Reference Check**. Lần đầu Google hỏi quyền; cho phép rồi mở lại menu một lần nữa.
 
 `appsscript.json` là danh sách quyền (chỉ tài liệu đang mở và thanh bên). Dùng thử thì không cần dán file này, vì dòng `@OnlyCurrentDoc` trong `Code.gs` đã giới hạn quyền. Khi đăng lên Marketplace thì cần.
+
+## So trích dẫn trong bài
+
+Nút thứ hai so trích dẫn trong bài với danh sách nguồn ngay trong thanh bên, không gửi gì đi. Phần này cần cả `Code.gs` lẫn `Sidebar.html` bản mới.
 
 ## Khi sửa mã
 
