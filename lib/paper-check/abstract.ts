@@ -49,14 +49,21 @@ function decode(s: string): string {
 
 // "10<sup>-3</sup>" mà chỉ bỏ thẻ sẽ thành "10-3", tức là sai số liệu
 const raise = (s: string) =>
-  s.replace(/<(?:jats:)?sup\b[^>]*>([^<]*)<\/(?:jats:)?sup>/gi, (_, inner: string) =>
+  s.replace(/<sup\b[^>]*>([^<]*)<\/sup>/gi, (_, inner: string) =>
     /^[\d+\-−–\s]+$/.test(inner) ? Array.from(inner.trim(), (c) => SUPERSCRIPT[c] ?? c).join("") : inner,
   );
 
 // Thẻ HTML còn sót lại sau khi giải mã. Chỉ bỏ thẻ quen thuộc, vì "<" cũng có thể là dấu bé hơn ("p < 0.05")
-const LEFTOVER_TAG = /<\/?(?:jats:)?(?:i|b|u|em|strong|sub|sup|p|br|span|div|italic|bold|sc|title|sec)(?:\s[^<>]*)?\/?>/gi;
+const LEFTOVER_TAG = /<\/?(?:i|b|u|em|strong|sub|sup|p|br|span|div|italic|bold|sc|title|sec)(?:\s[^<>]*)?\/?>/gi;
 
-const tidy = (s: string) => raise(decode(s)).replace(LEFTOVER_TAG, "").replace(/\s+/g, " ").trim();
+// Quanh chữ nghiêng hay có khoảng trắng thừa: "( <i>N</i> = 20)", "<i>Science</i> , this issue"
+const tidy = (s: string) =>
+  raise(decode(s))
+    .replace(LEFTOVER_TAG, "")
+    .replace(/\s+/g, " ")
+    .replace(/([(\[]) /g, "$1")
+    .replace(/ ([,;.)\]])(?=[\s,;.)]|$)/g, "$1")
+    .trim();
 
 // Chữ "Abstract" nhà xuất bản để ngay đầu đoạn. Giữ nguyên "Abstract Expressionism..." hay "Summary statistics..."
 const LABEL =
@@ -85,18 +92,22 @@ function finish(paragraphs: string[]): string[] | null {
 const BREAK = "\u0001";
 const HEADING = "\u0002";
 // Số mũ, phân số, căn... mà chỉ bỏ thẻ thì thành số khác, nên cả công thức được thay bằng "[formula]"
-const LAYOUT_MATH = /<(?:mml:)?(?:msup|msubsup|mfrac|msqrt|mroot|mtable|mover|munder|munderover)\b/i;
+const LAYOUT_MATH = /<(?:msup|msubsup|mfrac|msqrt|mroot|mtable|mover|munder|munderover)\b/i;
 
 // Crossref: JATS XML, ví dụ <jats:sec><jats:title>Background</jats:title><jats:p>...</jats:p></jats:sec>
 export function readJats(xml: string): string[] | null {
-  const hasMathml = /<(?:mml:)?math\b/i.test(xml);
-  const blocks = xml
+  const plain = xml
+    // Bỏ tiền tố của thẻ. Mỗi nhà xuất bản đặt một kiểu: jats:p, mml:math, có nơi mỗi công thức một chữ (a:math, c:math)
+    .replace(/<(\/?)[\w-]+:/g, "<$1")
+    .replace(/<title\s*\/>/gi, "");
+  const hasMathml = /<math\b/i.test(plain);
+  const blocks = plain
     // Mỗi công thức hay có cả bản LaTeX lẫn MathML: chỉ giữ một
-    .replace(/<(?:jats:)?tex-math\b[\s\S]*?<\/(?:jats:)?tex-math>/gi, hasMathml ? "" : "[formula]")
-    .replace(/<(?:mml:)?annotation\b[\s\S]*?<\/(?:mml:)?annotation>/gi, "")
-    .replace(/<((?:mml:)?math)\b[\s\S]*?<\/\1>/gi, (math) => (LAYOUT_MATH.test(math) ? "[formula]" : math.replace(/>\s+</g, "><")))
-    .replace(/<(?:jats:)?title\b[^>]*>([\s\S]*?)<\/(?:jats:)?title>/gi, `${BREAK}${HEADING}$1${BREAK}`)
-    .replace(/<\/?(?:jats:)?(?:p|sec|list|list-item|disp-formula|break)\b[^>]*>/gi, BREAK)
+    .replace(/<tex-math\b[\s\S]*?<\/tex-math>/gi, hasMathml ? "" : "[formula]")
+    .replace(/<annotation\b[\s\S]*?<\/annotation>/gi, "")
+    .replace(/<math\b[\s\S]*?<\/math>/gi, (math) => (LAYOUT_MATH.test(math) ? "[formula]" : math.replace(/>\s+</g, "><")))
+    .replace(/<title\b[^>]*>([\s\S]*?)<\/title>/gi, `${BREAK}${HEADING}$1${BREAK}`)
+    .replace(/<\/?(?:p|sec|list|list-item|disp-formula|break)\b[^>]*>/gi, BREAK)
     .split(BREAK);
   const out: string[] = [];
   let heading = "";

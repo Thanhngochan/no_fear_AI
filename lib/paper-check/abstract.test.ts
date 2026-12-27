@@ -32,6 +32,17 @@ test("Số liệu không bị đổi nghĩa: dấu bé hơn, số mũ, công th�
     `<jats:p>${LONG} We use <jats:inline-formula><jats:alternatives><jats:tex-math>$$x^2$$</jats:tex-math><mml:math><mml:msup><mml:mi>x</mml:mi><mml:mn>2</mml:mn></mml:msup></mml:math></jats:alternatives></jats:inline-formula> and <mml:math> <mml:mi>k</mml:mi> <mml:mo>=</mml:mo> <mml:mn>5</mml:mn> </mml:math>.</jats:p>`,
   )!;
   assert.match(math, /We use \[formula\] and k=5\.$/);
+  // Có thật ở bài phát hiện sóng hấp dẫn (10.1103/PhysRevLett.116.061102): mỗi công thức một tiền tố, tên mục để trống
+  const [strain] = readJats(
+    `<jats:p>${LONG} A strain of\n <a:math xmlns:a="x">\n <a:mn>1.0</a:mn> <a:msup> <a:mn>10</a:mn> <a:mrow><a:mo>−</a:mo><a:mn>21</a:mn></a:mrow> </a:msup> </a:math>\n and <c:math xmlns:c="x"> <c:mn>5.1</c:mn> <c:mi>σ</c:mi> </c:math>\n .</jats:p><jats:sec><jats:title/></jats:sec>`,
+  )!;
+  assert.match(strain, /A strain of \[formula\] and 5\.1σ\.$/);
+});
+
+test("Bỏ khoảng trắng thừa quanh chữ nghiêng (có thật ở bài của PNAS và Science)", () => {
+  const [text] = readJats(`<jats:p>${LONG} A massive ( <jats:italic>N</jats:italic> = 689,003) test, p = .05 .</jats:p><jats:p> <jats:italic>Science</jats:italic> , this issue p. 1146</jats:p>`)!;
+  assert.match(text, /A massive \(N = 689,003\) test, p = \.05\.$/);
+  assert.equal(readJats(`<jats:p>${LONG}</jats:p><jats:p> <jats:italic>Science</jats:italic> , this issue p. 1146</jats:p>`)![1], "Science, this issue p. 1146");
 });
 
 test("Không hiện chỗ trống, chữ giữ chỗ; cắt phần quá dài ở cuối từ", () => {
