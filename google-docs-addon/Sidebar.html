@@ -907,8 +907,32 @@ var NoFear = (() => {
       acts.appendChild(report);
     }
     li.appendChild(acts);
+    if (r.status === 'found' && r.match) li.appendChild(abstractBox(r));
     if (r.citation) li.appendChild(harvard(r));
     return li;
+  }
+
+  // Tóm tắt của bài, để người viết tự xem bài có nói đúng điều mình trích không (giống components/PaperAbstract.tsx).
+  // Server chỉ gửi tóm tắt khi nguồn cho phép hiện.
+  function abstractBox(r) {
+    var box = el('div');
+    box.appendChild(el('p', 'det', t('Does this paper really say what you cite it for?', 'Bài này có thật sự nói điều bạn trích không?')));
+    if (r.abstract) {
+      var more = el('details');
+      more.appendChild(el('summary', '', t('Read the abstract', 'Đọc tóm tắt của bài')));
+      var text = el('div', 'cite');
+      r.abstract.text.forEach(function (p) { text.appendChild(el('p', '', p)); });
+      more.appendChild(text);
+      more.appendChild(el('p', 'det', r.abstract.credit + ' ' + t('It is only a summary, so read the paper before you cite it.', 'Đây chỉ là bản rút gọn, nên bạn đọc bài gốc trước khi trích dẫn.')));
+      box.appendChild(more);
+    } else {
+      box.appendChild(el('p', 'det', t('We have no abstract to show for this paper. Read it at the source.', 'Bài này không có tóm tắt để hiện ở đây. Bạn đọc ở trang gốc nhé.')));
+    }
+    var open = el('a', 'link', t('Open the original paper', 'Mở bài gốc'));
+    open.href = 'https://doi.org/' + encodeURIComponent(r.match.doi).replace(/%2F/gi, '/');
+    open.rel = 'noopener noreferrer';
+    box.appendChild(open);
+    return box;
   }
 
   function harvard(r) {
