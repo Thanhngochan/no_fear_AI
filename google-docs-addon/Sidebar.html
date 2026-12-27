@@ -95,11 +95,111 @@ var NoFear = (() => {
   var ARXIV_PREFIXED = new RegExp(String.raw`\barxiv\s*:\s*${ID}(?!\w|\.\d)`, "i");
   var ARXIV_URL = new RegExp(String.raw`\barxiv\.org\/(?:abs|pdf|html)\/${ID}(?:\.pdf)?(?!\w|\.\d)`, "i");
   var ARXIV_BARE = new RegExp(String.raw`^${NEW_ID}$`, "i");
+  var KNOWN_PUBLISHERS = [
+    "Academic Press",
+    "Addison[- ]Wesley",
+    "Allen (?:& Unwin|Lane)",
+    "American Psychiatric (?:Association|Publishing)",
+    "American Psychological Association",
+    "Bantam",
+    "Blackwell",
+    "Bloomsbury(?: Academic)?",
+    "Cengage(?: Learning)?",
+    "Crown",
+    "Doubleday",
+    "Edward Elgar",
+    "Elsevier",
+    "Farrar,? Straus,? (?:and|&) Giroux",
+    "Hachette",
+    "Harper(?:Collins| & Row| Perennial| Business)?",
+    "Harvill Secker",
+    "Heinemann",
+    "Houghton Mifflin(?: Harcourt)?",
+    "John Wiley(?: (?:&|and) Sons)?",
+    "Jossey[- ]Bass",
+    "Knopf",
+    "Kogan Page",
+    "Lippincott Williams (?:&|and) Wilkins",
+    "Little,? Brown(?: and Company)?",
+    "Macmillan(?: Education| Learning)?",
+    "McGraw[- ]Hill(?: Education)?",
+    "O[’']Reilly(?: Media)?",
+    "Palgrave(?: Macmillan)?",
+    "Pearson(?: Education| Australia)?",
+    "Pelican",
+    "Penguin(?: Books| Random House| Classics| Press)?",
+    "Picador",
+    "Prentice[- ]Hall",
+    "Random House",
+    "Riverhead",
+    "Routledge",
+    "Rowman (?:&|and) Littlefield",
+    "SAGE(?: Publications)?",
+    "Sage(?: Publications)?",
+    "Scribner",
+    "Simon (?:&|and) Schuster",
+    "Springer(?: Nature| International Publishing)?",
+    "Taylor (?:&|and) Francis",
+    "Vintage",
+    "Viking",
+    "W\\.? ?W\\.? Norton(?: (?:&|and) Company)?",
+    "Norton",
+    "Wadsworth",
+    "Wiley(?:[- ]Blackwell)?",
+    "Wolters Kluwer(?: Health)?",
+    "Worth(?: Publishers)?"
+  ].join("|");
+  var WORD = String.raw`\p{Lu}[\p{L}'’.\-]*`;
+  var ANY_PUBLISHER = String.raw`(?!Associated|Nature|[^.:;]*\bReview of)(?:The )?${WORD}(?: (?:${WORD}|&|and|of|for)){0,4} (?:Press|Publishers|Publishing(?: House| Group| Company)?|Publications|Books|Verlag)`;
+  var PUBLISHER = String.raw`(?:(?:${KNOWN_PUBLISHERS})|${ANY_PUBLISHER}|(?:NXB|Nxb|Nhà xuất bản|Nhà Xuất Bản) [\p{L} ]{2,40})(?:,? (?:Inc|Ltd|Co|LLC)\.?)?`;
+  var KNOWN_ORGS = [
+    "World Health Organization",
+    "WHO",
+    "OECD",
+    "Organisation for Economic Co-operation and Development",
+    "UNESCO",
+    "UNICEF",
+    "United Nations",
+    "World Bank(?: Group)?",
+    "International Monetary Fund",
+    "IMF",
+    "World Economic Forum",
+    "European Union",
+    "International Labou?r Organi[sz]ation",
+    "Australian Government",
+    "Centers for Disease Control and Prevention",
+    "McKinsey(?: & Company| Global Institute)?",
+    "Deloitte(?: Insights)?",
+    "PwC",
+    "KPMG",
+    "Gartner",
+    "RAND(?: Corporation)?",
+    "Productivity Commission",
+    // Nhiều tổ chức đứng tên là "United Nations ... Programme/Fund"
+    String.raw`United Nations [\p{L} ,]{3,60}`
+  ].join("|");
+  var ANY_ORG = String.raw`(?:(?:${WORD} ){0,3}(?:Department|Ministry|Office|Bureau) (?:of|for) [\p{L}' ,&]{3,70}|(?:${WORD} |of |and |for |on |the ){1,7}(?:Department|Commission|Council|Institute|Institution|Agency|Foundation|Authority|Research Cent(?:er|re))|(?:Bộ|Tổng cục|Ủy ban|Uỷ ban) [\p{L} ]{2,60})`;
+  var ORG = String.raw`(?:The |the )?(?:${KNOWN_ORGS}|${ANY_ORG})(?: \(\p{Lu}{2,10}\))?`;
+  var PLACE = String.raw`\p{Lu}[\p{L} .,'’\-]{1,40}`;
+  var only = (name) => new RegExp(String.raw`^(?:${PLACE}: ?)?${name}(?:, ${PLACE})?$`, "u");
+  var ONLY_PUBLISHER = only(PUBLISHER);
+  var ONLY_ORG = only(ORG);
+  var ENDS_WITH_PUBLISHER = new RegExp(String.raw`(?:^|[.,:] )${PUBLISHER}(?:, ${PLACE})?$`, "u");
+  var ORG_AUTHOR = new RegExp(String.raw`^${ORG}$`, "u");
+  var HARVARD_STOP = new RegExp(String.raw`^(?:${PUBLISHER}|${ORG}|.*\b\d{1,2}(?:st|nd|rd|th) edn?\b.*|(?:viewed|accessed)\b.*)$`, "u");
+  var MONTH = String.raw`(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?`;
+  var DATE = String.raw`(?:\d{1,2} ${MONTH},? \d{4}|${MONTH} \d{1,2},? \d{4}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{4}-\d\d-\d\d)`;
+  var SEEN_ON = new RegExp(String.raw`(?:\b(?:retrieved|accessed|viewed)(?: on)?|truy cập(?: ngày| lần cuối)?):? ${DATE}(?:,? from)?`, "iu");
+  var DAY_IN_YEAR = new RegExp(String.raw`\(\d{4}[a-z]?, (?:${MONTH} \d{1,2}|\d{1,2} ${MONTH})\)`, "i");
   var NUMBERING = /^\s*(?:\[\d{1,3}\]|\(\d{1,3}\)|\d{1,3}[.)])\s+/;
   var cleanReference = (s) => s.replace(NUMBERING, "").replace(/\s+/g, " ").trim();
   var NAME = String.raw`\p{Lu}[\p{L}'’\-]+`;
   var AUTHOR_COMMA = new RegExp(String.raw`^((?:(?:van|von|de|der|den|da|di|du|le|la)\s+)*${NAME}(?:[\s-]${NAME})?)\s*,\s*\p{Lu}`, "u");
   var AUTHOR_INITIALS_FIRST = new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*(${NAME})`, "u");
+  var LEADING_AUTHORS = new RegExp(
+    String.raw`^(?:(?:${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}, )*${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}\. (?=\p{L}{2})|(?:(?:\p{Lu}\.[\s-]?)+${NAME}(?:, and |, | and ))+(?=\p{L}{2}))`,
+    "u"
+  );
   var AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
   function isAuthorList(s) {
     const words2 = s.replace(/[,&;]/g, " ").split(/\s+/).filter(Boolean);
@@ -546,7 +646,7 @@ var NoFear = (() => {
     }
   }
   var SURNAME = String.raw`(?:${PARTICLE}\s+)*${NAME2}(?:[\s-]${NAME2}){0,2}`;
-  var DATE = String.raw`(?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.?|in press|forthcoming`;
+  var DATE2 = String.raw`(?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.?|in press|forthcoming`;
   var PERSON = [
     new RegExp(String.raw`^${SURNAME},\s*(?:\p{Lu}\.|\p{Lu}{1,3}(?=[\s,&.]))`, "u"),
     // Smith, J. / Smith, J 2020
@@ -558,16 +658,16 @@ var NoFear = (() => {
     // Smith, John. / Smith, John, and
   ];
   var TITLE = [
-    new RegExp(String.raw`^\p{Lu}[^()]{1,250}\((?:${DATE})(?:,[^)]{0,30})?\)\s*[.,:]?\s*(?=["“'‘*_\p{Lu}\d])`, "u"),
+    new RegExp(String.raw`^\p{Lu}[^()]{1,250}\((?:${DATE2})(?:,[^)]{0,30})?\)\s*[.,:]?\s*(?=["“'‘*_\p{Lu}\d])`, "u"),
     // Tổ chức (2020). Tên
     new RegExp(String.raw`^\p{Lu}[^().\d]{1,120}\.?\s(?:19|20)\d\d[a-z]?[,.]\s*["“'‘*_\p{Lu}]`, "u"),
     // Tổ chức 2020, Tên
     /^["“][^"”]{8,300}[,.?!]?["”]/
     // "Tên bài." Trang web, 2020
   ];
-  var HAS_DATE = new RegExp(String.raw`(?<!\d)(?:${DATE})(?!\d)`, "i");
+  var HAS_DATE = new RegExp(String.raw`(?<!\d)(?:${DATE2})(?!\d)`, "i");
   var HAS_LINK = /https?:\/\/|www\.|\b10\.\d{4,9}\/|\barxiv:/i;
-  var SENTENCE = new RegExp(String.raw`\((?:${DATE})[^)]{0,40}\)(?:['’]s)?,?\s+(?!pp?\b|no\b|vol\b|doi\b|https?\b|in\b|edn?\b|eds?\b|arxiv\b|trang\b|tr\b)\p{Ll}{2,}`, "u");
+  var SENTENCE = new RegExp(String.raw`\((?:${DATE2})[^)]{0,40}\)(?:['’]s)?,?\s+(?!pp?\b|no\b|vol\b|doi\b|https?\b|in\b|edn?\b|eds?\b|arxiv\b|trang\b|tr\b)\p{Ll}{2,}`, "u");
   var PROSE = /(?<![\p{L}'’])(?:is|are|was|were|be|been|has|have|had|this|these|those|that|which|we|our|i|my|it|they|their|he|she|his|her|because|however|therefore|although|also|may|might|would|could|should|will|cannot|not|argues?|argued|shows?|showed|suggests?|suggested|found|claims?|là|được|này|rằng|những|nhưng|mình|tôi|chúng|vì|nên|đã|sẽ|cũng|không|thì|mà)(?![\p{L}'’])/giu;
   function looksLikeReference(raw, inList = true) {
     const text = cleanReference(raw).replace(/^[-–•*_\s]+/, "");
