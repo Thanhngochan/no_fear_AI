@@ -24,19 +24,23 @@ import {
 import {
   judgeIdMatch,
   judgeMatch,
+  sameSource,
   scoreCandidate,
   type Candidate,
   type MatchJudgement,
   type ParsedReference,
 } from "./references";
+import { selfCheck, sourceType, type SelfCheck } from "./source-type";
 
-export type RefStatus = "found" | "check" | "not_found" | "retracted" | "error";
+// unsupported = sách, báo cáo, trang web: không có trong Crossref/OpenAlex cũng không nói lên điều gì
+export type RefStatus = "found" | "check" | "not_found" | "retracted" | "unsupported" | "error";
 
 export type RefResult = {
   raw: string;
   status: RefStatus;
   match?: Candidate;
   notes: string[];
+  links?: SelfCheck["links"]; // nơi để tự kiểm tra, có khi status là "unsupported" hoặc "not_found"
   citation?: HarvardCitation;
   apa?: ApaCitation; // có trong cùng những trường hợp như `citation`
 };
@@ -176,11 +180,19 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale): Promise<Ref
     year: h.year,
     firstAuthor: h.firstAuthor,
     journal: h.journal,
+    type: h.type,
   }));
   const best = candidates
     .map((c) => ({ c, s: scoreCandidate(ref, c) }))
     .sort((a, b) => b.s - a.s)[0]?.c;
-  if (!best || judgeMatch(ref, best).status === "not_found") {
+  // Chỉ xét loại nguồn SAU khi đã tra: nhiều cuốn sách và báo cáo có trong Crossref, khi đó vẫn báo "Found" như thường
+  const type = sourceType(ref);
+  const first = best ? judgeMatch(ref, best).status : "not_found";
+  if (type && !(best && sameSource(ref, best, first))) {
+    const { notes, links } = selfCheck(type, ref, locale);
+    return { raw: ref.raw, status: "unsupported", notes, links };
+  }
+  if (!best || first === "not_found") {
     return {
       raw: ref.raw,
       status: "not_found",
@@ -200,9 +212,32 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale): Promise<Ref
   return report ? withCitation(withFlags(result, report, locale), j, report, crWork, oaWork, locale) : result;
 }
 
+// "Not found" có thể do trích dẫn thiếu DOI hoặc viết lệch định dạng, nên chỉ cho người dùng bước tiếp theo
+export function withNextStep(result: RefResult, ref: ParsedReference, locale: Locale): RefResult {
+  const t = translator(locale);
+  const name = ref.title ?? ref.shortName ?? ref.raw.slice(0, 200);
+  return {
+    ...result,
+    notes: [
+      ...result.notes,
+      ref.id
+        ? t(
+            "Next step: search the title on Google Scholar. If you can't find it anywhere, don't cite it.",
+            "Bước tiếp theo: tìm tên bài trên Google Scholar. Nếu tìm ở đâu cũng không thấy thì đừng trích dẫn.",
+          )
+        : t(
+            "Next step: try adding the DOI, or search the title on Google Scholar. If you can't find it anywhere, don't cite it.",
+            "Bước tiếp theo: thử thêm DOI, hoặc tìm tên bài trên Google Scholar. Nếu tìm ở đâu cũng không thấy thì đừng trích dẫn.",
+          ),
+    ],
+    links: [{ label: t("Search Google Scholar", "Tìm trên Google Scholar"), url: `https://scholar.google.com/scholar?q=${encodeURIComponent(name)}` }],
+  };
+}
+
 export async function lookupReference(ref: ParsedReference, locale: Locale = "en"): Promise<RefResult> {
   try {
-    return ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale);
+    const result = ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale);
+    return result.status === "not_found" ? withNextStep(result, ref, locale) : result;
   } catch {
     return { raw: ref.raw, status: "error", notes: [] };
   }

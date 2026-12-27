@@ -22,10 +22,11 @@ const statusOf = (t: Translate): Record<RefStatus, { label: string; level: strin
   check: { label: t("Check this", "Cần xem lại"), level: "caution", icon: "!" },
   not_found: { label: t("Not found", "Không tìm thấy"), level: "red", icon: "✕" },
   retracted: { label: t("Retracted", "Đã bị rút lại"), level: "red", icon: "✕" },
+  unsupported: { label: t("We can't check this type here", "Loại này không kiểm tra được ở đây"), level: "unknown", icon: "?" },
   error: { label: t("Could not check", "Chưa kiểm tra được"), level: "unknown", icon: "?" },
 });
 
-const ORDER: RefStatus[] = ["retracted", "not_found", "check", "found", "error"];
+const ORDER: RefStatus[] = ["retracted", "not_found", "check", "unsupported", "found", "error"];
 
 export function ReferenceCheckForm() {
   const locale = useLocale();
@@ -283,6 +284,15 @@ function Results({
             ) : null}
             {r.citation ? (
               <HarvardReference citation={r.citation} check={r.status === "check"} onCopied={recordCopy("copy_harvard_one")} />
+            ) : null}
+            {r.links?.length ? (
+              <p className="pc-links">
+                {r.links.map((l) => (
+                  <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow">
+                    {l.label} ↗
+                  </a>
+                ))}
+              </p>
             ) : null}
             {r.match ? (
               <p className="pc-links">

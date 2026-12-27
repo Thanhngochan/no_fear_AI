@@ -207,18 +207,19 @@ export type ApaItem = { citation: ApaCitation; check: boolean }; // check = ngu�
 export type ApaListResult = {
   items: ApaItem[];
   duplicates: number; // nguồn trùng, đã gộp
-  leftOut: { notFound: number; retracted: number; error: number; unsafe: number }; // unsafe: không chắc là bài nào, hoặc loại chưa hỗ trợ
+  leftOut: { notFound: number; retracted: number; unsupported: number; error: number; unsafe: number }; // unsafe: không chắc là bài nào, hoặc loại chưa hỗ trợ
 };
 
 // Đổi quy tắc chọn ở đây thì sửa cả apaBox() trong google-docs-addon/Sidebar.html (Google không import được file này).
 // Lấy "Found" và "Check this" có trích dẫn an toàn (reference-lookup.ts quyết định), bỏ trùng, xếp A–Z
 export function apaList(results: { status: RefStatus; apa?: ApaCitation }[]): ApaListResult {
   const byDoi = new Map<string, ApaItem>();
-  const leftOut = { notFound: 0, retracted: 0, error: 0, unsafe: 0 };
+  const leftOut = { notFound: 0, retracted: 0, unsupported: 0, error: 0, unsafe: 0 };
   let duplicates = 0;
   for (const { status, apa } of results) {
     if (status === "not_found") leftOut.notFound++;
     else if (status === "retracted") leftOut.retracted++;
+    else if (status === "unsupported") leftOut.unsupported++;
     else if (status === "error") leftOut.error++;
     else if (!apa) leftOut.unsafe++;
     else {

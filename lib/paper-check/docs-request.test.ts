@@ -23,7 +23,7 @@ test("Chỉ nhận yêu cầu từ thanh bên của Apps Script", () => {
 
 test("Bỏ số thứ tự, giữ nguyên thứ tự và số lượng trích dẫn", () => {
   const input = read({ references: [`1. ${REF}`, `[2]  ${REF}\n`], locale: "vi" });
-  assert.deepEqual(input, { references: [REF, REF], locale: "vi" });
+  assert.deepEqual(input, { references: [REF, REF], locale: "vi", version: 1 });
   assert.equal(read({ references: [REF] })?.locale, "en");
 });
 

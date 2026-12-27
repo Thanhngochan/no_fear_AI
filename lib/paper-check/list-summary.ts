@@ -13,7 +13,7 @@ export function summarizeList(statuses: RefStatus[], locale: Locale = "en"): Lis
   const t = translator(locale);
   const has = (s: RefStatus) => statuses.includes(s);
   const total = statuses.length;
-  const checked = statuses.filter((s) => s !== "error").length;
+  const checked = statuses.filter((s) => s !== "error" && s !== "unsupported").length;
 
   if (!checked) {
     return {
@@ -22,7 +22,7 @@ export function summarizeList(statuses: RefStatus[], locale: Locale = "en"): Lis
         total === 1
           ? t("This reference could not be checked", "Chưa kiểm tra được trích dẫn này")
           : t("None of these references could be checked", "Chưa kiểm tra được trích dẫn nào"),
-      note: t(
+      note: has("unsupported") ? undefined : t(
         "The paper databases did not answer in time. This says nothing about whether the sources are real. Try again in a few minutes.",
         "Các cơ sở dữ liệu bài nghiên cứu không trả lời kịp. Điều này không nói lên nguồn có thật hay không. Bạn thử lại sau vài phút nhé.",
       ),
