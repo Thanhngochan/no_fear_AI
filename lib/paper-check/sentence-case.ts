@@ -6,6 +6,8 @@
 // - Vài tên riêng hay gặp (nước, dân tộc, ngày tháng, nhà khoa học) nằm trong danh sách dưới đây.
 // Phần còn lại người dùng tự xem lại: `changed` cho biết để hiện lời nhắc.
 import { looksTitleCase } from "./cite-source";
+import { isVietnameseText } from "./vietnamese";
+import { capitaliseVietnameseNames } from "./vietnamese-title";
 
 const NAMES = new Set(
   `Africa African Africans America American Americans Asia Asian Asians Europe European Europeans Oceania Pacific Atlantic Arctic Antarctic Antarctica Mediterranean
@@ -27,11 +29,30 @@ const PLAIN = /^\p{Lu}\p{Ll}+(?:['’]\p{Ll}+)?$/u; // "Learning", "Children's",
 
 const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
+// Tên bài tiếng Việt: tên riêng theo danh sách ở vietnamese-title.ts. Tên nước ngoài thì dùng chung NAMES,
+// trừ từ ngắn trùng với tiếng Việt ("thai nhi")
+function vietnamese(title: string, shouting: boolean): string {
+  const lower = title.replace(/[\p{L}\p{N}]+/gu, (w) => {
+    if (NAMES.has(capital(w.toLowerCase())) && w.length > 4) return capital(w.toLowerCase());
+    // "Z" (thế hệ Z), "GMM", "TPHCM": không có nguyên âm thì là chữ viết tắt. "spp." là ký hiệu loài, viết thường
+    if (/^[B-DF-HJ-NP-TV-XZ]+$/.test(w) && !/^SPP?$/.test(w)) return w;
+    // Tên không viết hoa toàn bộ thì "DNA", "ChatGPT" là cách viết có chủ ý
+    return shouting || PLAIN.test(w) || /^\p{Lu}$/u.test(w) ? w.toLowerCase() : w;
+  });
+  return capitaliseVietnameseNames(lower).replace(/\p{L}[\p{L}\p{N}]*/gu, (w, at: number, all: string) => (STARTS.test(all.slice(0, at)) ? capital(w) : w));
+}
+
 export function sentenceCase(title: string): { text: string; changed: boolean } {
   // Cả tên viết hoa ("DEEP LEARNING IN SCHOOLS"): không còn phân biệt được chữ viết tắt
   const shouting = !/\p{Ll}/u.test(title) && (title.match(/\p{Lu}{4,}/gu)?.length ?? 0) >= 2;
   const source = shouting ? title.toLowerCase().replace(/\p{L}+/gu, (w) => capital(w)) : title;
   const lower = shouting || looksTitleCase(title);
+  if (isVietnameseText(title)) {
+    // Vẫn là viết hoa toàn bộ dù lẫn vài chữ thường ("GüNTHER")
+    const capitals = title.match(/\p{Lu}/gu)?.length ?? 0;
+    const shouts = shouting || capitals > 20 * (title.match(/\p{Ll}/gu)?.length ?? 0);
+    if (shouts || lower) return { text: vietnamese(title.normalize("NFC"), shouts), changed: true };
+  }
 
   const kept: [number, number][] = [...source.matchAll(PHRASES)].map((m) => [m.index, m.index + m[0].length]);
   let changed = false;
