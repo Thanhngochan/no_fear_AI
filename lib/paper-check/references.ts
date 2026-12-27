@@ -249,13 +249,14 @@ export function scoreCandidate(ref: ParsedReference, c: Candidate): number {
 
 // Với sách, báo cáo, trang web: bản ghi tìm được có đúng là nguồn này không, hay chỉ trùng tên?
 // Hay gặp nhất là bài điểm sách trên tạp chí, mang đúng tên cuốn sách nhưng của người khác viết.
-// Trang web thì hay có tên rất chung ("Depression"), nên trùng tên mà không khớp năm hay tác giả thì chưa tính.
+// Trang web thì hay có tên rất chung ("Depression"), nên chỉ trùng tên thì chưa tính.
 const WHOLE_WORK = /^(?:book|monograph|edited-book|reference-book|book-chapter|report)$/;
 export function sameSource(ref: ParsedReference, c: Candidate, status: MatchJudgement["status"]): boolean {
   if (status === "not_found") return false;
   if (sameAuthor(ref.firstAuthor, c.firstAuthor)) return true;
-  if (status === "found") return yearsMatch(ref.year, c.year) === true;
-  return refSimilarity(ref, c.title) >= MATCH_THRESHOLD && WHOLE_WORK.test(c.type ?? "");
+  // Không so được tác giả: bản ghi phải là sách hay báo cáo, không phải một bài trên tạp chí
+  if (!WHOLE_WORK.test(c.type ?? "") || refSimilarity(ref, c.title) < MATCH_THRESHOLD) return false;
+  return status === "check" || yearsMatch(ref.year, c.year) === true;
 }
 
 export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, locale: Locale = "en"): MatchJudgement {

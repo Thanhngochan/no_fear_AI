@@ -163,6 +163,12 @@ test("Lỗi thấy khi thử với dữ liệu thật 2026-12-27: bài điểm s
   // OpenAlex có loại "book-review": có chữ "book" nhưng không phải cuốn sách
   databases([record("book-review", "Doyle")]);
   assert.equal(await status(KAHNEMAN), "unsupported");
+  // Choice Reviews đăng bài điểm sách không ghi tác giả, từng được báo "Found" thay cho chính cuốn sách
+  databases([{ ...record("journal-article", "x"), author: [] }]);
+  assert.equal(await status(KAHNEMAN), "unsupported");
+  // Báo cáo của tổ chức, bản ghi cũng không có tên người: khớp tên, năm và đúng loại thì vẫn là Found
+  databases([{ ...record("report", "x", "Global strategy on digital health 2020-2025"), author: [], issued: { "date-parts": [[2021]] } }]);
+  assert.equal(await status(REAL.report[1]), "found");
   // Trang của Mayo Clinic không ghi năm và tác giả, từng được báo "Found" vì trùng tên một chương sách
   databases([record("book-chapter", "Nurse", "Depression/Major Depressive Disorder (MDD)")]);
   assert.equal(await status(REAL.website[1]), "unsupported");
