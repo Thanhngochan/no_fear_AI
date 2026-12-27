@@ -1,6 +1,6 @@
 # No Fear AI
 
-Clear answers about AI for students and working people, with sources you can check. A lot of what people read about AI has no source, no date and plenty of hype or fear; every article here lists its sources and shows when it was last updated.
+For students and researchers: check that references are real, and read clear answers about AI with sources you can check. A lot of what people read about AI has no source, no date and plenty of hype or fear; every article here lists its sources and shows when it was last updated.
 
 Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but build it solid": a short feature list where every write path is checked twice, once in the app and once in the database.
 

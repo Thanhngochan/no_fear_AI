@@ -72,8 +72,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Hân")}</h2>
             <p>
               {t(
-                "I'm a student, and I've seen a paid chatbot give me wrong answers in maths and accounting in the same confident tone as the right ones. It can make up a reference the same way, and I understand the worry of losing marks over one. So I'm building the tools I'd want myself.",
-                "Mình là sinh viên, và mình đã từng thấy một chatbot trả phí đưa đáp án sai môn toán và kế toán bằng đúng cái giọng tự tin như lúc nó trả lời đúng. Nó cũng có thể bịa ra một trích dẫn y như vậy, và mình hiểu nỗi lo mất điểm vì chuyện đó. Nên mình đang làm những công cụ mà chính mình muốn có.",
+                "I'm a student, and I've seen a paid chatbot give me wrong answers in maths and accounting in the same confident tone as the right ones. It can make up a reference the same way. I know the worry of losing marks over one, and a researcher has a published paper to worry about. So I'm building tools for both: paste your references and see which ones are real.",
+                "Mình là sinh viên, và mình đã từng thấy một chatbot trả phí đưa đáp án sai môn toán và kế toán bằng đúng cái giọng tự tin như lúc nó trả lời đúng. Nó cũng có thể bịa ra một trích dẫn y như vậy. Mình hiểu nỗi lo mất điểm vì chuyện đó, còn người làm nghiên cứu thì lo cho cả bài báo mang tên mình. Nên mình đang làm công cụ cho cả hai: dán danh sách tài liệu vào và xem nguồn nào có thật.",
               )}
             </p>
             <Link href="/about#why">{t("Why I built this", "Vì sao mình làm trang này")} →</Link>
