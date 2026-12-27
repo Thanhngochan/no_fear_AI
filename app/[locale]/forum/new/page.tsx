@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/SiteLink";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/data";
+import { requireForum } from "@/lib/forum";
 import { isSupabaseConfigured } from "@/lib/env";
 import { ThreadForm } from "@/components/ThreadForm";
 import { ForumRules } from "@/components/ForumRules";
@@ -14,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewThreadPage() {
+  await requireForum();
   const locale = await getLocale();
   const t = translator(locale);
   // Chưa đăng nhập thì chuyển sang trang đăng nhập, xong quay lại đây

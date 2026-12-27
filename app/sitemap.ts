@@ -8,24 +8,27 @@ import { localePath } from "@/lib/i18n";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const url = (path: string) => `${env.siteUrl}${path}`;
-  const [{ posts, threads }, counts, topicCounts] = await Promise.all([
+  const [{ posts, threads: allThreads }, counts, topicCounts] = await Promise.all([
     getSitemapData(),
     getSiteCounts(),
     getPostCategoryCounts(),
   ]);
+  // Diễn đàn đang ẩn thì không mời Google vào
+  const threads = env.forumOpen ? allThreads : [];
   const latestPost = posts[0]?.updated_at;
 
   const pages: MetadataRoute.Sitemap = [
     { url: url("/"), lastModified: latestPost, changeFrequency: "weekly", priority: 1 },
     { url: url("/tools/paper-check"), changeFrequency: "monthly", priority: 0.9 },
     { url: url("/tools/reference-check"), changeFrequency: "monthly", priority: 0.8 },
+    { url: url("/guides"), lastModified: latestPost, changeFrequency: "weekly", priority: 0.7 },
     { url: url("/start"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/about"), changeFrequency: "yearly", priority: 0.4 },
     { url: url("/topics"), lastModified: latestPost, changeFrequency: "weekly", priority: 0.5 },
     { url: url("/privacy"), changeFrequency: "yearly", priority: 0.1 },
   ];
   if (counts.library) pages.push({ url: url("/library"), changeFrequency: "weekly", priority: 0.5 });
-  if (counts.threads) pages.push({ url: url("/forum"), lastModified: threads[0]?.created_at, changeFrequency: "daily", priority: 0.5 });
+  if (threads.length) pages.push({ url: url("/forum"), lastModified: threads[0]?.created_at, changeFrequency: "daily", priority: 0.5 });
   for (const c of CATEGORY_KEYS) {
     if (topicCounts[c]) pages.push({ url: url(`/topics/${c}`), changeFrequency: "weekly", priority: 0.6 });
   }

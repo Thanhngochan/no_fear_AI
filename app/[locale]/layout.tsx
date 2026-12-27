@@ -46,15 +46,12 @@ export default async function RootLayout({ children, params }: Props) {
   if (!isLocale(locale)) notFound();
   const t = translator(locale);
   const [user, counts] = await Promise.all([getCurrentUser(), getSiteCounts()]);
-  // Thư viện / Forum còn trống thì ẩn khỏi menu (admin vẫn thấy để thêm nội dung đầu tiên)
+  // Diễn đàn chỉ lên menu khi đã mở (FORUM=on, xem lib/env.ts) và có chủ đề
   const links: NavLink[] = [
-    { href: "/", label: t("Home", "Trang chủ") },
-    { href: "/start", label: t("Start here", "Bắt đầu") },
     { href: "/tools/reference-check", label: t("Reference Check", "Kiểm tra trích dẫn") },
     { href: "/tools/paper-check", label: t("Paper Check", "Kiểm tra nghiên cứu") },
-    { href: "/topics", label: t("Topics", "Chủ đề") },
-    ...(counts.library || user?.isAdmin ? [{ href: "/library", label: t("Library", "Thư viện") }] : []),
-    ...(counts.threads || user?.isAdmin ? [{ href: "/forum", label: t("Forum", "Diễn đàn") }] : []),
+    { href: "/guides", label: t("Guides", "Hướng dẫn"), also: ["/posts", "/topics", "/tags", "/start"] },
+    ...(env.forumOpen && counts.threads ? [{ href: "/forum", label: t("Forum", "Diễn đàn") }] : []),
     { href: "/about", label: t("About", "Giới thiệu") },
   ];
 

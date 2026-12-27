@@ -45,8 +45,8 @@ export default async function LoginPage({
         <h1>{t("Sign in", "Đăng nhập")}</h1>
         <p className="meta">
           {t(
-            "No password needed. Reading is open to everyone; signing in lets you comment and post in the forum. You will come back to the page you were on.",
-            "Không cần mật khẩu. Ai cũng đọc được bài; đăng nhập để bình luận và viết trên diễn đàn. Xong bạn sẽ quay lại đúng trang đang đọc.",
+            "No password needed. Reading is open to everyone; signing in lets you comment on guides. You will come back to the page you were on.",
+            "Không cần mật khẩu. Ai cũng đọc được bài; đăng nhập để bình luận dưới bài. Xong bạn sẽ quay lại đúng trang đang đọc.",
           )}
         </p>
         {error ? <p className="err" role="alert">{Object.hasOwn(messages, error) ? messages[error] : messages.session}</p> : null}

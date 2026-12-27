@@ -1,5 +1,5 @@
 // Trang "About": câu chuyện người sáng lập, Reference Check, và cách kiểm chứng bài viết (minh bạch biên tập).
-// Câu chuyện người sáng lập chỉ dùng điều Lucy đã kể. Lucy xác nhận 2026-12-19: giữ tên "Lucy", câu "not sponsored" là đúng.
+// Câu chuyện người sáng lập chỉ dùng điều Lucy đã kể. Lucy xác nhận 2026-12-19: giữ tên "Lucy", câu "not sponsored" là đúng. Bản tiếng Việt dùng tên "Hân" (Lucy yêu cầu 2026-12-27).
 // Nội dung nằm ở content-en.tsx và content-vi.tsx: sửa một bản thì sửa cả bản kia, rồi đổi UPDATED.
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";

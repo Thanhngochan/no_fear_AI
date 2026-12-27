@@ -6,7 +6,7 @@ import { subscribe, type SubscribeState } from "@/app/actions/subscribe";
 import { useT } from "@/components/LocaleProvider";
 import { Turnstile } from "@/components/Turnstile";
 
-export function NewsletterForm({ source }: { source: "home" | "paper-check" }) {
+export function NewsletterForm({ source }: { source: "guides" | "paper-check" }) {
   const t = useT();
   const [state, formAction, pending] = useActionState<SubscribeState, FormData>(subscribe, null);
   const [round, setRound] = useState(0);

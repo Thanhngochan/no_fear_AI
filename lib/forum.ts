@@ -1,9 +1,21 @@
 // Lấy dữ liệu Forum. Có Supabase => database (RLS tự ẩn bài bị báo cáo).
 // Chưa có => dữ liệu mẫu trong lib/mock-forum.ts.
 import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/env";
+import { notFound } from "next/navigation";
+import { getCurrentUser } from "@/lib/data";
+import { env, isSupabaseConfigured } from "@/lib/env";
 import { MOCK_REPLIES, MOCK_THREADS } from "@/lib/mock-forum";
 import type { Page, Reply, Thread, ThreadSummary, Topic } from "@/lib/types";
+
+// Diễn đàn đang ẩn (env.forumOpen = false) thì chỉ admin còn xem và viết được
+export async function canUseForum(): Promise<boolean> {
+  return env.forumOpen || (await getCurrentUser())?.isAdmin === true;
+}
+
+// Đặt ở đầu mỗi trang trong /forum: khách mở link cũ sẽ thấy trang 404
+export async function requireForum(): Promise<void> {
+  if (!(await canUseForum())) notFound();
+}
 
 // Supabase trả tên tác giả dạng object hoặc mảng tuỳ quan hệ: gom về 1 chuỗi
 function authorName(profile: unknown): string {

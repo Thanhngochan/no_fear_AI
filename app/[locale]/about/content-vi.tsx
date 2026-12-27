@@ -1,5 +1,6 @@
 // Nội dung tiếng Việt của trang About. Sửa ở đây thì sửa cả content-en.tsx.
 import Link from "@/components/SiteLink";
+import { env } from "@/lib/env";
 import Image from "next/image";
 import { formatDate } from "@/lib/format";
 
@@ -19,16 +20,16 @@ export function AboutVi({ updated }: { updated: string }) {
         <figure className="founder">
           <Image
             src="/images/lucy.webp"
-            alt="Lucy, sinh viên làm ra No Fear AI"
+            alt="Hân, sinh viên làm ra No Fear AI"
             width={600}
             height={800}
             sizes="(max-width: 560px) 160px, 200px"
             priority
           />
-          <figcaption>Lucy, người sáng lập No Fear AI</figcaption>
+          <figcaption>Hân, người sáng lập No Fear AI</figcaption>
         </figure>
         <p>
-          Mình là Lucy, và mình là sinh viên. Mình dùng AI để học như phần lớn mọi người xung quanh, và mình đã từng thấy
+          Mình là Hân, và mình là sinh viên. Mình dùng AI để học như phần lớn mọi người xung quanh, và mình đã từng thấy
           một chatbot trả phí đưa đáp án sai môn toán và kế toán, bằng đúng cái giọng tự tin như lúc nó trả lời đúng.
         </p>
         <p>
@@ -113,8 +114,8 @@ export function AboutVi({ updated }: { updated: string }) {
 
         <h2 id="corrections">Sửa sai</h2>
         <p>
-          Bạn thấy chỗ sai, link hỏng hoặc có nguồn tốt hơn? Để lại bình luận dưới bài, hoặc mở chủ đề trên{" "}
-          <Link href="/forum?topic=sources">diễn đàn</Link>. Lỗi đã xác nhận sẽ được sửa, và ngày &quot;cập nhật lần
+          Bạn thấy chỗ sai, link hỏng hoặc có nguồn tốt hơn? Để lại bình luận dưới bài
+          {env.forumOpen ? <>, hoặc mở chủ đề trên <Link href="/forum?topic=sources">diễn đàn</Link></> : null}. Lỗi đã xác nhận sẽ được sửa, và ngày &quot;cập nhật lần
           cuối&quot; của bài cũng đổi theo.
         </p>
 
