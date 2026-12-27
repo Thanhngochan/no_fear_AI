@@ -145,10 +145,11 @@ Lưu ý:
 
 ## 7. Paper Check (/tools/paper-check)
 
-Công cụ gọi Crossref và OpenAlex từ server, không cần database.
+Công cụ gọi Crossref, OpenAlex và Open Library từ server, không cần database.
 
 - `OPENALEX_API_KEY`: khoá miễn phí của OpenAlex (tạo tài khoản tại openalex.org, lấy key trong phần cài đặt). Không có key, OpenAlex chỉ cho khoảng 100 lượt mỗi ngày; khi hết lượt, báo cáo vẫn chạy bằng Crossref nhưng thiếu số trích dẫn và kiểm tra tạp chí. Thêm vào Vercel > Settings > Environment Variables (Production + Preview), đánh dấu **Sensitive**.
-- `CROSSREF_MAILTO` (tuỳ chọn): email liên hệ gửi kèm trong User-Agent, theo khuyến nghị của Crossref, để được vào nhóm "polite" ổn định hơn.
+- `CROSSREF_MAILTO` (nên có): email liên hệ gửi kèm trong User-Agent, chỉ gửi cho Crossref. Có email thì được vào nhóm "polite": 3 lượt cùng lúc và 3 lượt tìm mỗi giây, thay vì 1. Web tự đổi nhịp gọi theo biến này (`lib/paper-check/sources.ts`), nên thêm biến rồi deploy lại là xong.
+- Open Library (tra sách) không cần khoá. Web giữ nhịp 1 lượt mỗi giây theo quy định của họ.
 - Kết quả cho mỗi DOI được cache 1 ngày.
 
 ## 8. Kiểm tra sau khi deploy

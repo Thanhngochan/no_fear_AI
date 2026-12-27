@@ -735,8 +735,8 @@ var NoFear = (() => {
   $('safeCompare').textContent = t('Finds citations missing from your list, and sources you never cite. This runs here in Google Docs. Nothing is sent.',
     'Tìm trích dẫn không có trong danh sách và nguồn không được nhắc tới trong bài. Việc này chạy ngay trong Google Docs, không gửi gì đi.');
   $('foot').appendChild(el('p', '', t(
-    'Your references go to no-fear.dev, which looks them up in Crossref and OpenAlex. They are not stored, and nothing in your document is changed.',
-    'Các nguồn được gửi tới no-fear.dev để tra trong Crossref và OpenAlex, và không được lưu lại. Bài của bạn không bị sửa gì.')));
+    'Your references go to no-fear.dev, which looks them up in Crossref and OpenAlex, and books in Open Library too. They are not stored, and nothing in your document is changed.',
+    'Các nguồn được gửi tới no-fear.dev để tra trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library, và không được lưu lại. Bài của bạn không bị sửa gì.')));
   var guide = el('a', '', t('How to read the results', 'Cách đọc kết quả'));
   guide.href = SITE + (locale === 'vi' ? '/vi' : '') + '/tools/reference-check';
   $('foot').appendChild(guide);

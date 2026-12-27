@@ -117,8 +117,8 @@ function namesHost(name: string, host: string): boolean {
 
 const PUBLIC_HOST = /(?:^|\.)(?:gov|gov\.[a-z]{2}|gc\.ca|govt\.nz|europa\.eu|who\.int|un\.org|unesco\.org|unicef\.org|oecd\.org|worldbank\.org|imf\.org|ilo\.org|wikipedia\.org|youtube\.com)$/i;
 
-/** Loại nguồn của một trích dẫn, hoặc null khi đó là bài báo hay khi không chắc. */
-export function sourceType(ref: ParsedReference): SourceType | null {
+// Đọc phần sau tên một lần, dùng cho cả sourceType và couldBeBook. null = có dấu hiệu của bài báo
+function readTail(ref: ParsedReference) {
   if (ref.id || ref.tail === undefined || /\bdoi\b/i.test(ref.raw)) return null;
   const url = firstUrl(ref.raw);
   if (url && (PAPER_HOST.test(url.hostname) || PAPER_PATH.test(url.hostname + url.pathname))) return null;
@@ -145,6 +145,21 @@ export function sourceType(ref: ParsedReference): SourceType | null {
   const signals = tail.replace(/\bWall Street Journal\b/, " ").replace(/\bHarvard Business Review Press\b/, " ");
   // "(Doctoral dissertation, ...)" và "[Paper presentation]" có khi còn dính ở cuối tên
   if (JOURNAL.test(signals) || JOURNAL.test(ref.title?.match(/\([^()]*\)$/)?.[0] ?? "")) return null;
+  return { url, seenOn, isReport, edition, tail, signals };
+}
+
+// Không đủ dấu hiệu để gọi là sách (nhà xuất bản lạ, hoặc không ghi), nhưng cũng không có dấu hiệu của bài báo:
+// "Freire, P. (2000). Pedagogy of the oppressed. Continuum." Đáng hỏi Open Library trước khi báo "Not found".
+export function couldBeBook(ref: ParsedReference): boolean {
+  const read = readTail(ref);
+  return Boolean(read && !read.url && !ref.quoted && !VOLUME.test(read.signals) && !JOURNAL_LIKE.test(read.signals) && !/\. \p{L}/u.test(read.tail));
+}
+
+/** Loại nguồn của một trích dẫn, hoặc null khi đó là bài báo hay khi không chắc. */
+export function sourceType(ref: ParsedReference): SourceType | null {
+  const read = readTail(ref);
+  if (!read) return null;
+  const { url, seenOn, isReport, edition, tail, signals } = read;
 
   // Chương sách: "In J. Smith (Ed.), Handbook of ... (pp. 1–20). Routledge"
   if (/(?:^|[\s,.])in:? .*(?:\((?:eds?|chủ biên)\.?\)|\beds?\b\.?,)/iu.test(tail)) {
@@ -235,10 +250,17 @@ export function selfCheck(type: SourceType, ref: ParsedReference, locale: Locale
   return {
     sourceType: type,
     notes: [
-      `${what} ${t(
-        "Crossref and OpenAlex do not list all sources of this type, so we cannot tell if it is real. AI chatbots make up sources like this too.",
-        "Crossref và OpenAlex không có đủ loại nguồn này, nên mình không biết nó có thật hay không. Chatbot AI cũng hay bịa ra nguồn loại này.",
-      )}`,
+      `${what} ${
+        type === "book"
+          ? t(
+              "It was not found in Crossref, OpenAlex or Open Library, but these do not list every book, so we cannot tell if it is real. AI chatbots make up books too.",
+              "Không thấy cuốn này trong Crossref, OpenAlex hay Open Library, nhưng các nơi này không có đủ mọi cuốn sách, nên mình không biết nó có thật hay không. Chatbot AI cũng hay bịa ra sách.",
+            )
+          : t(
+              "Crossref and OpenAlex do not list all sources of this type, so we cannot tell if it is real. AI chatbots make up sources like this too.",
+              "Crossref và OpenAlex không có đủ loại nguồn này, nên mình không biết nó có thật hay không. Chatbot AI cũng hay bịa ra nguồn loại này.",
+            )
+      }`,
       how,
     ],
     links,

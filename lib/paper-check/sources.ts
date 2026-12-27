@@ -1,15 +1,32 @@
 // Gọi các nguồn dữ liệu mở (chỉ chạy trên server):
 // - Crossref: thông tin xuất bản, thông báo rút bài/đính chính (gồm dữ liệu Retraction Watch)
 // - OpenAlex: số trích dẫn, tạp chí, trạng thái preprint, cờ "is_retracted"
+// - Open Library: sách (open-library.ts)
 // Khoá OpenAlex (miễn phí) đặt trong biến môi trường OPENALEX_API_KEY, không bao giờ gửi xuống trình duyệt.
 import { doiPath } from "./doi";
+import { pacer, type Pace } from "./pace";
 import { cleanText } from "./text";
 
 const CROSSREF = "https://api.crossref.org";
 const OPENALEX = "https://api.openalex.org";
+const OPEN_LIBRARY = "https://openlibrary.org";
 const TIMEOUT_MS = 8000;
+const RETRY_AFTER_MS = 1500;
 // Kết quả của cùng một DOI được giữ 1 ngày để đỡ gọi API lặp lại
 const REVALIDATE_SECONDS = 60 * 60 * 24;
+
+// Giới hạn của Crossref (tra ngày 2026-12-27). Có email liên hệ (CROSSREF_MAILTO) thì được vào nhóm "polite", nhanh hơn:
+//   số lượt cùng lúc: 1, polite 3   https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/
+//   tìm kiếm: 1 lượt mỗi giây, polite 3; tra một DOI: 5 lượt mỗi giây, polite 10
+//   https://community.crossref.org/t/refining-rest-api-limits-for-improved-stability-and-reliability/16137
+// Khoảng cách để rộng hơn giới hạn một chút, vì các lượt gọi tới nơi không đều nhau.
+const polite = Boolean(process.env.CROSSREF_MAILTO);
+const CROSSREF_SEARCH_GAP = polite ? 380 : 1100;
+const CROSSREF_WORK_GAP = polite ? 120 : 230;
+const crossrefPace = pacer({ concurrent: polite ? 3 : 1, maxWait: 25_000 });
+// Open Library: 1 lượt mỗi giây khi không gửi email liên hệ (https://openlibrary.org/developers/api)
+const OPEN_LIBRARY_GAP = 1100;
+const openLibraryPace = pacer({ concurrent: 1, maxWait: 20_000 });
 
 export type DateParts = { "date-parts"?: (number | null)[][] };
 
@@ -123,13 +140,22 @@ function openAlexHeaders(): HeadersInit {
   return key ? { Authorization: `Bearer ${key}` } : {};
 }
 
-async function getJson<T>(url: string, headers: HeadersInit): Promise<Fetched<T>> {
-  try {
-    const res = await fetch(url, {
+async function getJson<T>(url: string, headers: HeadersInit, pace?: { by: Pace; gap: number }): Promise<Fetched<T>> {
+  // Thời gian chờ chỉ tính từ lúc thật sự gọi, không tính lúc xếp hàng
+  const call = () =>
+    fetch(url, {
       headers: { Accept: "application/json", ...headers },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: REVALIDATE_SECONDS },
     });
+  const send = () => (pace ? pace.by(pace.gap, call) : call());
+  try {
+    let res = await send();
+    // 429 = gọi quá nhanh (một server khác của web cũng đang gọi): nghỉ một nhịp rồi thử lại đúng một lần
+    if (res.status === 429 && pace) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+      res = await send();
+    }
     if (res.status === 404) return { status: "missing" };
     if (!res.ok) return { status: "error", message: `HTTP ${res.status}` };
     return { status: "ok", data: (await res.json()) as T };
@@ -140,7 +166,10 @@ async function getJson<T>(url: string, headers: HeadersInit): Promise<Fetched<T>
 }
 
 export async function fetchCrossrefWork(doi: string): Promise<Fetched<CrossrefWork>> {
-  const r = await getJson<{ message?: CrossrefWork }>(`${CROSSREF}/works/${doiPath(doi)}`, crossrefHeaders());
+  const r = await getJson<{ message?: CrossrefWork }>(`${CROSSREF}/works/${doiPath(doi)}`, crossrefHeaders(), {
+    by: crossrefPace,
+    gap: CROSSREF_WORK_GAP,
+  });
   if (r.status !== "ok") return r;
   return r.data.message ? { status: "ok", data: r.data.message } : { status: "missing" };
 }
@@ -183,6 +212,7 @@ export async function searchCrossref(query: string): Promise<Fetched<SearchHit[]
   const r = await getJson<{ message?: { items?: CrossrefWork[] } }>(
     `${CROSSREF}/works?${params}`,
     crossrefHeaders(),
+    { by: crossrefPace, gap: CROSSREF_SEARCH_GAP },
   );
   if (r.status !== "ok") return r;
   const hits = (r.data.message?.items ?? [])
@@ -224,4 +254,30 @@ export async function searchOpenAlex(query: string): Promise<Fetched<SearchHit[]
       };
     });
   return { status: "ok", data: hits };
+}
+
+export type OpenLibraryBook = {
+  key: string; // "/works/OL17075811W"
+  title: string;
+  subtitle?: string;
+  author_name?: string[];
+  first_publish_year?: number;
+  publish_year?: number[];
+};
+
+export async function searchOpenLibrary(title: string, author: string): Promise<Fetched<OpenLibraryBook[]>> {
+  const params = new URLSearchParams({
+    title,
+    author,
+    limit: "10",
+    fields: "key,title,subtitle,author_name,first_publish_year,publish_year",
+  });
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.no-fear.dev";
+  const r = await getJson<{ docs?: OpenLibraryBook[] }>(
+    `${OPEN_LIBRARY}/search.json?${params}`,
+    { "User-Agent": `NoFearAI-ReferenceCheck/1.0 (${site}/tools/reference-check)` },
+    { by: openLibraryPace, gap: OPEN_LIBRARY_GAP },
+  );
+  if (r.status !== "ok") return r;
+  return { status: "ok", data: (r.data.docs ?? []).filter((b) => b.title && /^\/works\/OL\w+$/.test(b.key)) };
 }
