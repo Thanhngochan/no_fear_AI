@@ -67,9 +67,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
           </section>
         ) : null}
         <section className="box home-about" aria-labelledby="lucy-h">
-          <Image src="/images/lucy.webp" alt={t("Lucy, the student who built No Fear AI", "Lucy, sinh viên làm ra No Fear AI")} width={96} height={96} />
+          <Image src="/images/lucy.webp" alt={t("Lucy, the student who built No Fear AI", "Hân, sinh viên làm ra No Fear AI")} width={96} height={96} />
           <div>
-            <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Lucy")}</h2>
+            <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Hân")}</h2>
             <p>
               {t(
                 "I'm a student, and I've seen a paid chatbot give me wrong answers in maths and accounting in the same confident tone as the right ones. It can make up a reference the same way, and I understand the worry of losing marks over one. So I'm building the tools I'd want myself.",

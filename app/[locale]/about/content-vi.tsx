@@ -20,16 +20,16 @@ export function AboutVi({ updated }: { updated: string }) {
         <figure className="founder">
           <Image
             src="/images/lucy.webp"
-            alt="Lucy, sinh viên làm ra No Fear AI"
+            alt="Hân, sinh viên làm ra No Fear AI"
             width={600}
             height={800}
             sizes="(max-width: 560px) 160px, 200px"
             priority
           />
-          <figcaption>Lucy, người sáng lập No Fear AI</figcaption>
+          <figcaption>Hân, người sáng lập No Fear AI</figcaption>
         </figure>
         <p>
-          Mình là Lucy, và mình là sinh viên. Mình dùng AI để học như phần lớn mọi người xung quanh, và mình đã từng thấy
+          Mình là Hân, và mình là sinh viên. Mình dùng AI để học như phần lớn mọi người xung quanh, và mình đã từng thấy
           một chatbot trả phí đưa đáp án sai môn toán và kế toán, bằng đúng cái giọng tự tin như lúc nó trả lời đúng.
         </p>
         <p>
