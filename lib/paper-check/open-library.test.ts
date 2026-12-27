@@ -99,6 +99,7 @@ test("Lỗi 2026-12-27: Sapiens khớp nhầm một chương năm 2022, giờ l�
   const r = await look(SAPIENS_REF);
   assert.equal(r.status, "found");
   assert.equal(r.match, undefined);
+  assert.equal(r.book, true); // để danh mục APA và Harvard nhắc tự thêm sách
   assert.equal(r.citation, undefined);
   assert.ok(!calls.includes("api.crossref.org/works")); // có trong Open Library rồi thì không tìm trong Crossref
 });

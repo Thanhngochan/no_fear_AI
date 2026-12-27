@@ -1,5 +1,6 @@
 "use client";
 // Danh mục tài liệu kiểu APA 7th dưới bảng kết quả, với nút "Copy as APA 7th".
+import { BooksLeftOut } from "@/components/BooksLeftOut";
 import { CitationLine, CopyButton } from "@/components/CopyCitation";
 import { useT } from "@/components/LocaleProvider";
 import { apaList } from "@/lib/paper-check/cite-apa";
@@ -13,7 +14,7 @@ export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?
   if (!items.length) return null;
 
   const n = items.length;
-  const out = leftOut.notFound + leftOut.retracted + leftOut.unsupported + leftOut.error + leftOut.unsafe;
+  const out = leftOut.notFound + leftOut.retracted + leftOut.unsupported + leftOut.error + leftOut.books + leftOut.unsafe;
   const toCheck = items.filter((i) => i.check).length;
   const citations = items.map((i) => i.citation);
   const same = sameInText(citations);
@@ -33,11 +34,12 @@ export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?
   return (
     <section className="box cite-all">
       <h3>{t("Your APA 7th reference list", "Danh mục tài liệu tham khảo kiểu APA 7th")}</h3>
-      {out ? (
+      {why.length ? (
         <p className="pc-detail">
           {t("Left out", "Đã bỏ ra")}: {why.join(", ")}.
         </p>
       ) : null}
+      <BooksLeftOut count={leftOut.books} />
       {duplicates ? (
         <p className="pc-detail">
           {t(

@@ -55,12 +55,13 @@ export function AboutEn({ updated }: { updated: string }) {
           <p>
             Paste the reference list a chatbot wrote for you, or the one from your own assignment or paper.{" "}
             <Link href="/tools/reference-check">Reference Check</Link> looks up each reference in Crossref and OpenAlex,
-            two large public databases of published research, and tells you which ones exist, which were retracted, and
-            which can&apos;t be found and may be made up.
+            two large public databases of published research. It looks books up in Open Library too, a free online book
+            catalogue. Then it tells you which ones exist, which were retracted, and which can&apos;t be found and may be
+            made up.
           </p>
           <p className="meta">
-            &quot;Not found&quot; is a warning, not proof: books, reports and web pages are often missing from these
-            databases, so check those by hand.
+            &quot;Not found&quot; is a warning, not proof. Reports, web pages and some books are missing from these databases,
+            so check those by hand.
           </p>
           <div className="ctas">
             <Link className="btn" href="/tools/reference-check">

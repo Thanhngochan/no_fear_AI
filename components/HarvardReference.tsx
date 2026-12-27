@@ -1,6 +1,7 @@
 "use client";
 // Trích dẫn kiểu Harvard (theo hướng dẫn của UNSW) dưới mỗi nguồn đã xác minh, và nút copy cả danh mục.
 import { useT } from "@/components/LocaleProvider";
+import { BooksLeftOut } from "@/components/BooksLeftOut";
 import { CitationLine, CopyButton } from "@/components/CopyCitation";
 import { referenceList, sameInText, type HarvardCitation } from "@/lib/paper-check/cite-harvard";
 import { citationsHtml, citationText } from "@/lib/paper-check/cite-parts";
@@ -40,7 +41,8 @@ export function HarvardReference({ citation, check, onCopied }: { citation: Harv
   );
 }
 
-export function HarvardList({ citations, onCopied }: { citations: HarvardCitation[]; onCopied?: () => void }) {
+// books: số sách "Found" không có trích dẫn, nên không có trong danh mục
+export function HarvardList({ citations, books, onCopied }: { citations: HarvardCitation[]; books: number; onCopied?: () => void }) {
   const t = useT();
   const list = referenceList(citations);
   if (list.length < 2) return null;
@@ -50,10 +52,11 @@ export function HarvardList({ citations, onCopied }: { citations: HarvardCitatio
       <h3>{t("Your Harvard reference list", "Danh mục tài liệu tham khảo kiểu Harvard")}</h3>
       <p className="pc-detail">
         {t(
-          `The ${list.length} references marked “Found”, in alphabetical order. Anything marked “Check this”, “Not found” or “Retracted” is left out.`,
+          `${list.length} references marked “Found”, in alphabetical order. Anything marked “Check this”, “Not found” or “Retracted” is left out.`,
           `Gồm ${list.length} nguồn được đánh dấu “Tìm thấy”, xếp theo thứ tự ABC. Nguồn “Cần xem lại”, “Không tìm thấy” hoặc “Đã bị rút lại” không có trong danh mục.`,
         )}
       </p>
+      <BooksLeftOut count={books} />
       <div className="cite-list">
         {list.map((c) => (
           <CitationLine key={c.doi} citation={c} />

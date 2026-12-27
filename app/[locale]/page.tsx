@@ -50,6 +50,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             {t("Checking a single study? Use", "Chỉ cần kiểm tra một nghiên cứu? Dùng")}{" "}
             <Link href="/tools/paper-check">{t("Paper Check", "Kiểm tra bài nghiên cứu")}</Link>.
           </p>
+          <p className="hc-alt">
+            {t(
+              <>
+                Do the citations in your text match your list? <Link href="/tools/citation-match">Citation Match</Link> finds
+                the gaps. Your text stays in your browser.
+              </>,
+              <>
+                Trích dẫn trong bài đã khớp với danh sách nguồn chưa? Dùng{" "}
+                <Link href="/tools/citation-match">So trích dẫn với danh sách nguồn</Link>. Bài viết không rời khỏi trình
+                duyệt của bạn.
+              </>,
+            )}
+          </p>
         </div>
       </section>
       <div className="band">

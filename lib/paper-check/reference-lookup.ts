@@ -44,6 +44,7 @@ export type RefResult = {
   status: RefStatus;
   match?: Candidate;
   notes: string[];
+  book?: boolean; // tìm thấy nhờ Open Library: chưa viết được trích dẫn, người dùng tự thêm vào danh mục
   links?: SelfCheck["links"]; // nơi để tự kiểm tra ("unsupported", "not_found"), hoặc trang của cuốn sách trên Open Library
   citation?: HarvardCitation;
   apa?: ApaCitation; // có trong cùng những trường hợp như `citation`
@@ -198,7 +199,7 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
   const searched = oa.status === "ok" ? ["OpenAlex"] : [];
   if ((type === "book" || (!type && couldBeBook(ref))) && !certain && !oaHits.some((h) => judgeMatch(ref, h).status === "found")) {
     const book = await askOpenLibrary();
-    if (book?.status === "found") return { raw: ref.raw, ...book };
+    if (book?.status === "found") return { raw: ref.raw, book: true, ...book };
     if (book !== undefined) searched.push("Open Library");
   }
   const cr: Awaited<ReturnType<typeof searchCrossref>> =
@@ -287,7 +288,7 @@ async function withOpenLibrary(result: RefResult, ref: ParsedReference, askOpenL
   const book = await askOpenLibrary();
   // Cả hai nơi đều chỉ khớp một phần thì giữ bản ghi Crossref, vì bản ghi đó có sẵn trích dẫn để chép
   if (!book || (result.status === "check" && book.status === "check")) return result;
-  return { raw: ref.raw, ...book };
+  return { raw: ref.raw, book: true, ...book };
 }
 
 /** `crossrefUntil`: sau thời điểm này không tìm trong Crossref nữa, nếu OpenAlex đã trả lời. */
