@@ -24,7 +24,7 @@ import {
 import {
   judgeIdMatch,
   judgeMatch,
-  maybeSameWork,
+  sameSource,
   scoreCandidate,
   type Candidate,
   type MatchJudgement,
@@ -188,7 +188,7 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale): Promise<Ref
   // Chỉ xét loại nguồn SAU khi đã tra: nhiều cuốn sách và báo cáo có trong Crossref, khi đó vẫn báo "Found" như thường
   const type = sourceType(ref);
   const first = best ? judgeMatch(ref, best).status : "not_found";
-  if (type && (first === "not_found" || (first === "check" && !maybeSameWork(ref, best!)))) {
+  if (type && !(best && sameSource(ref, best, first))) {
     const { notes, links } = selfCheck(type, ref, locale);
     return { raw: ref.raw, status: "unsupported", notes, links };
   }

@@ -159,6 +159,15 @@ test("Chỉ tìm được bài điểm sách của người khác: báo không k
   assert.equal(r.match, undefined);
 });
 
+test("Lỗi thấy khi thử với dữ liệu thật 2026-12-27: bài điểm sách và trang web trùng tên", async () => {
+  // OpenAlex có loại "book-review": có chữ "book" nhưng không phải cuốn sách
+  databases([record("book-review", "Doyle")]);
+  assert.equal(await status(KAHNEMAN), "unsupported");
+  // Trang của Mayo Clinic không ghi năm và tác giả, từng được báo "Found" vì trùng tên một chương sách
+  databases([record("book-chapter", "Nurse", "Depression/Major Depressive Disorder (MDD)")]);
+  assert.equal(await status(REAL.website[1]), "unsupported");
+});
+
 test("Có đúng cuốn sách đó nhưng ghi sai tác giả: vẫn báo Check this", async () => {
   databases([record("book", "Kahneman")]);
   assert.equal(await status("Tversky, A. (2011). Thinking, fast and slow. Farrar, Straus and Giroux."), "check");

@@ -247,11 +247,15 @@ export function scoreCandidate(ref: ParsedReference, c: Candidate): number {
   return title + bonus;
 }
 
-// Trích dẫn một cuốn sách hay báo cáo mà chỉ tìm được bản ghi không khớp hẳn: đó có phải chính nguồn này không?
+// Với sách, báo cáo, trang web: bản ghi tìm được có đúng là nguồn này không, hay chỉ trùng tên?
 // Hay gặp nhất là bài điểm sách trên tạp chí, mang đúng tên cuốn sách nhưng của người khác viết.
-export function maybeSameWork(ref: ParsedReference, c: Candidate): boolean {
+// Trang web thì hay có tên rất chung ("Depression"), nên trùng tên mà không khớp năm hay tác giả thì chưa tính.
+const WHOLE_WORK = /^(?:book|monograph|edited-book|reference-book|book-chapter|report)$/;
+export function sameSource(ref: ParsedReference, c: Candidate, status: MatchJudgement["status"]): boolean {
+  if (status === "not_found") return false;
   if (sameAuthor(ref.firstAuthor, c.firstAuthor)) return true;
-  return refSimilarity(ref, c.title) >= MATCH_THRESHOLD && /book|monograph|report/.test(c.type ?? "");
+  if (status === "found") return yearsMatch(ref.year, c.year) === true;
+  return refSimilarity(ref, c.title) >= MATCH_THRESHOLD && WHOLE_WORK.test(c.type ?? "");
 }
 
 export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, locale: Locale = "en"): MatchJudgement {
