@@ -34,6 +34,12 @@ export function PrivacyEn() {
           address and your account are not stored with it. This tells me how often the tool is used and which results
           people find unhelpful.
         </p>
+        <h2 id="google-docs">Reference Check in Google Docs</h2>
+        <p>
+          The Google Docs version reads the document you have open and sends only the references you ask it to check to
+          this site, which looks them up in Crossref and OpenAlex. The rest of your document stays in Google Docs, and
+          nothing in it is changed. The references are not stored. Each check is counted in the same way as on the site.
+        </p>
         <h2 id="email">Email updates</h2>
         <p>
           If you sign up for email updates, I store your email address, which form you used and when you signed up.

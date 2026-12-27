@@ -6,7 +6,7 @@ import { LOCALE_COOKIE, LOCALE_HEADER, localePath, shouldOpenVietnamese, splitLo
 import { updateSession } from "@/lib/supabase/proxy";
 
 // Không thuộc bản ngôn ngữ nào (nằm ngoài app/[locale])
-const NO_LOCALE = /^\/(?:auth\/|_vercel\/|sitemap\.xml$|robots\.txt$)/;
+const NO_LOCALE = /^\/(?:api\/|auth\/|_vercel\/|sitemap\.xml$|robots\.txt$)/;
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

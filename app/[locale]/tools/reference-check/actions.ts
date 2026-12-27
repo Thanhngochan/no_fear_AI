@@ -8,8 +8,9 @@ import { translator, type Translate } from "@/lib/i18n";
 import { getActionLocale } from "@/lib/i18n-action";
 import { logPaperCheckEvent } from "@/lib/paper-check/events";
 import type { PcResult } from "@/lib/paper-check/outcome";
-import { MAX_LIST_LENGTH, MAX_REFERENCES, parseReference, splitReferences } from "@/lib/paper-check/references";
-import { lookupReference, mapLimit, type RefResult } from "@/lib/paper-check/reference-lookup";
+import { MAX_LIST_LENGTH, MAX_REFERENCES, splitReferences } from "@/lib/paper-check/references";
+import { checkReferences } from "@/lib/paper-check/check-list";
+import type { RefResult } from "@/lib/paper-check/reference-lookup";
 
 export type ReferenceCheckState =
   | { ok: false; message: string }
@@ -29,15 +30,6 @@ const textSchema = (t: Translate) =>
       ),
     );
 
-// Kết quả chung cho thống kê: điều đáng lo nhất trong danh sách
-function summarize(results: RefResult[]): PcResult {
-  if (results.some((r) => r.status === "retracted")) return "red";
-  if (results.some((r) => r.status === "not_found")) return "title_none";
-  if (results.some((r) => r.status === "check")) return "title_close";
-  if (results.every((r) => r.status === "error")) return "error";
-  return "clear";
-}
-
 export async function checkReferenceList(
   _prev: ReferenceCheckState,
   formData: FormData,
@@ -54,10 +46,7 @@ export async function checkReferenceList(
   const refs = splitReferences(text.data);
   if (!refs.length) return { ok: false, message: t("No references found. Put each reference on its own line.", "Không thấy trích dẫn nào. Bạn để mỗi trích dẫn một dòng nhé.") };
 
-  const checked = refs.slice(0, MAX_REFERENCES).map(parseReference);
-  // 4 trích dẫn cùng lúc: đủ nhanh mà không dồn quá nhiều yêu cầu vào Crossref/OpenAlex
-  const results = await mapLimit(checked, 4, (ref) => lookupReference(ref, locale));
-  const outcome = summarize(results);
+  const { results, outcome } = await checkReferences(refs, locale);
   after(() => logPaperCheckEvent("check", { kind: "list", result: outcome }));
   return { ok: true, results, skipped: Math.max(0, refs.length - MAX_REFERENCES), outcome };
 }
