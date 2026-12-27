@@ -35,7 +35,7 @@ export default async function ReferenceCheckPage() {
       <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
       <p className="lead">
         {t(
-          "Got a reference list from an AI chatbot, or checking your own assignment? Paste it below. Each reference is looked up in Crossref and OpenAlex: does it exist, does the DOI match the title, and was it retracted? You can copy the real ones as an APA 7th or Harvard reference list.",
+          "Got a reference list from an AI chatbot, or checking your own assignment or paper? Paste it below. Each reference is looked up in Crossref and OpenAlex: does it exist, does the DOI match the title, and was it retracted? You can copy the real ones as an APA 7th or Harvard reference list.",
           "Chatbot AI vừa viết cho bạn một danh sách tài liệu tham khảo, hay bạn muốn soát lại bài của mình? Dán vào đây. Từng nguồn sẽ được tra trong Crossref và OpenAlex: có tồn tại không, DOI có khớp với tên bài không, và đã bị rút lại chưa. Nguồn nào có thật thì bạn chép được theo kiểu APA 7th hoặc Harvard.",
         )}
       </p>

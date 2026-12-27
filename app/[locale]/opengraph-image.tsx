@@ -12,7 +12,7 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
   const t = translator(isLocale(locale) ? locale : "en");
   return new ImageResponse(
     <OgCard
-      eyebrow={t("Built by a student, for students", "Do sinh viên làm, cho sinh viên")}
+      eyebrow={t("For students and researchers", "Cho sinh viên và người làm nghiên cứu")}
       title={t("Use AI without being fooled by it.", "Dùng AI mà không bị AI lừa.")}
       footer={t(
         "Check your references are real with Reference Check · no-fear.dev",

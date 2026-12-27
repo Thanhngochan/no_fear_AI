@@ -11,9 +11,9 @@ export function AboutVi({ updated }: { updated: string }) {
         <h1>Về No Fear AI</h1>
         <p className="meta">Cập nhật lần cuối {formatDate(updated, false, "vi")}</p>
         <p className="lead">
-          No Fear AI là một dự án nhỏ, độc lập, do một sinh viên làm ra cho sinh viên và người đi làm muốn dùng AI mà
-          không bị AI lừa. Công cụ chính của trang kiểm tra đúng điều sinh viên lo nhất: những tài liệu tham khảo do
-          chatbot AI bịa ra.
+          No Fear AI là một dự án nhỏ, độc lập, do một sinh viên làm ra cho sinh viên và người làm nghiên cứu muốn
+          dùng AI mà không bị AI lừa. Công cụ chính của trang kiểm tra điều mà cả hai đều phải làm đúng: tài liệu tham
+          khảo trong bài của bạn có thật hay không.
         </p>
 
         <h2 id="why">Vì sao một sinh viên làm trang này</h2>
@@ -39,9 +39,14 @@ export function AboutVi({ updated }: { updated: string }) {
           gian, thứ mà đêm trước hạn nộp bài thường không có.
         </p>
         <p>
-          Phần lớn công cụ nghiên cứu do công ty lớn làm cho nhà nghiên cứu, và nói bằng ngôn ngữ của nhà nghiên cứu. Mình
-          hiểu nỗi lo mất điểm vì một trích dẫn sai, vì mình cũng là sinh viên. Nên mình đang làm những công cụ mà chính
-          mình muốn có, giải thích bằng lời dễ hiểu.
+          Người làm nghiên cứu cũng gặp đúng vấn đề đó, mà hậu quả còn lớn hơn. Danh sách dài hơn, bài đăng lên mang tên
+          bạn, và trích dẫn bịa không phải là rủi ro duy nhất: một bài bạn trích dẫn cũng có thể bị rút lại sau khi bạn
+          đã lưu nó.
+        </p>
+        <p>
+          Phía sinh viên thì mình hiểu rõ, vì mình cũng là sinh viên. Còn câu hỏi phía sau thì giống nhau cho cả hai: nguồn
+          này có thật không, và giờ còn tin được không? Nên mình đang làm những công cụ trả lời câu hỏi đó bằng lời dễ
+          hiểu, và cho bạn thấy câu trả lời lấy từ đâu.
         </p>
 
         <section className="box guard" aria-labelledby="reference-check">
@@ -76,11 +81,18 @@ export function AboutVi({ updated }: { updated: string }) {
         <h2>Trang này dành cho ai</h2>
         <ul>
           <li>
-            Sinh viên muốn dùng AI để học mà không phạm quy, không học sai, không trích dẫn một nguồn không tồn tại.
+            <strong>Sinh viên</strong> muốn dùng AI để học mà không phạm quy, không học sai, không trích dẫn một nguồn
+            không tồn tại.
           </li>
-          <li>Người làm văn phòng cứ nghe nói phải &quot;dùng AI&quot; và muốn biết dùng thế nào cho an toàn.</li>
-          <li>Bất cứ ai từng đọc một câu chắc nịch về AI và tự hỏi câu đó lấy từ đâu ra.</li>
+          <li>
+            <strong>Người làm nghiên cứu</strong>, từ luận văn đầu tiên tới bài đăng tạp chí, muốn soát danh sách tài
+            liệu tham khảo trước khi nộp để tìm bài bị bịa, sai thông tin hoặc đã bị rút lại.
+          </li>
         </ul>
+        <p>
+          Những bạn khác cũng luôn được chào đón. Các <Link href="/guides">bài hướng dẫn</Link> được viết bằng lời dễ
+          hiểu, và có bài nói về dùng AI khi đi làm hay cách nhận ra lừa đảo bằng AI.
+        </p>
 
         <h2 id="how-we-verify">Bài viết được kiểm chứng thế nào</h2>
         <ol className="steps">

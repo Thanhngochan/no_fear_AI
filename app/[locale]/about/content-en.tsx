@@ -11,9 +11,9 @@ export function AboutEn({ updated }: { updated: string }) {
         <h1>About No Fear AI</h1>
         <p className="meta">Last updated {formatDate(updated)}</p>
         <p className="lead">
-          No Fear AI is a small, independent project built by a student, for students and working people who want
-          to use AI without being fooled by it. Its main tool checks the thing students worry about most: references
-          that an AI chatbot made up.
+          No Fear AI is a small, independent project built by a student, for students and researchers who want to
+          use AI without being fooled by it. Its main tool checks something both have to get right: whether the
+          references in your work are real.
         </p>
 
         <h2 id="why">Why a student built this</h2>
@@ -40,15 +40,20 @@ export function AboutEn({ updated }: { updated: string }) {
           time you usually don&apos;t have the night before a deadline.
         </p>
         <p>
-          Most research tools are made by big companies for researchers, and they speak the language of researchers. I
-          understand the worry of losing marks over a wrong citation because I&apos;m a student too. So I&apos;m building
-          the tools I&apos;d want myself, explained in plain words.
+          Researchers face the same problem with more at stake. The list is longer, the work is published under your
+          name, and a made-up reference is not the only risk: a paper you cite can also be retracted after you first
+          saved it.
+        </p>
+        <p>
+          I know the student side of this first-hand, because I&apos;m a student too. The question underneath is the
+          same for both: is this source real, and can I still rely on it? So I&apos;m building tools that answer it in
+          plain words, and show you where the answer comes from.
         </p>
 
         <section className="box guard" aria-labelledby="reference-check">
           <h2 id="reference-check">Check a reference list in one go</h2>
           <p>
-            Paste the reference list a chatbot wrote for you, or the one from your own assignment.{" "}
+            Paste the reference list a chatbot wrote for you, or the one from your own assignment or paper.{" "}
             <Link href="/tools/reference-check">Reference Check</Link> looks up each reference in Crossref and OpenAlex,
             two large public databases of published research, and tells you which ones exist, which were retracted, and
             which can&apos;t be found and may be made up.
@@ -70,7 +75,7 @@ export function AboutEn({ updated }: { updated: string }) {
         <h2 id="name">Why &quot;No Fear&quot;</h2>
         <p>
           Being afraid of AI doesn&apos;t make it go away, and it doesn&apos;t stop the next made-up reference from
-          landing in your assignment. What helps is being able to check. Once you can see where a claim comes from, and
+          landing in your work. What helps is being able to check. Once you can see where a claim comes from, and
           whether that source is real, there is a lot less to be afraid of. That is what every tool and article here is
           for.
         </p>
@@ -78,12 +83,18 @@ export function AboutEn({ updated }: { updated: string }) {
         <h2>Who it&apos;s for</h2>
         <ul>
           <li>
-            Students who want to use AI for study without breaking rules, learning the wrong thing or citing a source
-            that doesn&apos;t exist.
+            <strong>Students</strong> who want to use AI for study without breaking rules, learning the wrong thing or
+            citing a source that doesn&apos;t exist.
           </li>
-          <li>Office workers who keep hearing they should &quot;use AI&quot; and want to know how, safely.</li>
-          <li>Anyone who has read a confident claim about AI and wondered where it came from.</li>
+          <li>
+            <strong>Researchers</strong>, from a first thesis to a journal paper, who want to check a reference list for
+            made-up, mismatched or retracted papers before they submit.
+          </li>
         </ul>
+        <p>
+          Everyone else is welcome too. The <Link href="/guides">guides</Link> are written in plain words, and some of
+          them cover using AI at work and spotting AI scams.
+        </p>
 
         <h2 id="how-we-verify">How articles are checked</h2>
         <ol className="steps">
