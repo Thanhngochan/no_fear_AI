@@ -15,6 +15,9 @@ const HEADING = /^(?:references?|bibliography|works cited|reference list|sources
 // Dòng nối tiếp của trích dẫn trước (khi dán từ PDF, một trích dẫn bị ngắt thành nhiều dòng)
 const CONTINUATION = /^(?:\p{Ll}|https?:|doi:|10\.\d{4,9}\/|&|\(|\d{1,4}[-–(:,])/u;
 
+// Bỏ số thứ tự ở đầu ("1.", "[3]") và gộp khoảng trắng của một trích dẫn
+export const cleanReference = (s: string) => s.replace(NUMBERING, "").replace(/\s+/g, " ").trim();
+
 export function splitReferences(text: string): string[] {
   const clean = text.replace(/\r\n?/g, "\n").slice(0, MAX_LIST_LENGTH);
   let items: string[];
@@ -36,7 +39,7 @@ export function splitReferences(text: string): string[] {
     }
   }
   return items
-    .map((s) => s.replace(NUMBERING, "").replace(/\s+/g, " ").trim())
+    .map(cleanReference)
     .filter((s) => s.length >= 15 && !HEADING.test(s));
 }
 

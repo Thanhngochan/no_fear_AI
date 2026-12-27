@@ -32,6 +32,12 @@ export function PrivacyVi() {
           khoản của bạn không được lưu kèm. Nhờ vậy mình biết công cụ được dùng nhiều đến đâu và kết quả nào chưa giúp
           được mọi người.
         </p>
+        <h2 id="google-docs">Kiểm tra trích dẫn trong Google Docs</h2>
+        <p>
+          Bản dùng trong Google Docs đọc tài liệu bạn đang mở và chỉ gửi các trích dẫn bạn muốn kiểm tra tới web này để
+          tra trong Crossref và OpenAlex. Phần còn lại của bài vẫn nằm trong Google Docs, và bài của bạn không bị sửa gì.
+          Web không lưu các trích dẫn đó. Mỗi lượt kiểm tra được đếm giống như trên web.
+        </p>
         <h2 id="email">Nhận tin qua email</h2>
         <p>
           Nếu bạn đăng ký nhận tin, mình lưu địa chỉ email, form bạn đã dùng và thời điểm đăng ký. Email chỉ dùng để gửi

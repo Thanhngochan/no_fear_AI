@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="<?= locale ?>">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<style>
+  :root{--ink:#151826;--mute:#5a5f75;--line:#e3e6f0;--navy:#16213d;--cobalt:#2340e0;--sky:#e7ecff;--ok:#0f7a43;--okSoft:#e2f5f1;--warn:#9a3f00;--warnSoft:#fff0e4;--bad:#c62828;--badSoft:#fdeaea;--greySoft:#eceef4}
+  *{box-sizing:border-box}
+  body{margin:0;padding:14px;color:var(--ink);background:#fff;font:14px/1.5 Roboto,Arial,sans-serif}
+  p{margin:0 0 10px}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
+  a{color:var(--cobalt)}
+  .main{display:block;width:100%;min-height:40px;border:0;border-radius:8px;background:var(--navy);color:#fff;font-weight:600}
+  .main:disabled{opacity:.5;cursor:default}
+  .link{border:0;background:none;padding:6px 0;color:var(--cobalt);text-decoration:underline;text-align:left}
+  .link:disabled{color:var(--mute);cursor:default}
+  .status{margin-top:12px}
+  .msg{padding:10px 12px;border-radius:8px;background:var(--greySoft)}
+  .msg.bad{background:var(--badSoft)}
+  .sum{padding:10px 12px;border-radius:8px;margin:12px 0}
+  .sum strong{display:block;font-size:15px}
+  .sum ul{margin:4px 0 0;padding-left:18px}
+  .red{background:var(--badSoft)}.caution{background:var(--warnSoft)}.clear{background:var(--okSoft)}.unknown{background:var(--greySoft)}
+  ol{list-style:none;margin:0;padding:0}
+  .ref{border-top:1px solid var(--line);padding:12px 0}
+  .badge{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600}
+  .badge.red{color:var(--bad)}.badge.caution{color:var(--warn)}.badge.clear{color:var(--ok)}
+  .raw{margin:6px 0;overflow-wrap:anywhere}
+  .det{margin:0 0 6px;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+  .acts{display:flex;flex-wrap:wrap;gap:0 14px;font-size:13px}
+  details{font-size:13px;margin-top:2px}
+  summary{cursor:pointer;color:var(--cobalt);padding:4px 0}
+  .cite{margin:6px 0;padding:8px 10px;background:#f6f7fb;border-radius:6px;overflow-wrap:anywhere}
+  .foot{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
+  .off{position:absolute;left:-9999px;top:0;width:280px}
+</style>
+</head>
+<body>
+<p id="intro"></p>
+<button class="main" id="checkList"></button>
+<button class="link" id="checkSelection"></button>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<div id="results"></div>
+<div class="foot" id="foot"></div>
+
+<script>
+(function () {
+  var API = 'https://www.no-fear.dev/api/reference-check';
+  var SITE = 'https://www.no-fear.dev';
+  var BATCH = 25; // giới hạn mỗi lượt của API
+  var LIMIT = 100;
+  var locale = document.documentElement.lang === 'vi' ? 'vi' : 'en';
+  function t(en, vi) { return locale === 'vi' ? vi : en; }
+  function $(id) { return document.getElementById(id); }
+
+  // Mọi chữ lấy từ bài hoặc từ cơ sở dữ liệu đều đi qua textContent, không bao giờ qua innerHTML
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  var STATUS = {
+    found: { label: t('Found', 'Tìm thấy'), level: 'clear' },
+    check: { label: t('Check this', 'Cần xem lại'), level: 'caution' },
+    not_found: { label: t('Not found', 'Không tìm thấy'), level: 'red' },
+    retracted: { label: t('Retracted', 'Đã bị rút lại'), level: 'red' },
+    error: { label: t('Could not check', 'Chưa kiểm tra được'), level: 'unknown' }
+  };
+  var ORDER = ['retracted', 'not_found', 'check', 'found', 'error'];
+
+  $('intro').textContent = t(
+    'Find out which references in this document are real, retracted, or may be made up by AI.',
+    'Xem nguồn nào trong bài là có thật, đã bị rút lại, hoặc có thể do AI bịa ra.');
+  $('checkList').textContent = t('Check my reference list', 'Kiểm tra danh sách nguồn');
+  $('checkSelection').textContent = t('Check only the text I selected', 'Chỉ kiểm tra đoạn đang bôi đen');
+  $('foot').appendChild(el('p', '', t(
+    'Only your references are sent to no-fear.dev, which looks them up in Crossref and OpenAlex. They are not stored, the rest of your document is not sent, and nothing in it is changed.',
+    'Chỉ các trích dẫn được gửi tới no-fear.dev để tra trong Crossref và OpenAlex, và không được lưu lại. Phần còn lại của bài không bị gửi đi, và bài của bạn không bị sửa gì.')));
+  var guide = el('a', '', t('How to read the results', 'Cách đọc kết quả'));
+  guide.href = SITE + (locale === 'vi' ? '/vi' : '') + '/tools/reference-check';
+  $('foot').appendChild(guide);
+
+  function busy(on) {
+    $('checkList').disabled = on;
+    $('checkSelection').disabled = on;
+  }
+  function say(text, bad) {
+    $('status').textContent = '';
+    if (text) $('status').appendChild(el('div', 'msg' + (bad ? ' bad' : ''), text));
+  }
+
+  function start(mode) {
+    busy(true);
+    $('results').textContent = '';
+    say(t('Reading your document…', 'Đang đọc bài…'));
+    google.script.run
+      .withFailureHandler(function () {
+        busy(false);
+        say(t('Google Docs did not let the tool read this document. Reload the page and try again.',
+          'Google Docs chưa cho công cụ đọc bài này. Bạn tải lại trang rồi thử lại nhé.'), true);
+      })
+      .withSuccessHandler(function (doc) {
+        if (!doc.found) {
+          busy(false);
+          say(mode === 'selection'
+            ? t('Select your references in the document first, then press the link again.',
+              'Bạn bôi đen các trích dẫn trong bài trước, rồi bấm lại.')
+            : t('No heading called “References” or “Bibliography” was found. Add one above your list, or select the references and use “Check only the text I selected”.',
+              'Không thấy mục nào tên “References”, “Bibliography” hay “Tài liệu tham khảo”. Bạn thêm tiêu đề đó phía trên danh sách, hoặc bôi đen các trích dẫn rồi bấm “Chỉ kiểm tra đoạn đang bôi đen”.'), true);
+          return;
+        }
+        if (!doc.items.length) {
+          busy(false);
+          say(t('No references found there.', 'Không thấy trích dẫn nào ở đó.'), true);
+          return;
+        }
+        run(doc.items);
+      })
+      .getReferences(mode);
+  }
+
+  // Gửi lần lượt từng nhóm 25 trích dẫn; nhóm nào lỗi thì ghi "Chưa kiểm tra được", các nhóm khác vẫn có kết quả
+  async function run(all) {
+    var items = all.slice(0, LIMIT);
+    var done = [];
+    var failure = 0;
+    for (var i = 0; i < items.length; i += BATCH) {
+      say(t('Checking references ' + (i + 1) + ' to ' + Math.min(i + BATCH, items.length) + ' of ' + items.length + '. This can take up to a minute.',
+        'Đang kiểm tra trích dẫn ' + (i + 1) + ' đến ' + Math.min(i + BATCH, items.length) + ' trên ' + items.length + '. Có thể mất tới một phút.'));
+      var part = items.slice(i, i + BATCH);
+      var results = null;
+      try {
+        var res = await fetch(API, {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ locale: locale, references: part.map(function (p) { return p.text.slice(0, 3000); }) })
+        });
+        if (res.ok) results = (await res.json()).results;
+        else failure = res.status;
+      } catch (e) {
+        failure = -1;
+      }
+      part.forEach(function (p, k) {
+        done.push({ item: p, result: (results && results[k]) || { status: 'error', notes: [] } });
+      });
+    }
+    busy(false);
+    if (failure === 429) say(t('Too many checks in a short time. Wait a minute and try again.', 'Bạn kiểm tra hơi nhiều trong thời gian ngắn. Đợi một phút rồi thử lại nhé.'), true);
+    else if (failure) say(t('Some references could not be sent to no-fear.dev. Check your connection and try again.', 'Có trích dẫn chưa gửi được tới no-fear.dev. Bạn xem lại mạng rồi thử lại nhé.'), true);
+    else say('');
+    show(done, all.length - items.length);
+  }
+
+  function show(done, skipped) {
+    var root = $('results');
+    root.textContent = '';
+    function count(s) { return done.filter(function (d) { return d.result.status === s; }).length; }
+    var checked = done.length - count('error');
+    // Màu xanh chỉ hiện khi MỌI trích dẫn đều tra được và đều ổn (giống trên web)
+    var level = !checked ? 'unknown' : count('retracted') || count('not_found') ? 'red'
+      : count('check') || checked < done.length ? 'caution' : 'clear';
+    var sum = el('div', 'sum ' + level);
+    sum.appendChild(el('strong', '', checked < done.length
+      ? t(checked + ' of ' + done.length + ' references checked', 'Đã kiểm tra ' + checked + ' trên ' + done.length + ' trích dẫn')
+      : t(done.length + (done.length === 1 ? ' reference checked' : ' references checked'), 'Đã kiểm tra ' + done.length + ' trích dẫn')));
+    var ul = el('ul');
+    ORDER.forEach(function (s) { if (count(s)) ul.appendChild(el('li', '', STATUS[s].label + ': ' + count(s))); });
+    sum.appendChild(ul);
+    root.appendChild(sum);
+    if (skipped > 0) {
+      root.appendChild(el('p', 'det', t('Only the first ' + LIMIT + ' were checked. Select the other ' + skipped + ' to check them.',
+        'Mới kiểm tra ' + LIMIT + ' trích dẫn đầu. Bạn bôi đen ' + skipped + ' trích dẫn còn lại để kiểm tra tiếp.')));
+    }
+
+    // Điều đáng lo đứng trước, trong cùng nhóm thì theo thứ tự trong bài
+    var ol = el('ol');
+    ORDER.forEach(function (s) {
+      done.forEach(function (d) { if (d.result.status === s) ol.appendChild(card(d)); });
+    });
+    root.appendChild(ol);
+  }
+
+  function card(d) {
+    var r = d.result;
+    var li = el('li', 'ref');
+    li.appendChild(el('span', 'badge ' + STATUS[r.status].level, STATUS[r.status].label));
+    li.appendChild(el('p', 'raw', d.item.text));
+    if (r.match) {
+      var meta = [r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).join(', ');
+      li.appendChild(el('p', 'det', (r.status === 'found' ? t('Matches: ', 'Khớp với: ') : t('Closest paper found: ', 'Bài gần nhất tìm được: '))
+        + r.match.title + (meta ? ' · ' + meta : '')));
+    }
+    (r.notes || []).forEach(function (n) { li.appendChild(el('p', 'det', n)); });
+
+    var acts = el('div', 'acts');
+    var go = el('button', 'link', t('Show in document', 'Xem trong bài'));
+    go.onclick = function () {
+      google.script.run.withSuccessHandler(function (ok) {
+        if (!ok) go.textContent = t('No longer in the document', 'Không còn trong bài');
+      }).showReference(d.item.at, d.item.text);
+    };
+    acts.appendChild(go);
+    if (r.match) {
+      var report = el('a', 'link', t('Full report', 'Báo cáo đầy đủ'));
+      report.href = SITE + (locale === 'vi' ? '/vi' : '') + '/tools/paper-check?q=' + encodeURIComponent(r.match.doi);
+      acts.appendChild(report);
+    }
+    li.appendChild(acts);
+    if (r.citation) li.appendChild(harvard(r));
+    return li;
+  }
+
+  function harvard(r) {
+    var box = el('details');
+    box.appendChild(el('summary', '', t('Harvard reference', 'Trích dẫn kiểu Harvard')));
+    if (r.status === 'check') {
+      box.appendChild(el('p', 'det', t('This is for the paper found in the database. Use it only if this is the paper you read.',
+        'Đây là trích dẫn của bài tìm được trong cơ sở dữ liệu. Chỉ dùng nếu đúng là bài bạn đã đọc.')));
+    }
+    var line = el('div', 'cite');
+    r.citation.parts.forEach(function (p) { line.appendChild(el(p.italic ? 'i' : 'span', '', p.text)); });
+    box.appendChild(line);
+    box.appendChild(el('p', 'det', t('In your text: ', 'Trong bài viết: ') + r.citation.inText));
+    r.citation.notes.forEach(function (n) { box.appendChild(el('p', 'det', n)); });
+    var copy = el('button', 'link', t('Copy reference', 'Chép trích dẫn'));
+    copy.onclick = function () {
+      copy.textContent = copyNode(line) ? t('Copied', 'Đã chép') : t('Select the text above and copy it', 'Bạn bôi đen chữ ở trên rồi chép nhé');
+      setTimeout(function () { copy.textContent = t('Copy reference', 'Chép trích dẫn'); }, 2500);
+    };
+    box.appendChild(copy);
+    return box;
+  }
+
+  // Iframe của Google có thể chặn navigator.clipboard, nên chép bằng cách chọn chữ. Cách này giữ được chữ nghiêng.
+  function copyNode(node) {
+    var temp = el('div', 'off');
+    var p = el('p');
+    Array.prototype.forEach.call(node.childNodes, function (c) {
+      p.appendChild(c.nodeName === 'I' ? el('i', '', c.textContent) : document.createTextNode(c.textContent));
+    });
+    temp.appendChild(p);
+    document.body.appendChild(temp);
+    var range = document.createRange();
+    range.selectNodeContents(p);
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    selection.removeAllRanges();
+    temp.remove();
+    return ok;
+  }
+
+  $('checkList').onclick = function () { start('list'); };
+  $('checkSelection').onclick = function () { start('selection'); };
+})();
+</script>
+</body>
+</html>
