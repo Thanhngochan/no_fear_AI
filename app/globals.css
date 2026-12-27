@@ -229,7 +229,7 @@ article .box h2:first-child{margin-top:0}
 /* Link chia sẻ hiện trong ô chữ khi trình duyệt chặn copy */
 .pc-share-link{flex-basis:100%;margin-top:0;font-size:14px}
 
-/* Reference Check: trích dẫn Harvard dưới mỗi nguồn và cả danh mục */
+/* Reference Check: trích dẫn Harvard dưới mỗi nguồn, danh mục APA và danh mục Harvard */
 .cite{margin:12px 0 8px;padding:12px 0 0;border-top:1px solid var(--line)}
 .cite h4{margin:0 0 6px;font-size:15px}
 .cite-line,.hero .hero-check .rc-results .cite-line{margin:0 0 8px;padding-left:1.6em;text-indent:-1.6em;overflow-wrap:anywhere;color:inherit}
@@ -238,6 +238,8 @@ article .box h2:first-child{margin-top:0}
 .cite-notes{margin:12px 0 0;padding-left:1.2em;color:var(--mute);font-size:14px}
 .cite-all h3{margin:0 0 6px}
 .cite-list{margin:12px 0}
+.cite-item .cite-notes{margin:-2px 0 12px}
+.cite-remind{margin:10px 0 0}
 
 /* Nút chuyển English / Tiếng Việt: luôn hiện trên đầu trang, kể cả khi menu điện thoại đang thu gọn */
 .lang{order:1;display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--cobaltInk);text-decoration:none;white-space:nowrap}

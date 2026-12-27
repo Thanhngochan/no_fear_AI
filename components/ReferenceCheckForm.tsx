@@ -11,7 +11,10 @@ import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { summarizeList } from "@/lib/paper-check/list-summary";
 import { decodeList, EXAMPLE_LIST, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
+import { ApaList } from "@/components/ApaList";
 import { HarvardList, HarvardReference } from "@/components/HarvardReference";
+import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
+import type { PcEvent } from "@/lib/paper-check/outcome";
 
 const statusOf = (t: Translate): Record<RefStatus, { label: string; level: string; icon: string }> => ({
   found: { label: t("Found", "Tìm thấy"), level: "clear", icon: "✓" },
@@ -184,6 +187,9 @@ function Results({
   const STATUS = statusOf(t);
   const count = (s: RefStatus) => results.filter((r) => r.status === s).length;
   const summary = summarizeList(results.map((r) => r.status), locale);
+  // Đếm lượt copy để so APA với Harvard: chỉ ghi loại nút, không ghi trích dẫn nào được chép
+  const recordCopy = (event: PcEvent) => () =>
+    void recordPaperCheckAction({ event, kind: "list", result: outcome }).catch(() => {});
   return (
     <section className="rc-results" aria-live="polite">
       <section className={`pc-overall lv-${summary.level}`}>
@@ -241,7 +247,9 @@ function Results({
                 )}
               </p>
             ) : null}
-            {r.citation ? <HarvardReference citation={r.citation} check={r.status === "check"} /> : null}
+            {r.citation ? (
+              <HarvardReference citation={r.citation} check={r.status === "check"} onCopied={recordCopy("copy_harvard_one")} />
+            ) : null}
             {r.match ? (
               <p className="pc-links">
                 <Link href={`/tools/paper-check?q=${encodeURIComponent(r.match.doi)}`} target="_blank">
@@ -252,7 +260,11 @@ function Results({
           </li>
         ))}
       </ol>
-      <HarvardList citations={results.flatMap((r) => (r.status === "found" && r.citation ? [r.citation] : []))} />
+      <ApaList results={results} onCopied={recordCopy("copy_apa")} />
+      <HarvardList
+        citations={results.flatMap((r) => (r.status === "found" && r.citation ? [r.citation] : []))}
+        onCopied={recordCopy("copy_harvard")}
+      />
       <PaperCheckActions
         outcome={{ kind: "list", result: outcome }}
         shareUrl={shareUrl}

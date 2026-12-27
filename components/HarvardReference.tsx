@@ -1,78 +1,11 @@
 "use client";
 // Trích dẫn kiểu Harvard (theo hướng dẫn của UNSW) dưới mỗi nguồn đã xác minh, và nút copy cả danh mục.
-import { useEffect, useState } from "react";
 import { useT } from "@/components/LocaleProvider";
-import {
-  citationsHtml,
-  citationText,
-  referenceList,
-  sameInText,
-  type HarvardCitation,
-} from "@/lib/paper-check/cite-harvard";
+import { CitationLine, CopyButton } from "@/components/CopyCitation";
+import { referenceList, sameInText, type HarvardCitation } from "@/lib/paper-check/cite-harvard";
+import { citationsHtml, citationText } from "@/lib/paper-check/cite-parts";
 
-// Copy kèm HTML để dán vào Word / Google Docs vẫn giữ chữ nghiêng; trình duyệt cũ thì copy chữ thường
-async function copyText(text: string, html?: string): Promise<boolean> {
-  if (html && typeof ClipboardItem !== "undefined") {
-    try {
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "text/plain": new Blob([text], { type: "text/plain" }),
-          "text/html": new Blob([html], { type: "text/html" }),
-        }),
-      ]);
-      return true;
-    } catch {
-      // thử lại bằng writeText bên dưới
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function CopyButton({ label, ariaLabel, text, html }: { label: string; ariaLabel?: string; text: string; html?: string }) {
-  const t = useT();
-  const [state, setState] = useState<"idle" | "copied" | "blocked">("idle");
-
-  useEffect(() => {
-    if (state !== "copied") return;
-    const t = setTimeout(() => setState("idle"), 2500);
-    return () => clearTimeout(t);
-  }, [state]);
-
-  return (
-    <span className="cite-copy">
-      <button
-        type="button"
-        className="chip sm"
-        aria-label={ariaLabel}
-        onClick={async () => setState((await copyText(text, html)) ? "copied" : "blocked")}
-      >
-        {label}
-      </button>
-      <span className="meta" role="status">
-        {state === "copied"
-          ? t("Copied.", "Đã chép.")
-          : state === "blocked"
-            ? t("Your browser blocked copying. Select the text and copy it.", "Trình duyệt không cho chép. Bạn bôi đen chữ rồi chép nhé.")
-            : ""}
-      </span>
-    </span>
-  );
-}
-
-function CitationLine({ citation }: { citation: HarvardCitation }) {
-  return (
-    <p className="cite-line">
-      {citation.parts.map((p, i) => (p.italic ? <em key={i}>{p.text}</em> : <span key={i}>{p.text}</span>))}
-    </p>
-  );
-}
-
-export function HarvardReference({ citation, check }: { citation: HarvardCitation; check: boolean }) {
+export function HarvardReference({ citation, check, onCopied }: { citation: HarvardCitation; check: boolean; onCopied?: () => void }) {
   const t = useT();
   return (
     <div className="cite">
@@ -86,7 +19,12 @@ export function HarvardReference({ citation, check }: { citation: HarvardCitatio
         </p>
       ) : null}
       <CitationLine citation={citation} />
-      <CopyButton label={t("Copy reference", "Chép trích dẫn")} text={citationText(citation)} html={citationsHtml([citation])} />
+      <CopyButton
+        label={t("Copy reference", "Chép trích dẫn")}
+        text={citationText(citation)}
+        html={citationsHtml([citation])}
+        onCopied={onCopied}
+      />
       <p className="cite-intext">
         {t("In your text", "Trong bài viết")}: <strong>{citation.inText}</strong>
       </p>
@@ -102,7 +40,7 @@ export function HarvardReference({ citation, check }: { citation: HarvardCitatio
   );
 }
 
-export function HarvardList({ citations }: { citations: HarvardCitation[] }) {
+export function HarvardList({ citations, onCopied }: { citations: HarvardCitation[]; onCopied?: () => void }) {
   const t = useT();
   const list = referenceList(citations);
   if (list.length < 2) return null;
@@ -125,6 +63,7 @@ export function HarvardList({ citations }: { citations: HarvardCitation[] }) {
         label={t(`Copy all ${list.length} references`, `Chép cả ${list.length} trích dẫn`)}
         text={list.map(citationText).join("\n")}
         html={citationsHtml(list)}
+        onCopied={onCopied}
       />
       {same.length ? (
         <p className="pc-detail">

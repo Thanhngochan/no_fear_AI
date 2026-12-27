@@ -2,7 +2,7 @@
 // Gói Hobby của Vercel không có sự kiện tuỳ chỉnh, nên số liệu này lưu trong Supabase.
 import { requireAdmin } from "@/lib/admin";
 import { formatDate } from "@/lib/format";
-import { PC_KIND_LABELS, PC_RESULT_LABELS } from "@/lib/paper-check/outcome";
+import { PC_COPY_EVENTS, PC_COPY_LABELS, PC_KIND_LABELS, PC_RESULT_LABELS } from "@/lib/paper-check/outcome";
 import { summarizeStats, type PaperCheckStats, type StatRow } from "@/lib/paper-check/stats";
 
 export default async function Stats() {
@@ -50,6 +50,9 @@ export default async function Stats() {
           <Row label="👍 Helpful" a={w.helpful} b={m.helpful} />
           <Row label="👎 Not helpful" a={w.notHelpful} b={m.notHelpful} />
           <Row label="Shared" a={w.shares} b={m.shares} />
+          {PC_COPY_EVENTS.map((e) => (
+            <Row key={e} label={PC_COPY_LABELS[e]} a={w.copies[e]} b={m.copies[e]} />
+          ))}
           {m.byKind.map((k) => (
             <Row
               key={k.kind}

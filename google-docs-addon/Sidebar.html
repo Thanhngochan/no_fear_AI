@@ -32,6 +32,9 @@
   details{font-size:13px;margin-top:2px}
   summary{cursor:pointer;color:var(--cobalt);padding:4px 0}
   .cite{margin:6px 0;padding:8px 10px;background:#f6f7fb;border-radius:6px;overflow-wrap:anywhere}
+  .apa{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+  .apa .main{margin:4px 0 8px}
+  .apa .cite{padding-left:26px;text-indent:-16px}
   .foot{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
   .off{position:absolute;left:-9999px;top:0;width:280px}
 </style>
@@ -176,6 +179,9 @@
         'Mới kiểm tra ' + LIMIT + ' trích dẫn đầu. Bạn bôi đen ' + skipped + ' trích dẫn còn lại để kiểm tra tiếp.')));
     }
 
+    var apa = apaBox(done.map(function (d) { return d.result; }));
+    if (apa) root.appendChild(apa);
+
     // Điều đáng lo đứng trước, trong cùng nhóm thì theo thứ tự trong bài
     var ol = el('ol');
     ORDER.forEach(function (s) {
@@ -228,24 +234,95 @@
     r.citation.notes.forEach(function (n) { box.appendChild(el('p', 'det', n)); });
     var copy = el('button', 'link', t('Copy reference', 'Chép trích dẫn'));
     copy.onclick = function () {
-      copy.textContent = copyNode(line) ? t('Copied', 'Đã chép') : t('Select the text above and copy it', 'Bạn bôi đen chữ ở trên rồi chép nhé');
+      copy.textContent = copyNodes([line]) ? t('Copied', 'Đã chép') : t('Select the text above and copy it', 'Bạn bôi đen chữ ở trên rồi chép nhé');
       setTimeout(function () { copy.textContent = t('Copy reference', 'Chép trích dẫn'); }, 2500);
     };
     box.appendChild(copy);
     return box;
   }
 
-  // Iframe của Google có thể chặn navigator.clipboard, nên chép bằng cách chọn chữ. Cách này giữ được chữ nghiêng.
-  function copyNode(node) {
-    var temp = el('div', 'off');
-    var p = el('p');
-    Array.prototype.forEach.call(node.childNodes, function (c) {
-      p.appendChild(c.nodeName === 'I' ? el('i', '', c.textContent) : document.createTextNode(c.textContent));
+  // Danh mục APA 7th. Trích dẫn do server viết sẵn (lib/paper-check/cite-apa.ts); ở đây chỉ chọn, bỏ trùng và xếp A–Z.
+  // Quy tắc chọn phải giống apaList() trong file đó: lấy Found và Check this, bỏ nguồn không tìm thấy và bài bị rút.
+  function apaBox(results) {
+    var byDoi = {};
+    var why = { notFound: 0, retracted: 0, error: 0, unsafe: 0 };
+    results.forEach(function (r) {
+      if (r.status === 'not_found') why.notFound++;
+      else if (r.status === 'retracted') why.retracted++;
+      else if (r.status === 'error') why.error++;
+      else if (!r.apa) why.unsafe++;
+      else {
+        var key = r.apa.doi.toLowerCase();
+        byDoi[key] = { apa: r.apa, check: r.status === 'check' && (!byDoi[key] || byDoi[key].check) };
+      }
     });
-    temp.appendChild(p);
+    var items = Object.keys(byDoi).map(function (k) { return byDoi[k]; }).sort(function (a, b) {
+      return a.apa.sort.localeCompare(b.apa.sort, 'en', { sensitivity: 'base' });
+    });
+    if (!items.length) return null;
+    var n = items.length;
+    var out = why.notFound + why.retracted + why.error + why.unsafe;
+    var toCheck = items.filter(function (i) { return i.check; }).length;
+
+    var box = el('section', 'apa');
+    box.appendChild(el('strong', '', t('APA 7th reference list', 'Danh mục kiểu APA 7th')));
+    if (out) {
+      box.appendChild(el('p', 'det', t('Left out: ', 'Đã bỏ ra: ') + [
+        why.notFound && t(why.notFound + ' not found', why.notFound + ' không tìm thấy'),
+        why.retracted && t(why.retracted + ' retracted', why.retracted + ' đã bị rút lại'),
+        why.unsafe && t(why.unsafe + ' without a clear match or enough data', why.unsafe + ' chưa rõ là bài nào hoặc thiếu dữ liệu'),
+        why.error && t(why.error + ' could not be checked', why.error + ' chưa kiểm tra được')
+      ].filter(Boolean).join(', ') + '.'));
+    }
+    if (toCheck) {
+      box.appendChild(el('p', 'det', t(
+        toCheck + (toCheck === 1 ? ' reference is' : ' references are') + ' marked “Check this”. Compare with the original paper before you use it.',
+        toCheck + ' nguồn được đánh dấu “Cần xem lại”. Bạn so lại với bài gốc trước khi dùng.')));
+    }
+    var copy = el('button', 'main', t('Copy as APA 7th', 'Chép kiểu APA 7th'));
+    var status = el('p', 'det');
+    status.setAttribute('role', 'status');
+    var preview = el('details');
+    preview.appendChild(el('summary', '', t('See the list', 'Xem danh mục')));
+    var lines = items.map(function (item) {
+      var line = el('div', 'cite');
+      item.apa.parts.forEach(function (p) { line.appendChild(el(p.italic ? 'i' : 'span', '', p.text)); });
+      preview.appendChild(line);
+      if (item.check) preview.appendChild(el('p', 'det', t('Check this: compare with the original paper.', 'Cần xem lại: so với bài gốc.')));
+      item.apa.notes.forEach(function (note) { preview.appendChild(el('p', 'det', note)); });
+      return line;
+    });
+    copy.onclick = function () {
+      if (copyNodes(lines)) {
+        status.textContent = t('Copied ' + n + (n === 1 ? ' reference.' : ' references.') + (out ? ' ' + out + ' left out.' : ''),
+          'Đã chép ' + n + ' trích dẫn.' + (out ? ' Bỏ ra ' + out + ' nguồn.' : ''));
+      } else {
+        preview.open = true;
+        status.textContent = t('Select the list below and copy it.', 'Bạn bôi đen danh mục bên dưới rồi chép nhé.');
+      }
+    };
+    box.appendChild(copy);
+    box.appendChild(status);
+    box.appendChild(el('p', 'det', t('Check capital letters and italics before you submit.', 'Bạn kiểm tra lại chữ hoa và chữ in nghiêng trước khi nộp bài.')));
+    box.appendChild(preview);
+    return box;
+  }
+
+  // Iframe của Google có thể chặn navigator.clipboard, nên chép bằng cách chọn chữ. Cách này giữ được chữ nghiêng.
+  function copyNodes(nodes) {
+    var temp = el('div', 'off');
+    nodes.forEach(function (node) {
+      var p = el('p');
+      // Cả danh mục thì thụt dòng treo như trên web; một trích dẫn thì giữ nguyên như trước
+      if (nodes.length > 1) p.style.cssText = 'margin:0 0 0 36pt;text-indent:-36pt';
+      Array.prototype.forEach.call(node.childNodes, function (c) {
+        p.appendChild(c.nodeName === 'I' ? el('i', '', c.textContent) : document.createTextNode(c.textContent));
+      });
+      temp.appendChild(p);
+    });
     document.body.appendChild(temp);
     var range = document.createRange();
-    range.selectNodeContents(p);
+    range.selectNodeContents(nodes.length > 1 ? temp : temp.firstChild);
     var selection = window.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);

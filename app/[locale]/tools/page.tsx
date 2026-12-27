@@ -32,8 +32,8 @@ export default async function ToolsPage() {
       href: "/tools/reference-check",
       name: t("Reference Check", "Kiểm tra trích dẫn"),
       blurb: t(
-        "Paste a whole reference list. See which references exist, which were retracted, and which may be made up by an AI chatbot. Copy a Harvard reference for the real ones.",
-        "Dán cả danh sách tài liệu tham khảo. Xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra. Chép được trích dẫn kiểu Harvard cho các nguồn có thật.",
+        "Paste a whole reference list. See which references exist, which were retracted, and which may be made up by an AI chatbot. Copy the real ones in APA 7th or Harvard.",
+        "Dán cả danh sách tài liệu tham khảo. Xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra. Chép được các nguồn có thật theo kiểu APA 7th hoặc Harvard.",
       ),
       spine: "s-ai-learning",
     },
