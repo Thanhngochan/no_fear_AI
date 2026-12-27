@@ -2,7 +2,7 @@
 // Không dùng cookie, không lưu trích dẫn; thống kê chỉ ghi loại kết quả như trên web.
 import { after } from "next/server";
 import { checkReferences } from "@/lib/paper-check/check-list";
-import { isSidebarOrigin, MAX_BODY_BYTES, readDocsRequest } from "@/lib/paper-check/docs-request";
+import { forSidebar, isSidebarOrigin, MAX_BODY_BYTES, readDocsRequest } from "@/lib/paper-check/docs-request";
 import { logPaperCheckEvent } from "@/lib/paper-check/events";
 
 // 25 trích dẫn cần vài chục lượt gọi API: cho phép tối đa 60 giây, giống trang Reference Check
@@ -39,5 +39,5 @@ export async function POST(request: Request) {
 
   const { results, outcome } = await checkReferences(input.references, input.locale);
   after(() => logPaperCheckEvent("check", { kind: "list", result: outcome }));
-  return Response.json({ results }, { headers });
+  return Response.json({ results: forSidebar(results, input.version) }, { headers });
 }

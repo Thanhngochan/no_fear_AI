@@ -4,6 +4,7 @@
 import { translator, type Locale } from "../i18n";
 import { parsePaperId, type PaperId } from "./ids";
 import { normalizeTitle, titleSimilarity, CLOSE_THRESHOLD, MATCH_THRESHOLD } from "./match";
+import { harvardItalicTitle } from "./source-type";
 
 export const MAX_REFERENCES = 25;
 export const MAX_LIST_LENGTH = 20000;
@@ -53,6 +54,11 @@ export type ParsedReference = {
   shortTitle?: string;
   year?: number;
   firstAuthor?: string;
+  // Các phần dưới đây để nhận ra loại nguồn (source-type.ts)
+  before?: string; // phần đứng trước năm hoặc tên: tác giả
+  tail?: string; // phần đứng sau tên: nơi đăng, nhà xuất bản (đã bỏ link)
+  quoted?: boolean; // tên nằm trong ngoặc kép hoặc ngoặc đơn
+  shortName?: string; // tên chỉ có một từ ("Sapiens"): quá ngắn để so với tên bài khác
 };
 
 const NAME = String.raw`\p{Lu}[\p{L}'’\-]+`;
@@ -61,10 +67,17 @@ const AUTHOR_COMMA = new RegExp(String.raw`^((?:(?:van|von|de|der|den|da|di|du|l
 // IEEE: "A. Vaswani, N. Shazeer" hoặc "A. N. Gomez"
 const AUTHOR_INITIALS_FIRST = new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*(${NAME})`, "u");
 // Vancouver: "Vaswani A, Shazeer N" hoặc "Zhu N, Zhang D"
+// Cả danh sách tác giả đứng đầu, kiểu Vancouver ("Russell S, Norvig P. ") hoặc IEEE ("S. Russell and P. Norvig, ")
+const LEADING_AUTHORS = new RegExp(
+  String.raw`^(?:(?:${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}, )*${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}\. (?=\p{L}{2})|(?:(?:\p{Lu}\.[\s-]?)+${NAME}(?:, and |, | and ))+(?=\p{L}{2}))`,
+  "u",
+);
 const AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
 
 // Năm trong ngoặc kiểu APA: (2017), (2017a), (2020, March 3)
 const APA_YEAR = /\((\d{4})[a-z]?(?:,[^)]{0,30})?\)/;
+// Trang web không ghi ngày: (n.d.)
+const NO_YEAR = /\(n\.?\s?d\.?\)/i;
 const ANY_YEAR = /\b(1[89]\d\d|20\d\d)[a-z]?\b/;
 
 function stripLinks(s: string) {
@@ -78,18 +91,30 @@ function stripLinks(s: string) {
     .trim();
 }
 
+// "(7th ed.)", "(Vol. 2)", "(Report No. 12)", "(J. Smith, Trans.)" sau tên sách hay báo cáo: không thuộc về tên
+const TITLE_EXTRA =
+  /\s*\((?:(?:\d{1,2}(?:st|nd|rd|th)(?: \p{L}+)?|rev(?:ised)?\.?|international|global) (?:ed|edn|edition)\b|vols?\. ?\d|(?:[\p{L}/]+ ){0,3}(?:report|publication|document|catalogue|cat\.|paper) no\.|[^()]*, trans\.)[^()]*\)[\s.,;:]*$|,\s*\d{1,2}(?:st|nd|rd|th) edn?\.?$/iu;
+
 function cleanTitle(t: string | undefined): string | undefined {
   const s = t
-    ?.replace(/^[\s"“”'‘’*_]+|[\s"“”'‘’*_,.;:]+$/g, "")
+    ?.replace(TITLE_EXTRA, "")
+    .replace(/^[\s"“”'‘’*_]+|[\s"“”'‘’*_,.;:]+$/g, "")
     .replace(/\s*\[[^\]]*\]\s*$/, "") // [Preprint], [Conference presentation]
     .trim();
   return s && s.split(" ").length >= 2 && s.length >= 8 ? s : undefined;
 }
 
-// Câu đầu tiên của chuỗi: hết ở "?", "!" hoặc ". " (không dừng ở chữ viết tắt một chữ cái như "J. ")
+// Câu đầu tiên của chuỗi: hết ở "?", "!" hoặc ". " (không dừng ở chữ viết tắt một chữ cái như "J. ").
+// "(5th ed.)." cũng là hết câu, dù trước dấu ngoặc đã có dấu chấm
 function firstSentence(s: string): string {
-  const m = s.match(/^.+?(?:[?!](?=[\s"“”'‘’*_]|$)|[^\s.]{2}(?=\.(?:\s|$)))/);
-  return (m ? m[0] : s).trim();
+  const m = s.match(/^.+?(?:[?!](?=[\s"“”'‘’*_]|$)|(?:[^\s.]{2}|\.\))(?=\.(?:\s|$)))/);
+  const first = m ? m[0] : s;
+  // Dấu chấm nằm trong ngoặc chưa đóng thì chưa hết câu: "Life after treatment (NIH Publication No. 18-2424)."
+  if (first.lastIndexOf("(") > first.lastIndexOf(")")) {
+    const close = s.indexOf(")", first.length);
+    if (close > 0 && close - first.length < 80 && /^\)(?:[.?!]|\s*$)/.test(s.slice(close))) return s.slice(0, close + 1).trim();
+  }
+  return first.trim();
 }
 
 // Phần đứng sau tên bài: "In Proceedings of...", "Journal of...", "Nature, 521(7553)"
@@ -130,22 +155,41 @@ export function parseReference(raw: string): ParsedReference {
 
   let title: string | undefined;
   let shortTitle: string | undefined;
+  let shortName: string | undefined;
+  let before: string | undefined;
+  let tail: string | undefined;
+  let italicYear: number | undefined;
   // 1. Tên trong ngoặc kép (IEEE, MLA, Chicago)
   const quoted = plain.match(/[“"]([^”"]{8,}?)[,.]?[”"]/);
   if (quoted) title = cleanTitle(quoted[1]);
   // Harvard, tên trong ngoặc đơn ngay sau năm: "Kozulin, A 1993, 'Literature as a psychological tool', ..."
   if (!title) title = cleanTitle(plain.match(/\b\d{4}[a-z]?\)?[.,:]?\s*['‘](.{8,}?)['’](?=[,.]|$)/)?.[1]);
+  const inQuotes = Boolean(title);
+  const apa = plain.match(APA_YEAR) ?? plain.match(NO_YEAR);
+  if (apa?.index !== undefined) before = plain.slice(0, apa.index);
   // 2. APA / Harvard: ngay sau "(năm)."
-  if (!title) {
-    const apa = plain.match(APA_YEAR);
-    if (apa?.index !== undefined) {
-      const rest = plain.slice(apa.index + apa[0].length).replace(/^[\s.,:]+/, "");
-      ({ title, shortTitle } = readTitle(rest));
+  if (!title && apa?.index !== undefined) {
+    const rest = plain.slice(apa.index + apa[0].length).replace(/^[\s.,:]+/, "");
+    ({ title, shortTitle } = readTitle(rest));
+    if (!title && /^[*_]?\p{Lu}/u.test(rest)) {
+      // Tên chỉ có một từ. Đừng lấy tên tác giả hay nhà xuất bản làm tên bài thay cho nó
+      const name = firstSentence(rest);
+      shortName = name.replace(TITLE_EXTRA, "").replace(/^[*_]+|[*_\s.,]+$/g, "");
+      tail = rest.slice(name.length);
+    }
+  }
+  // Harvard, tên sách in nghiêng: "Kahneman, D 2011, Thinking, fast and slow, Penguin, London"
+  if (!title && !shortName) {
+    const m = plain.match(/^([^()“"‘]{2,300}?) ((?:19|20)\d\d)[a-z]?, (?=[\p{Lu}\d*_])/u);
+    title = m ? cleanTitle(harvardItalicTitle(plain.slice(m[0].length))) : undefined;
+    if (title) {
+      before = m![1];
+      italicYear = Number(m![2]);
     }
   }
   // 3. Vancouver và kiểu khác: câu đầu tiên không phải danh sách tác giả
-  if (!title) {
-    const sentences = plain.split(/(?<=[^\s.]{2}[.?!])\s+/);
+  if (!title && !shortName) {
+    const sentences = plain.replace(LEADING_AUTHORS, "").split(/(?<=[^\s.]{2}[.?!])\s+/);
     const at = sentences.findIndex((s) => !isAuthorList(s) && s.split(" ").length >= 3);
     if (at >= 0) ({ title, shortTitle } = readTitle(sentences.slice(at).join(" ")));
   }
@@ -158,14 +202,17 @@ export function parseReference(raw: string): ParsedReference {
     if (at >= 0) yearMatch = plain.slice(at + title.length).match(ANY_YEAR);
   }
   yearMatch ??= plain.match(ANY_YEAR);
-  const year = yearMatch ? Number(yearMatch[1]) : undefined;
+  const titleAt = title ? plain.indexOf(title) : -1;
+  if (title && titleAt >= 0) tail = plain.slice(titleAt + title.length);
+  const year = italicYear ?? (yearMatch ? Number(yearMatch[1]) : undefined);
 
-  return { raw: text, id, title, shortTitle, year, firstAuthor };
+  before = before?.replace(/[\s.,]+$/, "");
+  return { raw: text, id, title, shortTitle, year, firstAuthor, before, tail, quoted: inQuotes, shortName };
 }
 
 // ---------- So trích dẫn với bài tìm được ----------
 
-export type Candidate = { doi: string; title: string; year?: number; firstAuthor?: string; journal?: string };
+export type Candidate = { doi: string; title: string; year?: number; firstAuthor?: string; journal?: string; type?: string };
 
 export type MatchJudgement = {
   status: "found" | "check" | "not_found";
@@ -198,6 +245,13 @@ export function scoreCandidate(ref: ParsedReference, c: Candidate): number {
   const title = refSimilarity(ref, c.title);
   const bonus = (yearsMatch(ref.year, c.year) ? 0.05 : 0) + (sameAuthor(ref.firstAuthor, c.firstAuthor) ? 0.05 : 0);
   return title + bonus;
+}
+
+// Trích dẫn một cuốn sách hay báo cáo mà chỉ tìm được bản ghi không khớp hẳn: đó có phải chính nguồn này không?
+// Hay gặp nhất là bài điểm sách trên tạp chí, mang đúng tên cuốn sách nhưng của người khác viết.
+export function maybeSameWork(ref: ParsedReference, c: Candidate): boolean {
+  if (sameAuthor(ref.firstAuthor, c.firstAuthor)) return true;
+  return refSimilarity(ref, c.title) >= MATCH_THRESHOLD && /book|monograph|report/.test(c.type ?? "");
 }
 
 export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, locale: Locale = "en"): MatchJudgement {

@@ -24,3 +24,13 @@ test("Kết luận theo điều đáng lo nhất", () => {
   assert.equal(summarizeList(["found", "check", "not_found"]).level, "red");
   assert.equal(summarizeList(["retracted", "error"]).level, "red");
 });
+
+test("Có sách hay trang web không kiểm tra được: không hiện ✓ xanh, không đổ lỗi cho cơ sở dữ liệu", () => {
+  const some = summarizeList(["found", "unsupported"]);
+  assert.equal(some.level, "caution");
+  assert.equal(some.headline, "1 of 2 references checked");
+  const none = summarizeList(["unsupported"]);
+  assert.equal(none.level, "unknown");
+  assert.equal(none.note, undefined);
+  assert.equal(summarizeList(["unsupported", "not_found"]).level, "red");
+});

@@ -70,9 +70,10 @@
     check: { label: t('Check this', 'Cần xem lại'), level: 'caution' },
     not_found: { label: t('Not found', 'Không tìm thấy'), level: 'red' },
     retracted: { label: t('Retracted', 'Đã bị rút lại'), level: 'red' },
+    unsupported: { label: t("We can't check this type here", 'Loại này không kiểm tra được ở đây'), level: 'unknown' },
     error: { label: t('Could not check', 'Chưa kiểm tra được'), level: 'unknown' }
   };
-  var ORDER = ['retracted', 'not_found', 'check', 'found', 'error'];
+  var ORDER = ['retracted', 'not_found', 'check', 'unsupported', 'found', 'error'];
 
   $('intro').textContent = t(
     'Find out which references in this document are real, retracted, or may be made up by AI.',
@@ -140,7 +141,7 @@
           method: 'POST',
           credentials: 'omit',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ locale: locale, references: part.map(function (p) { return p.text.slice(0, 3000); }) })
+          body: JSON.stringify({ version: 2, locale: locale, references: part.map(function (p) { return p.text.slice(0, 3000); }) })
         });
         if (res.ok) results = (await res.json()).results;
         else failure = res.status;
@@ -162,7 +163,7 @@
     var root = $('results');
     root.textContent = '';
     function count(s) { return done.filter(function (d) { return d.result.status === s; }).length; }
-    var checked = done.length - count('error');
+    var checked = done.length - count('error') - count('unsupported');
     // Màu xanh chỉ hiện khi MỌI trích dẫn đều tra được và đều ổn (giống trên web)
     var level = !checked ? 'unknown' : count('retracted') || count('not_found') ? 'red'
       : count('check') || checked < done.length ? 'caution' : 'clear';
@@ -201,6 +202,16 @@
         + r.match.title + (meta ? ' · ' + meta : '')));
     }
     (r.notes || []).forEach(function (n) { li.appendChild(el('p', 'det', n)); });
+    // Nơi để tự kiểm tra nguồn không tìm thấy hoặc không tra được; chỉ nhận link http(s)
+    (r.links || []).forEach(function (l) {
+      if (!/^https?:\/\//i.test(l.url)) return;
+      var p = el('p', 'det');
+      var a = el('a', '', l.label);
+      a.href = l.url;
+      a.rel = 'noopener noreferrer';
+      p.appendChild(a);
+      li.appendChild(p);
+    });
 
     var acts = el('div', 'acts');
     var go = el('button', 'link', t('Show in document', 'Xem trong bài'));
@@ -245,10 +256,11 @@
   // Quy tắc chọn phải giống apaList() trong file đó: lấy Found và Check this, bỏ nguồn không tìm thấy và bài bị rút.
   function apaBox(results) {
     var byDoi = {};
-    var why = { notFound: 0, retracted: 0, error: 0, unsafe: 0 };
+    var why = { notFound: 0, retracted: 0, unsupported: 0, error: 0, unsafe: 0 };
     results.forEach(function (r) {
       if (r.status === 'not_found') why.notFound++;
       else if (r.status === 'retracted') why.retracted++;
+      else if (r.status === 'unsupported') why.unsupported++;
       else if (r.status === 'error') why.error++;
       else if (!r.apa) why.unsafe++;
       else {
@@ -261,7 +273,7 @@
     });
     if (!items.length) return null;
     var n = items.length;
-    var out = why.notFound + why.retracted + why.error + why.unsafe;
+    var out = why.notFound + why.retracted + why.unsupported + why.error + why.unsafe;
     var toCheck = items.filter(function (i) { return i.check; }).length;
 
     var box = el('section', 'apa');
@@ -270,6 +282,8 @@
       box.appendChild(el('p', 'det', t('Left out: ', 'Đã bỏ ra: ') + [
         why.notFound && t(why.notFound + ' not found', why.notFound + ' không tìm thấy'),
         why.retracted && t(why.retracted + ' retracted', why.retracted + ' đã bị rút lại'),
+        why.unsupported && t(why.unsupported + (why.unsupported === 1 ? ' book, report or web page' : ' books, reports or web pages') + " we can't check",
+          why.unsupported + ' sách, báo cáo hoặc trang web chưa kiểm tra được'),
         why.unsafe && t(why.unsafe + ' without a clear match or enough data', why.unsafe + ' chưa rõ là bài nào hoặc thiếu dữ liệu'),
         why.error && t(why.error + ' could not be checked', why.error + ' chưa kiểm tra được')
       ].filter(Boolean).join(', ') + '.'));

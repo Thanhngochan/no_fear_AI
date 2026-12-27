@@ -1,6 +1,6 @@
 # Reference Check trong Google Docs
 
-Thanh bên trong Google Docs: tìm mục References trong bài, gửi các trích dẫn tới `https://www.no-fear.dev/api/reference-check`, rồi báo nguồn nào có thật, cần xem lại, không tìm thấy hoặc đã bị rút lại. Công cụ chỉ đọc, không sửa bài.
+Thanh bên trong Google Docs: tìm mục References trong bài, gửi các trích dẫn tới `https://www.no-fear.dev/api/reference-check`, rồi báo nguồn nào có thật, cần xem lại, không tìm thấy, đã bị rút lại, hoặc thuộc loại không kiểm tra được ở đây (sách, báo cáo, trang web). Công cụ chỉ đọc, không sửa bài.
 
 ## Cài để dùng thử (khoảng 5 phút, làm trên máy tính)
 

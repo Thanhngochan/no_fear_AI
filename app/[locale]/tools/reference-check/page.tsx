@@ -60,7 +60,12 @@ function GuideEn() {
           </li>
           <li>
             <strong>Not found</strong>: no matching paper in Crossref or OpenAlex. AI chatbots often invent references
-            like this. Books, reports and web pages are often missing from these databases too, so check those by hand.
+            like this.
+          </li>
+          <li>
+            <strong>We can&apos;t check this type here</strong>: it looks like a book, book chapter, report or web page,
+            and these databases do not list all of those. This does not mean the source is real. Each one comes with a
+            way to check it yourself. If we cannot tell what type a source is, it stays “Not found”.
           </li>
           <li>
             <strong>Retracted</strong>: the paper was withdrawn by its journal. Do not cite it as evidence.
@@ -71,7 +76,8 @@ function GuideEn() {
           It follows the <a href={APA_EXAMPLES_URL}>examples on the official APA Style site</a> and is built from the
           database record of each paper, not from what you pasted. If a detail is missing from the database, it is left
           out, not guessed. The part most likely to need fixing is capital letters in titles: software cannot always
-          tell a name from an ordinary word. “Not found” and “Retracted” references are never in the list.
+          tell a name from an ordinary word. “Not found”, “Retracted” and “We can&apos;t check this type here” references are never
+          in the list.
         </p>
         <h2>About the Harvard references</h2>
         <p>
@@ -103,8 +109,12 @@ function GuideVi() {
         </li>
         <li>
           <strong>Không tìm thấy</strong>: không có bài nào khớp trong Crossref hay OpenAlex. Chatbot AI thường bịa ra
-          trích dẫn kiểu này. Sách, báo cáo và trang web cũng hay không có trong hai cơ sở dữ liệu này, nên bạn tự kiểm
-          tra những loại đó.
+          trích dẫn kiểu này.
+        </li>
+        <li>
+          <strong>Loại này không kiểm tra được ở đây</strong>: nguồn có vẻ là sách, chương sách, báo cáo hoặc trang web,
+          và hai cơ sở dữ liệu này không có đủ những loại đó. Điều đó không có nghĩa là nguồn có thật. Mỗi nguồn đều có
+          kèm cách để bạn tự kiểm tra. Nguồn nào không rõ là loại gì thì vẫn báo “Không tìm thấy”.
         </li>
         <li>
           <strong>Đã bị rút lại</strong>: tạp chí đã rút bài. Đừng trích dẫn làm bằng chứng.
@@ -115,8 +125,8 @@ function GuideVi() {
         Danh mục theo <a href={APA_EXAMPLES_URL}>các ví dụ trên trang chính thức của APA Style</a> và được viết từ dữ
         liệu của từng bài trong cơ sở dữ liệu, không phải từ phần bạn dán vào. Cơ sở dữ liệu thiếu chi tiết nào thì chi
         tiết đó được bỏ ra, không tự đoán. Chỗ hay phải sửa nhất là chữ hoa trong tên bài, vì máy không phải lúc nào
-        cũng phân biệt được tên riêng với từ thường. Nguồn “Không tìm thấy” và “Đã bị rút lại” không bao giờ có trong
-        danh mục.
+        cũng phân biệt được tên riêng với từ thường. Nguồn “Không tìm thấy”, “Đã bị rút lại” và “Loại này không kiểm tra
+        được ở đây” không bao giờ có trong danh mục.
       </p>
       <h2>Về trích dẫn kiểu Harvard</h2>
       <p>

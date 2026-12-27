@@ -8,7 +8,8 @@ import { lookupReference, mapLimit, type RefResult } from "./reference-lookup";
 // Kết quả chung cho thống kê: điều đáng lo nhất trong danh sách
 function summarize(results: RefResult[]): PcResult {
   if (results.some((r) => r.status === "retracted")) return "red";
-  if (results.some((r) => r.status === "not_found")) return "title_none";
+  // Sách, báo cáo, trang web không tra được: cũng là "không có bản ghi nào mang tên này", nên tính chung một loại
+  if (results.some((r) => r.status === "not_found" || r.status === "unsupported")) return "title_none";
   if (results.some((r) => r.status === "check")) return "title_close";
   if (results.every((r) => r.status === "error")) return "error";
   return "clear";

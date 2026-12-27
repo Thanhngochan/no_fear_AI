@@ -1,6 +1,7 @@
 // Đọc yêu cầu từ thanh bên Google Docs (google-docs-addon/). Hàm thuần, không gọi mạng, để test được.
 import { z } from "zod";
 import { LOCALES } from "../i18n";
+import type { RefResult } from "./reference-lookup";
 import { cleanReference, MAX_LIST_LENGTH, MAX_REFERENCES } from "./references";
 
 // Thanh bên của Apps Script chạy trong iframe có địa chỉ dạng https://n-<mã>-script.googleusercontent.com.
@@ -22,9 +23,18 @@ const schema = z.object({
     .min(1)
     .max(MAX_REFERENCES),
   locale: z.enum(LOCALES).default("en"),
+  // Thanh bên bản cũ không gửi số này (xem forSidebar)
+  version: z.number().int().default(1),
 });
 
 export type DocsRequest = z.infer<typeof schema>;
+
+// Google không tự cập nhật thanh bên, nên bản đã cài từ trước vẫn gọi API này. Bản 1 không biết trạng thái "unsupported"
+// và sẽ lặng lẽ bỏ mất trích dẫn đó, nên đổi thành "Could not check"; phần giải thích vẫn nằm trong notes.
+export function forSidebar(results: RefResult[], version: number): RefResult[] {
+  if (version >= 2) return results;
+  return results.map((r) => (r.status === "unsupported" ? { ...r, status: "error" } : r));
+}
 
 export function readDocsRequest(body: string): DocsRequest | null {
   let json: unknown;
