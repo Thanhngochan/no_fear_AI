@@ -259,6 +259,11 @@ export function sameSource(ref: ParsedReference, c: Candidate, status: MatchJudg
   return status === "check" || yearsMatch(ref.year, c.year) === true;
 }
 
+// Đúng tên, đúng năm và đúng tác giả: không cần tìm thêm ở nơi khác
+export function isCertain(ref: ParsedReference, c: Candidate): boolean {
+  return refSimilarity(ref, c.title) >= 0.95 && yearsMatch(ref.year, c.year) === true && sameAuthor(ref.firstAuthor, c.firstAuthor) === true;
+}
+
 export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, locale: Locale = "en"): MatchJudgement {
   const t = translator(locale);
   if (!c) return { status: "not_found", score: 0, notes: [] };

@@ -37,7 +37,7 @@ export function PrivacyEn() {
         <h2 id="google-docs">Reference Check in Google Docs</h2>
         <p>
           The Google Docs version reads the document you have open and sends only your references to this site, which
-          looks them up in Crossref and OpenAlex. Paragraphs that do not read like a reference are held back, even if you
+          looks them up in Crossref and OpenAlex, and books in Open Library too. Paragraphs that do not read like a reference are held back, even if you
           select them by mistake. Your essay stays in Google Docs, and nothing in it is changed. The references are not
           stored. Each check is counted in the same way as on the site.
         </p>

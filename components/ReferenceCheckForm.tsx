@@ -197,8 +197,8 @@ export function ReferenceCheckForm() {
       {pending ? (
         <div className="empty" role="status">
           {t(
-            "Checking each reference against Crossref, Retraction Watch and OpenAlex…",
-            "Đang đối chiếu từng nguồn với Crossref, Retraction Watch và OpenAlex…",
+            "Checking each reference against Crossref, Retraction Watch, OpenAlex and Open Library…",
+            "Đang đối chiếu từng nguồn với Crossref, Retraction Watch, OpenAlex và Open Library…",
           )}
         </div>
       ) : state?.ok ? (

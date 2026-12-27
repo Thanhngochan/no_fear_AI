@@ -35,8 +35,8 @@ export default async function ReferenceCheckPage() {
       <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
       <p className="lead">
         {t(
-          "Got a reference list from an AI chatbot, or checking your own assignment or paper? Paste it below. Each reference is looked up in Crossref and OpenAlex: does it exist, does the DOI match the title, and was it retracted? You can copy the real ones as an APA 7th or Harvard reference list.",
-          "Chatbot AI vừa viết cho bạn một danh sách tài liệu tham khảo, hay bạn muốn soát lại bài của mình? Dán vào đây. Từng nguồn sẽ được tra trong Crossref và OpenAlex: có tồn tại không, DOI có khớp với tên bài không, và đã bị rút lại chưa. Nguồn nào có thật thì bạn chép được theo kiểu APA 7th hoặc Harvard.",
+          "Got a reference list from an AI chatbot, or checking your own assignment or paper? Paste it below. Each reference is looked up in Crossref and OpenAlex, and books in Open Library too: does it exist, does the DOI match the title, and was it retracted? You can copy the real ones as an APA 7th or Harvard reference list.",
+          "Chatbot AI vừa viết cho bạn một danh sách tài liệu tham khảo, hay bạn muốn soát lại bài của mình? Dán vào đây. Từng nguồn sẽ được tra trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library: có tồn tại không, DOI có khớp với tên bài không, và đã bị rút lại chưa. Nguồn nào có thật thì bạn chép được theo kiểu APA 7th hoặc Harvard.",
         )}
       </p>
       <ReferenceCheckForm />
@@ -56,7 +56,8 @@ function GuideEn() {
         <ul>
           <li>
             <strong>Found</strong>: a paper with this title, year and first author exists. It does not prove the paper
-            says what it is cited for.
+            says what it is cited for. For books, it means Open Library or Crossref lists a book with this title, author
+            and year.
           </li>
           <li>
             <strong>Check this</strong>: something differs, for example the year, the first author, or the DOI points
@@ -67,8 +68,8 @@ function GuideEn() {
             like this.
           </li>
           <li>
-            <strong>We can&apos;t check this type here</strong>: it looks like a book, book chapter, report or web page,
-            and these databases do not list all of those. This does not mean the source is real. Each one comes with a
+            <strong>We can&apos;t check this type here</strong>: it looks like a book, book chapter, report or web page
+            that these databases do not list, and they do not list all of those. This does not mean the source is real. Each one comes with a
             way to check it yourself. If we cannot tell what type a source is, it stays “Not found”.
           </li>
           <li>
@@ -106,7 +107,8 @@ function GuideEn() {
           1997, p. 23).
         </p>
         <p className="meta">
-          The references you paste are sent to Crossref and OpenAlex to search for them. This site does not store them.
+          The references you paste are sent to Crossref and OpenAlex to search for them. For books, the title and author
+          are also sent to Open Library. This site does not store them.
         </p>
     </>
   );
@@ -119,7 +121,7 @@ function GuideVi() {
       <ul>
         <li>
           <strong>Tìm thấy</strong>: có một bài đúng tên, năm và tác giả đầu này. Điều đó chưa chứng minh bài nói đúng
-          điều được trích dẫn.
+          điều được trích dẫn. Với sách, nghĩa là Open Library hoặc Crossref có cuốn đúng tên, tác giả và năm này.
         </li>
         <li>
           <strong>Cần xem lại</strong>: có chỗ không khớp, ví dụ năm, tác giả đầu, hoặc DOI trỏ tới một bài khác. Bạn tự
@@ -167,7 +169,8 @@ function GuideVi() {
         hoặc tóm tắt, bạn thêm số trang vào trích dẫn trong bài, ví dụ (Karskens 1997, p. 23).
       </p>
       <p className="meta">
-        Danh sách bạn dán được gửi tới Crossref và OpenAlex để tìm. Trang này không lưu lại danh sách đó.
+        Danh sách bạn dán được gửi tới Crossref và OpenAlex để tìm. Với sách, tên sách và tác giả cũng được
+        gửi tới Open Library. Trang này không lưu lại danh sách đó.
       </p>
     </>
   );
