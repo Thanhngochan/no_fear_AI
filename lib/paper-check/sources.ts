@@ -11,6 +11,8 @@ const CROSSREF = "https://api.crossref.org";
 const OPENALEX = "https://api.openalex.org";
 const OPEN_LIBRARY = "https://openlibrary.org";
 const TIMEOUT_MS = 8000;
+// Tìm theo tên trong Crossref thường mất 3-6 giây, có lúc hơn 8 giây
+const CROSSREF_SEARCH_TIMEOUT_MS = 15_000;
 const RETRY_AFTER_MS = 1500;
 // Kết quả của cùng một DOI được giữ 1 ngày để đỡ gọi API lặp lại
 const REVALIDATE_SECONDS = 60 * 60 * 24;
@@ -140,12 +142,12 @@ function openAlexHeaders(): HeadersInit {
   return key ? { Authorization: `Bearer ${key}` } : {};
 }
 
-async function getJson<T>(url: string, headers: HeadersInit, pace?: { by: Pace; gap: number }): Promise<Fetched<T>> {
+async function getJson<T>(url: string, headers: HeadersInit, pace?: { by: Pace; gap: number; timeout?: number }): Promise<Fetched<T>> {
   // Thời gian chờ chỉ tính từ lúc thật sự gọi, không tính lúc xếp hàng
   const call = () =>
     fetch(url, {
       headers: { Accept: "application/json", ...headers },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(pace?.timeout ?? TIMEOUT_MS),
       next: { revalidate: REVALIDATE_SECONDS },
     });
   const send = () => (pace ? pace.by(pace.gap, call) : call());
@@ -212,7 +214,7 @@ export async function searchCrossref(query: string): Promise<Fetched<SearchHit[]
   const r = await getJson<{ message?: { items?: CrossrefWork[] } }>(
     `${CROSSREF}/works?${params}`,
     crossrefHeaders(),
-    { by: crossrefPace, gap: CROSSREF_SEARCH_GAP },
+    { by: crossrefPace, gap: CROSSREF_SEARCH_GAP, timeout: CROSSREF_SEARCH_TIMEOUT_MS },
   );
   if (r.status !== "ok") return r;
   const hits = (r.data.message?.items ?? [])

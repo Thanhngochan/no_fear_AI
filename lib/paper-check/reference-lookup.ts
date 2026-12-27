@@ -174,12 +174,12 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
   // OpenAlex tìm tốt theo tên bài; Crossref có chế độ tìm theo cả trích dẫn (query.bibliographic)
   // Một lượt tìm trong Crossref mất 3-6 giây và không được gọi nhiều lượt cùng lúc (sources.ts), nên chỉ hỏi khi cần:
   // - OpenAlex đã có kết quả chắc chắn thì thôi
-  // - sách: hỏi Open Library trước, có đúng cuốn đó thì thôi
+  // - sách, hoặc có thể là sách: hỏi Open Library trước, có đúng cuốn đó thì thôi
   // - trang web: Crossref không ghi trang web, nên OpenAlex đã trả lời là đủ
   const oa = await searchOpenAlex(ref.title ?? ref.raw);
   const oaHits = oa.status === "ok" ? oa.data : [];
   const certain = oaHits.some((h) => isCertain(ref, h));
-  if (type === "book" && !certain && !oaHits.some((h) => judgeMatch(ref, h).status === "found")) {
+  if ((type === "book" || (!type && couldBeBook(ref))) && !certain && !oaHits.some((h) => judgeMatch(ref, h).status === "found")) {
     const book = await askOpenLibrary();
     if (book?.status === "found") return { raw: ref.raw, ...book };
   }

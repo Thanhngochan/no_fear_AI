@@ -65,7 +65,10 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
   );
   const links = [{ label: t("See it on Open Library", "Xem trên Open Library"), url: `https://openlibrary.org${book.key}` }];
 
-  if (!sure) {
+  const mainWords = normalizeTitle(mainPart(cited)).split(" ").length;
+  // Trích dẫn không rõ là sách (nhà xuất bản lạ): chỉ nhận khi đúng cả tên, tác giả và năm, và tên không quá chung
+  const sameBook = title === "same" && mainWords >= MIN_WORDS_WITHOUT_SUBTITLE && equal.some((x) => hasYear(x.book));
+  if (!sure && !sameBook) {
     return {
       status: "check",
       notes: [
@@ -99,7 +102,7 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
       "Sách tìm được bằng cách này chưa có trích dẫn APA, Harvard hay file Zotero. Bạn lấy thông tin từ chính cuốn sách nhé.",
     ),
   );
-  const titleOk = title === "same" || (title === "no_subtitle" && normalizeTitle(mainPart(cited)).split(" ").length >= MIN_WORDS_WITHOUT_SUBTITLE);
+  const titleOk = title === "same" || (title === "no_subtitle" && mainWords >= MIN_WORDS_WITHOUT_SUBTITLE);
   return { status: yearOk && titleOk ? "found" : "check", notes, links };
 }
 

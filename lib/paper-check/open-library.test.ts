@@ -128,14 +128,25 @@ test("Không có trong Open Library, hoặc Open Library lỗi: vẫn là không
   assert.equal((await look(SAPIENS_REF)).status, "unsupported");
 });
 
-test("Nhà xuất bản lạ: tìm thấy thì báo Check this, không thì vẫn Not found", async () => {
+test("Nhà xuất bản lạ: đúng cả tên, tác giả, năm mới là Found, lệch thì Check this, không thấy thì Not found", async () => {
   const ref = "Freire, P. (2000). Pedagogy of the oppressed. Continuum.";
-  databases({ books: [book("OL1870556W", "Pedagogy of the Oppressed", ["Paulo Freire"], [1967, 2000])] });
-  const r = await look(ref);
+  const books = [book("OL1870556W", "Pedagogy of the Oppressed", ["Paulo Freire"], [1967, 2000])];
+  databases({ books });
+  assert.equal((await look(ref)).status, "found");
+  databases({ books });
+  const r = await look(ref.replace("2000", "2012"));
   assert.equal(r.status, "check");
   assert.match(r.notes[1], /If you meant a journal article/);
   databases({ books: [] });
   assert.equal((await look(ref)).status, "not_found");
+});
+
+test("Lỗi 2026-12-27: sách của Zuboff (nhà xuất bản lạ) bị ghép với bài điểm sách của người khác", async () => {
+  const review = { doi: "https://doi.org/10.1080/1", display_name: "The age of surveillance capitalism: the fight for a human future at the new frontier of power", publication_year: 2019, type: "article", authorships: [{ author: { display_name: "William Shandler" } }] };
+  databases({ openAlex: [review], books: [book("OL18201749W", "The Age of Surveillance Capitalism", ["Shoshana Zuboff"], [2018, 2019, 2020], "The Fight for a Human Future at the New Frontier of Power")] });
+  const r = await look("Zuboff, S. (2019). The age of surveillance capitalism: The fight for a human future at the new frontier of power. PublicAffairs.");
+  assert.equal(r.status, "found");
+  assert.match(r.notes[0], /Shoshana Zuboff/);
 });
 
 test("Bài báo thì không hỏi Open Library, dù tên trùng một cuốn sách", async () => {
