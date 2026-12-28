@@ -4,7 +4,7 @@
    IDEA: a card per article, coloured by its topic (AI basics, AI for study, AI at work, Checking sources, AI scams & safety).
    PICTURE: the navy hero band carries the reference checker itself.
    COLOUR and TYPE: navy hero field #16213d, cobalt #2340e0 for links and the main button, pale sky support, tangerine accent; Fraunces titles, Inter body.
-   LAYOUT: full-width navy hero with the checker, three feature boxes, the chatbot comparison table, three steps, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
+   LAYOUT: full-width navy hero with the checker, three feature boxes, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1124);--ink:light-dark(#151826,#eef0fa);--mute:light-dark(#5a5f75,#a6abc4);
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
@@ -336,4 +336,20 @@ nav.main a{white-space:nowrap}
   .compare td{display:block;width:100%;padding:10px 16px;border-top:0}
   .compare td::before{content:attr(data-label);display:block;font-size:13px;font-weight:600;color:var(--mute)}
   .compare td:last-child::before{color:var(--cobaltInk)}
+}
+/* Trang chủ: "No Fear làm được gì?" (WhatItDoes.tsx). Máy tính 2 cột, mở sẵn; điện thoại xếp dọc, bấm tên nhóm mới mở */
+.does-groups{display:grid;grid-template-columns:1fr 1fr;gap:26px 36px}
+.does-group{border-top:1px solid var(--line);padding-top:16px}
+.does h3{font-size:21px;line-height:1.25}
+.does ul{margin:8px 0 6px;padding-left:1.2em}.does li{margin:4px 0}
+.does-body a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}.does-body a:hover{text-decoration:underline}
+.does-toggle{display:none}
+@media(max-width:560px){
+  .does-groups{grid-template-columns:1fr;gap:0;border-bottom:1px solid var(--line)}
+  .does-group{padding:0}
+  .does-name,.does-body{display:none}
+  .does-body.open{display:block;padding-bottom:8px}.does-body ul{margin-top:0}
+  .does-toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .does-toggle::after{content:"+";font:500 24px/1 var(--font-sans),system-ui,sans-serif;color:var(--cobaltInk)}
+  .does-toggle[aria-expanded=true]::after{content:"−"}
 }

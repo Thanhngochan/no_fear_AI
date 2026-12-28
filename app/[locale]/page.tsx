@@ -1,4 +1,4 @@
-// Trang chủ, theo thứ tự: tiêu đề, ô dán, 3 tính năng, bảng so sánh, 3 bước cách dùng, 3 bài hướng dẫn, vài dòng về Lucy.
+// Trang chủ, theo thứ tự: tiêu đề, ô dán, 3 tính năng, mục "No Fear làm được gì?", bảng so sánh, 3 bước cách dùng, 3 bài hướng dẫn, vài dòng về Lucy.
 // Chỉ giới thiệu tính năng đã chạy được. Web chỉ biết nguồn có tìm thấy hay không, nên không viết là "nguồn giả".
 // Tất cả bài viết ở /guides. Đổi bài nổi bật: lib/featured.ts.
 import Link from "@/components/SiteLink";
@@ -11,6 +11,7 @@ import { HOME_GUIDES } from "@/lib/featured";
 import { isCategory, type Category } from "@/lib/types";
 import { PostCard } from "@/components/PostCard";
 import { CompareTable } from "@/components/CompareTable";
+import { WhatItDoes } from "@/components/WhatItDoes";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
 
@@ -82,6 +83,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             </li>
           ))}
         </ul>
+        <WhatItDoes />
         <CompareTable />
         <div className="home-how">
           <HowItWorks />
