@@ -299,3 +299,22 @@ nav.main a{white-space:nowrap}
   .box-first .rc-form{margin-top:12px;padding:14px}
   .box-first .rc-form textarea{height:150px;min-height:96px}
 }
+
+/* Trang chủ: bảng so sánh Chatbot AI / No Fear. Điện thoại: mỗi dòng thành một thẻ */
+.compare table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.compare th,.compare td{width:50%;padding:13px 20px;text-align:left;vertical-align:top}
+.compare td{border-top:1px solid var(--line)}
+.compare th:first-child,.compare td:first-child{color:var(--mute)}
+.compare th:last-child,.compare td:last-child{background:var(--sky);color:var(--ink)}
+.compare td:last-child{font-weight:600}
+.compare-note{margin:12px 0 0;color:var(--mute);font-size:15px}
+@media(max-width:560px){
+  .compare table,.compare tbody{display:block}
+  .compare table{border:0;border-radius:0;background:none}
+  .compare thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .compare tr{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .compare tr+tr{margin-top:12px}
+  .compare td{display:block;width:100%;padding:10px 16px;border-top:0}
+  .compare td::before{content:attr(data-label);display:block;font-size:13px;font-weight:600;color:var(--mute)}
+  .compare td:last-child::before{color:var(--cobaltInk)}
+}

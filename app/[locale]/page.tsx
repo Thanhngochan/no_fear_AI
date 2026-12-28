@@ -1,4 +1,4 @@
-// Trang chủ, theo thứ tự: tiêu đề, ô dán, 3 tính năng, 3 bước cách dùng, 3 bài hướng dẫn, vài dòng về Lucy.
+// Trang chủ, theo thứ tự: tiêu đề, ô dán, 3 tính năng, bảng so sánh, 3 bước cách dùng, 3 bài hướng dẫn, vài dòng về Lucy.
 // Chỉ giới thiệu tính năng đã chạy được.
 // Tất cả bài viết ở /guides. Đổi bài nổi bật: lib/featured.ts.
 import Link from "@/components/SiteLink";
@@ -10,6 +10,7 @@ import { getFeaturedPosts } from "@/lib/data";
 import { HOME_GUIDES } from "@/lib/featured";
 import { isCategory, type Category } from "@/lib/types";
 import { PostCard } from "@/components/PostCard";
+import { CompareTable } from "@/components/CompareTable";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
 
@@ -81,6 +82,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             </li>
           ))}
         </ul>
+        <CompareTable />
         <HowItWorks />
         {guides.length ? (
           <section aria-labelledby="guides-h">
