@@ -1,9 +1,10 @@
 // Chặn phần bài viết trước khi gửi đi. Reference Check chỉ được gửi danh sách nguồn, không bao giờ gửi bài viết,
 // kể cả khi người dùng bôi đen nhầm một đoạn trong bài hoặc có đoạn văn nằm ngay dưới danh sách nguồn.
 //
-// Dòng "Your essay is never sent" trong thanh bên Google Docs dựa vào file này: nới lỏng quy tắc ở đây thì phải sửa cả dòng đó.
+// Dòng "Your essay is never sent" trong thanh bên Google Docs và dòng "Your essay stays in your browser" trên web
+// dựa vào file này: nới lỏng quy tắc ở đây thì phải sửa cả hai dòng đó. Trên web, split-essay.ts tách bài trước rồi mới lọc.
 // Thà giữ lại nhầm một nguồn (người dùng được báo) còn hơn gửi nhầm một đoạn văn.
-import { NAME, PARTICLE, splitDocument, splitList } from "./citations";
+import { NAME, PARTICLE } from "./citations";
 import { cleanReference } from "./references";
 
 const SURNAME = String.raw`(?:${PARTICLE}\s+)*${NAME}(?:[\s-]${NAME}){0,2}`;
@@ -59,16 +60,4 @@ export function isProse(text: string): boolean {
   const clean = cleanReference(text);
   if (looksLikeReference(text) || (PERSON.some((r) => r.test(clean)) && !SENTENCE.test(clean))) return false;
   return (text.match(PROSE)?.length ?? 0) >= 3 || SENTENCE.test(text);
-}
-
-/**
- * Ô Reference Check trên web, trước khi gửi. Dán cả bài thì chỉ lấy phần dưới mục References (removed = true).
- * Không có mục đó mà phần lớn là câu văn thì essay = true: form không gửi gì.
- */
-export function referencePart(text: string): { list: string; removed: boolean; essay: boolean } {
-  const { body, list } = splitDocument(text);
-  if (list !== null) return { list: list.trim(), removed: body.length > 0, essay: false };
-  const items = splitList(text);
-  const prose = items.filter(isProse).length;
-  return { list: text, removed: false, essay: prose > items.length - prose };
 }

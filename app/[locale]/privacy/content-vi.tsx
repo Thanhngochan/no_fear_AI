@@ -39,11 +39,18 @@ export function PrivacyVi() {
           nằm trong Google Docs và không bị sửa gì. Web không lưu các nguồn đó. Mỗi lượt kiểm tra được đếm giống như trên
           web.
         </p>
-        <h2 id="citation-match">So trích dẫn với danh sách nguồn</h2>
+        <h2 id="citation-match">Khi bạn dán cả bài viết</h2>
         <p>
-          Công cụ này so trích dẫn trong bài với danh sách nguồn ngay trên máy bạn: trong trình duyệt khi dùng trên web,
-          và trong thanh bên khi dùng Google Docs. Bài viết không được gửi tới web này hay bất kỳ đâu, và các lượt so này
-          cũng không được đếm.
+          Khi bạn dán bài viết vào ô Kiểm tra trích dẫn, trình duyệt tách bài ngay trên máy bạn. Chỉ danh sách nguồn được
+          gửi tới web này để tra trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library. Phần còn lại của bài ở
+          lại trong trình duyệt: không được gửi đi, không lưu, không ghi vào nhật ký hay đưa vào link. Khi trình duyệt không chắc
+          danh sách bắt đầu từ đâu, web hỏi bạn trước khi gửi. Câu trả lời của bạn cho &quot;Nguồn này có nói điều đó
+          không?&quot; cũng chỉ ở trong trình duyệt và mất đi khi bạn đóng trang. Link chia sẻ chỉ chứa danh sách nguồn.
+          Danh sách dài được gửi thành từng đợt 25 nguồn, mỗi đợt tính là một lượt kiểm tra trong phần thống kê ở trên.
+        </p>
+        <p>
+          Trang So trích dẫn, và phần so trích dẫn trong thanh bên Google Docs, cũng làm việc ngay trên máy bạn. Bài viết
+          không được gửi tới web này hay bất kỳ đâu, và các lượt so này cũng không được đếm.
         </p>
         <h2 id="email">Nhận tin qua email</h2>
         <p>
