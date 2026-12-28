@@ -10,7 +10,8 @@ import { cleanReference, isAuthorList, NUMBERING } from "./references";
 // Một đoạn văn trong bài. "at" là vị trí đoạn trong Google Docs; trên web không cần.
 export type BodyPart = { text: string; at?: number };
 
-export type Place = { raw: string; before: string; after: string; at?: number };
+// part, start, end: chỗ trích dẫn nằm trong bài, để lấy ra cả câu (sentences.ts)
+export type Place = { raw: string; before: string; after: string; at?: number; part: BodyPart; start: number; end: number };
 
 export type Entry = {
   index: number;
@@ -51,16 +52,31 @@ export type CitationReport = {
   missing: Issue[];
   check: Issue[];
   uncited: { entry: Entry; nameInText: boolean }[];
+  // Mỗi nguồn được trích, và mọi chỗ trong bài trích nguồn đó
+  links: { entry: Entry; places: Place[] }[];
 };
 
 // ---------- Tách bài và danh sách nguồn ----------
 
-const LIST_HEADING =
-  /^(?:\d+\.?\s*)?(?:references?|list of references|reference list|bibliography|works cited|literature cited|sources|(?:danh mục )?tài liệu tham khảo)\s*:?$/i;
-const APPENDIX = /^(?:appendix|appendices|phụ lục)\b/i;
+// Số thứ tự của mục: "5.", "2.1", "VI.", "a)"; hoặc dấu của Markdown: "## ", "**"
+const SECTION_NUMBER = String.raw`^[#*_\s]*(?:(?:\d+(?:\.\d+)*[.):]?|[ivxl]+[.):]?(?=\s)|[ivxl]+[.):]|[a-h][.)])\s*)?[*_]*`;
+export const LIST_HEADING = new RegExp(
+  SECTION_NUMBER +
+    String.raw`(?:references?(?: list| cited)?|list of references|reference list|(?:selected )?bibliography|works cited|literature cited|sources|(?:danh (?:mục|sách)\s+)?(?:các\s+)?tài liệu tham khảo)(?:\s*\([^)]{0,40}\))?[*_]*\s*[:.]?\s*[*_]*$`,
+  "i",
+);
+export const APPENDIX = new RegExp(SECTION_NUMBER + String.raw`(?:appendix|appendices|phụ lục)(?![\p{L}\d])`, "iu");
+// Tên nhóm trong danh sách nguồn của bài tiếng Việt: "Tài liệu tiếng Việt", "II. Tiếng Anh"
+const LIST_GROUP = new RegExp(SECTION_NUMBER + String.raw`(?:tài liệu\s+)?(?:tiếng (?:việt|anh|pháp|nga|trung)|trong nước|nước ngoài)\s*:?$`, "i");
 const MIN_REFERENCE = 15;
 
-const lines = (text: string) => text.replace(/\r\n?|[\v\u2028]/g, "\n").split("\n");
+// NFC: chữ dán từ PDF hay máy Mac có khi tách rời dấu
+export const toLines = (text: string) =>
+  text
+    .normalize("NFC")
+    .replace(/[\u200b\ufeff]/g, "")
+    .replace(/\r\n?|[\v\u2028]/g, "\n")
+    .split("\n");
 
 // Chữ dán từ PDF bị ngắt ở cuối mỗi dòng in; chữ dán từ Word hay Google Docs thì mỗi dòng là cả một đoạn
 function isWrapped(all: string[]): boolean {
@@ -70,11 +86,18 @@ function isWrapped(all: string[]): boolean {
   return ended / full.length < 0.7;
 }
 
-const joinLines = (a: string, b: string) => (/\p{L}-$/u.test(a) && /^\p{Ll}/u.test(b) ? a.slice(0, -1) + b : `${a} ${b}`);
+// Link bị ngắt giữa chừng: dòng trên kết thúc bằng "/", "-", "_"; hoặc dòng dưới chỉ còn một mẩu mã có chữ số
+const OPEN_LINK = /(?:https?:\/\/|\b10\.\d{4,9}\/)\S*$/;
+export const isCutLink = (a: string, b: string) => OPEN_LINK.test(a) && (/[/\-_]$/.test(a) || (!/[.,;]$/.test(a) && /^(?=\S*\d)[\w./()-]+$/.test(b)));
+
+export function joinLines(a: string, b: string): string {
+  if (isCutLink(a, b)) return a + b;
+  return /\p{L}-$/u.test(a) && /^\p{Ll}/u.test(b) ? a.slice(0, -1) + b : `${a} ${b}`;
+}
 
 /** Tách cả bài thành phần viết và danh sách nguồn (mục References cuối cùng). list = null: không thấy mục đó. */
 export function splitDocument(text: string): { body: BodyPart[]; list: string | null } {
-  const all = lines(text);
+  const all = toLines(text);
   let start = -1;
   all.forEach((l, i) => {
     if (LIST_HEADING.test(l.trim()) && all.slice(i + 1).some((x) => x.trim().length >= MIN_REFERENCE)) start = i;
@@ -88,7 +111,7 @@ export function splitDocument(text: string): { body: BodyPart[]; list: string | 
   };
 }
 
-function readBody(all: string[]): BodyPart[] {
+export function readBody(all: string[]): BodyPart[] {
   if (!isWrapped(all)) return all.filter((l) => l.trim()).map((text) => ({ text }));
   const out: string[] = [];
   let open = false;
@@ -116,17 +139,21 @@ const LOWERCASE_SURNAME = new RegExp(String.raw`^(?:${PARTICLE}\s+)+${NAME},`, "
 
 /** Tách danh sách nguồn dán vào thành từng nguồn. Không giới hạn độ dài, vì không phải gửi đi đâu. */
 export function splitList(text: string): string[] {
-  const all = lines(text);
+  return splitListAt(toLines(text)).map((i) => i.text);
+}
+
+/** Như splitList, kèm số thứ tự dòng mà mỗi nguồn bắt đầu. */
+export function splitListAt(all: string[]): { text: string; line: number }[] {
   const wrapped = isWrapped(all);
-  const out: string[] = [];
+  const out: { text: string; line: number }[] = [];
   let gap = false;
-  for (const l of all) {
+  for (const [line, l] of all.entries()) {
     const t = l.trim();
     if (!t) {
       gap = true;
       continue;
     }
-    const prev = out[out.length - 1];
+    const prev = out[out.length - 1]?.text;
     let join = false;
     if (prev !== undefined && !NUMBERING.test(t) && !LOWERCASE_SURNAME.test(t)) {
       join = CONTINUES.test(t);
@@ -136,11 +163,13 @@ export function splitList(text: string): string[] {
         join ||= unfinished || !STARTS_REFERENCE.some((r) => r.test(t));
       }
     }
-    if (join) out[out.length - 1] = joinLines(prev, t);
-    else out.push(t);
+    if (join) out[out.length - 1].text = joinLines(prev, t);
+    else out.push({ text: t, line });
     gap = false;
   }
-  return out.filter((s) => cleanReference(s).length >= MIN_REFERENCE && !LIST_HEADING.test(s) && /[.,\d]/.test(s));
+  return out.filter(
+    ({ text }) => cleanReference(text).length >= MIN_REFERENCE && !LIST_HEADING.test(text) && !LIST_GROUP.test(text) && /[.,\d]/.test(text),
+  );
 }
 
 // ---------- Đọc danh sách nguồn ----------
@@ -312,6 +341,9 @@ function place(part: BodyPart, start: number, end: number): Place {
     before: (from > 0 ? "…" : "") + text.slice(from, start).trimStart(),
     after: text.slice(end, to).trimEnd() + (to < text.length ? "…" : ""),
     at: part.at,
+    part,
+    start,
+    end,
   };
 }
 
@@ -561,7 +593,7 @@ export function matchCitations(body: BodyPart[], list: string[]): CitationReport
   const dated = body.flatMap(findAuthorDate);
   const numbered = entries.length > 0 && entries.filter((e) => e.number).length / entries.length > 0.6;
   const brackets = body.flatMap((p) => findNumbers(p, "["));
-  const empty: CitationReport = { style: "none", entries, cited: 0, matched: 0, missing: [], check: [], uncited: [] };
+  const empty: CitationReport = { style: "none", entries, cited: 0, matched: 0, missing: [], check: [], uncited: [], links: [] };
 
   if (brackets.length && (numbered || brackets.length > dated.length)) return byNumber(brackets, entries, numbered);
   if (numbered && dated.length < 3) {
@@ -622,7 +654,8 @@ export function matchCitations(body: BodyPart[], list: string[]): CitationReport
     .map((entry) => ({ entry, nameInText: entry.first.length > 2 && text.includes(` ${entry.first} `) }))
     // MLA hay nêu tên tác giả trong câu rồi chỉ ghi số trang, nên có tên trong bài là đủ
     .filter((u) => style !== "author-page" || !u.nameInText);
-  return { style, entries, cited: all.length, matched: all.filter((g) => g.kind === "ok").length, missing, check, uncited };
+  const links = all.filter((g) => g.kind === "ok").map((g) => ({ entry: g.entries[0], places: g.places }));
+  return { style, entries, cited: all.length, matched: links.length, missing, check, uncited, links };
 }
 
 function byNumber(found: { numbers: number[]; place: Place }[], entries: Entry[], numbered: boolean): CitationReport {
@@ -641,6 +674,7 @@ function byNumber(found: { numbers: number[]; place: Place }[], entries: Entry[]
     missing,
     check: [],
     uncited: [...byNo].filter(([n]) => !places.has(n)).map(([, entry]) => ({ entry, nameInText: false })),
+    links: cited.flatMap((n) => (byNo.has(n) ? [{ entry: byNo.get(n)!, places: places.get(n)! }] : [])),
   };
 }
 

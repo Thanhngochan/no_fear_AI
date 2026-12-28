@@ -41,11 +41,19 @@ export function PrivacyEn() {
           select them by mistake. Your essay stays in Google Docs, and nothing in it is changed. The references are not
           stored. Each check is counted in the same way as on the site.
         </p>
-        <h2 id="citation-match">Comparing citations with your list</h2>
+        <h2 id="citation-match">Checking an essay</h2>
         <p>
-          Citation Match compares the citations in your text with your reference list on your own device: in your browser
-          on this site, and in the sidebar in Google Docs. Your text is not sent to this site or anyone else, and these
-          comparisons are not counted.
+          When you paste an essay into Reference Check, your browser splits it on your own device. Only the reference
+          list is sent to this site, which looks each source up in Crossref and OpenAlex, and books in Open Library too.
+          The rest of your essay stays in your browser: it is not sent, stored, logged or put in a link. If the browser is not
+          sure where the list starts, it asks you before anything is sent. Your answers to &quot;Does this source say
+          that?&quot; also stay in your browser and disappear when you close the page. A share link holds only the
+          reference list. Long lists are sent in groups of 25, and each group counts as one check in the statistics above.
+        </p>
+        <p>
+          Citation Match, and the comparison in the Google Docs sidebar, work the same way: citations are compared with
+          your list on your own device. Your text is not sent to this site or anyone else, and these comparisons are not
+          counted.
         </p>
         <h2 id="email">Email updates</h2>
         <p>

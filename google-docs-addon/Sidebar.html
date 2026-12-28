@@ -212,6 +212,13 @@ var NoFear = (() => {
     const initials = words2.filter((w) => /^(?:\p{Lu}\.?){1,3}$/u.test(w) || /^(?:et|al\.?|and)$/i.test(w)).length;
     return initials / words2.length >= 0.35;
   }
+  var SECTION_NUMBER = String.raw`^[#*_\s]*(?:(?:\d+(?:\.\d+)*[.):]?|[ivxl]+[.):]?(?=\s)|[ivxl]+[.):]|[a-h][.)])\s*)?[*_]*`;
+  var LIST_HEADING = new RegExp(
+    SECTION_NUMBER + String.raw`(?:references?(?: list| cited)?|list of references|reference list|(?:selected )?bibliography|works cited|literature cited|sources|(?:danh (?:mục|sách)\s+)?(?:các\s+)?tài liệu tham khảo)(?:\s*\([^)]{0,40}\))?[*_]*\s*[:.]?\s*[*_]*$`,
+    "i"
+  );
+  var APPENDIX = new RegExp(SECTION_NUMBER + String.raw`(?:appendix|appendices|phụ lục)(?![\p{L}\d])`, "iu");
+  var LIST_GROUP = new RegExp(SECTION_NUMBER + String.raw`(?:tài liệu\s+)?(?:tiếng (?:việt|anh|pháp|nga|trung)|trong nước|nước ngoài)\s*:?$`, "i");
   var NAME2 = String.raw`\p{Lu}[\p{L}\p{M}'’\-]+`;
   var PARTICLE = "(?:van|von|de|der|den|da|di|du|la|le|del|dos|ten|ter)";
   var STARTS_REFERENCE = [
@@ -349,7 +356,10 @@ var NoFear = (() => {
       raw: text.slice(start, end),
       before: (from > 0 ? "…" : "") + text.slice(from, start).trimStart(),
       after: text.slice(end, to).trimEnd() + (to < text.length ? "…" : ""),
-      at: part.at
+      at: part.at,
+      part,
+      start,
+      end
     };
   }
   var GROUP = /\((?:[^()]|\([^()]{0,200}\)){1,800}\)|\[[^[\]]{1,800}\]/g;
@@ -555,7 +565,7 @@ var NoFear = (() => {
     const dated = body.flatMap(findAuthorDate);
     const numbered = entries.length > 0 && entries.filter((e) => e.number).length / entries.length > 0.6;
     const brackets = body.flatMap((p) => findNumbers(p, "["));
-    const empty = { style: "none", entries, cited: 0, matched: 0, missing: [], check: [], uncited: [] };
+    const empty = { style: "none", entries, cited: 0, matched: 0, missing: [], check: [], uncited: [], links: [] };
     if (brackets.length && (numbered || brackets.length > dated.length)) return byNumber(brackets, entries, numbered);
     if (numbered && dated.length < 3) {
       const round = body.flatMap((p) => findNumbers(p, "("));
@@ -603,7 +613,8 @@ var NoFear = (() => {
     missing.sort((a, b) => Number(b.sure) - Number(a.sure));
     const text = ` ${norm(body.map((p) => p.text).join(" "))} `;
     const uncited = entries.filter((e) => !used.has(e.index) && !related.has(e.index)).map((entry) => ({ entry, nameInText: entry.first.length > 2 && text.includes(` ${entry.first} `) })).filter((u) => style !== "author-page" || !u.nameInText);
-    return { style, entries, cited: all.length, matched: all.filter((g) => g.kind === "ok").length, missing, check, uncited };
+    const links = all.filter((g) => g.kind === "ok").map((g) => ({ entry: g.entries[0], places: g.places }));
+    return { style, entries, cited: all.length, matched: links.length, missing, check, uncited, links };
   }
   function byNumber(found, entries, numbered) {
     const byNo = new Map(entries.map((e) => [numbered ? e.number ?? e.index + 1 : e.index + 1, e]));
@@ -618,7 +629,8 @@ var NoFear = (() => {
       matched: cited.length - missing.length,
       missing,
       check: [],
-      uncited: [...byNo].filter(([n]) => !places.has(n)).map(([, entry]) => ({ entry, nameInText: false }))
+      uncited: [...byNo].filter(([n]) => !places.has(n)).map(([, entry]) => ({ entry, nameInText: false })),
+      links: cited.flatMap((n) => byNo.has(n) ? [{ entry: byNo.get(n), places: places.get(n) }] : [])
     };
   }
   function explainIssue(issue, locale) {

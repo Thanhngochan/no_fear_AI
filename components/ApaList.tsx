@@ -3,18 +3,39 @@
 import { BooksLeftOut } from "@/components/BooksLeftOut";
 import { CitationLine, CopyButton } from "@/components/CopyCitation";
 import { useT } from "@/components/LocaleProvider";
-import { apaList } from "@/lib/paper-check/cite-apa";
+import { apaList, type ApaListResult } from "@/lib/paper-check/cite-apa";
 import { citationsHtml, citationText } from "@/lib/paper-check/cite-parts";
 import { sameInText } from "@/lib/paper-check/cite-harvard";
 import type { RefResult } from "@/lib/paper-check/reference-lookup";
+
+const countOut = (o: ApaListResult["leftOut"]) => Object.values(o).reduce((a, b) => a + b, 0);
+
+export function ApaCopyButton({ results, onCopied }: { results: RefResult[]; onCopied?: () => void }) {
+  const t = useT();
+  const { items, leftOut } = apaList(results);
+  if (!items.length) return null;
+  const n = items.length;
+  const out = countOut(leftOut);
+  const citations = items.map((i) => i.citation);
+  return (
+    <CopyButton
+      label={t("Copy as APA 7th", "Chép kiểu APA 7th")}
+      text={citations.map(citationText).join("\n")}
+      html={citationsHtml(citations)}
+      copied={t(
+        `Copied ${n} ${n === 1 ? "reference" : "references"}.${out ? ` ${out} left out.` : ""}`,
+        `Đã chép ${n} trích dẫn.${out ? ` Bỏ ra ${out} nguồn.` : ""}`,
+      )}
+      onCopied={onCopied}
+    />
+  );
+}
 
 export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?: () => void }) {
   const t = useT();
   const { items, duplicates, leftOut } = apaList(results);
   if (!items.length) return null;
 
-  const n = items.length;
-  const out = leftOut.notFound + leftOut.retracted + leftOut.unsupported + leftOut.error + leftOut.books + leftOut.unsafe;
   const toCheck = items.filter((i) => i.check).length;
   const citations = items.map((i) => i.citation);
   const same = sameInText(citations);
@@ -81,16 +102,7 @@ export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?
           </div>
         ))}
       </div>
-      <CopyButton
-        label={t("Copy as APA 7th", "Chép kiểu APA 7th")}
-        text={citations.map(citationText).join("\n")}
-        html={citationsHtml(citations)}
-        copied={t(
-          `Copied ${n} ${n === 1 ? "reference" : "references"}.${out ? ` ${out} left out.` : ""}`,
-          `Đã chép ${n} trích dẫn.${out ? ` Bỏ ra ${out} nguồn.` : ""}`,
-        )}
-        onCopied={onCopied}
-      />
+      <ApaCopyButton results={results} onCopied={onCopied} />
       <p className="pc-detail cite-remind">
         {t("Check capital letters and italics before you submit.", "Bạn kiểm tra lại chữ hoa và chữ in nghiêng trước khi nộp bài.")}
       </p>
