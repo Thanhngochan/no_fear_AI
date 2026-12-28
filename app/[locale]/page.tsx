@@ -33,7 +33,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   const features = [
     {
       href: "/tools/reference-check",
-      title: t("Is the source real?", "Nguồn có thật không?"),
+      title: t("Can the source be found?", "Có tìm thấy nguồn không?"),
       text: t("Looked up in Crossref, OpenAlex and Open Library.", "Tra trong Crossref, OpenAlex và Open Library."),
       action: t("Check my sources", "Kiểm tra nguồn"),
     },
@@ -105,8 +105,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Hân")}</h2>
             <p>
               {t(
-                "I'm a student. A paid chatbot once gave me wrong answers in maths and accounting in the same confident tone as the right ones, and it can make up a reference the same way. So I'm building tools that show you which sources are real.",
-                "Mình là sinh viên. Mình từng thấy một chatbot trả phí đưa đáp án sai môn toán và kế toán bằng đúng cái giọng tự tin như lúc nó trả lời đúng, và nó cũng có thể bịa ra một trích dẫn y như vậy. Nên mình làm công cụ để bạn biết nguồn nào có thật.",
+                "I'm a student. A paid chatbot once gave me wrong answers in maths and accounting in the same confident tone as the right ones, and it can make up a reference the same way. So I'm building tools that show you which sources can be found.",
+                "Mình là sinh viên. Mình từng thấy một chatbot trả phí đưa đáp án sai môn toán và kế toán bằng đúng cái giọng tự tin như lúc nó trả lời đúng, và nó cũng có thể bịa ra một trích dẫn y như vậy. Nên mình làm công cụ để bạn biết nguồn nào tìm thấy được.",
               )}
             </p>
             <Link href="/about#why">{t("Why I built this", "Vì sao mình làm trang này")} →</Link>
