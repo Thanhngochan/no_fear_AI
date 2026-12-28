@@ -62,7 +62,7 @@ export function StartVi({ sources }: { sources: ReactNode }) {
           <li>
             Với bài nghiên cứu khoa học, dán DOI hoặc tên bài vào{" "}
             <Link href="/tools/paper-check">Kiểm tra bài nghiên cứu</Link> để xem bài có bị rút lại không, đã bình duyệt
-            chưa, và tạp chí đăng bài có đáng tin không.
+            chưa, và đăng ở tạp chí nào.
           </li>
         </ul>
 

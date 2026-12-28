@@ -1,4 +1,4 @@
-// Paper Check: dán DOI hoặc tên bài báo, nhận báo cáo dễ hiểu về độ tin cậy.
+// Paper Check: dán DOI hoặc tên bài báo, nhận báo cáo dễ hiểu về các dấu hiệu cần chú ý.
 // Dữ liệu lấy trên server từ Crossref (gồm Retraction Watch) và OpenAlex, xem lib/paper-check.
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -39,7 +39,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return {
     ...pageMeta({
       locale,
-      title: t("Paper Check: is this study real?", "Kiểm tra bài nghiên cứu: nghiên cứu này có đáng tin không?"),
+      title: t("Paper Check: was this paper retracted or peer reviewed?", "Kiểm tra bài nghiên cứu: bài có bị rút lại không, đã bình duyệt chưa?"),
       description: t(
         "Paste a DOI or a paper title and get a plain-English report: retractions, peer review, the journal, citations and funding.",
         "Dán DOI hoặc tên bài để nhận báo cáo dễ hiểu: bài có bị rút lại không, đã bình duyệt chưa, tạp chí nào, trích dẫn và tài trợ ra sao.",
@@ -64,13 +64,21 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
       <h1 className="ft">{t("Paper Check", "Kiểm tra bài nghiên cứu")}</h1>
       <p className="lead">
         {t(
+          "Does this paper have any warning signs? See if it was retracted, if it was peer reviewed, and what journal it's in. This doesn't tell you whether its findings are right.",
+          "Bài này có dấu hiệu gì cần chú ý không? Xem bài có bị rút lại không, đã bình duyệt chưa, đăng ở tạp chí nào. Công cụ không kết luận nội dung bài đúng hay sai.",
+        )}
+      </p>
+      <p className="lead">
+        {t(
           <>
-            Is this paper trustworthy? Paste a DOI (like <code>10.1038/nature14539</code>), a doi.org link, an arXiv ID
-            (like <code>arXiv:1706.03762</code>), a PubMed ID (PMID) or the paper&apos;s title. You get a quick,
-            plain-English report on the warning signs, with sources.
+            Paste a DOI (Digital Object Identifier, a paper&apos;s permanent ID, like{" "}
+            <code>10.1038/nature14539</code>), a doi.org link, an arXiv ID (like <code>arXiv:1706.03762</code>), a
+            PubMed ID (PMID) or the paper&apos;s title. You get a quick, plain-English report on the warning signs, with
+            sources.
           </>,
           <>
-            Bài này có đáng tin không? Dán DOI (ví dụ <code>10.1038/nature14539</code>), link doi.org, mã arXiv (ví dụ{" "}
+            Dán DOI (Digital Object Identifier, mã định danh cố định của bài, ví dụ <code>10.1038/nature14539</code>),
+            link doi.org, mã arXiv (ví dụ{" "}
             <code>arXiv:1706.03762</code>), mã PubMed (PMID) hoặc tên bài. Bạn sẽ nhận một báo cáo ngắn, dễ hiểu về các
             dấu hiệu cần chú ý, có ghi nguồn.
           </>,

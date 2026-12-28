@@ -62,8 +62,9 @@ function GuideEn() {
             and year.
           </li>
           <li>
-            <strong>Check this</strong>: something differs, for example the year, the first author, or the DOI points
-            to a different paper. Compare the details yourself.
+            <strong>Check this</strong>: something differs, for example the year, the first author, or the DOI
+            (Digital Object Identifier, a paper&apos;s permanent ID, like <code>10.1038/nature14539</code>) points to a
+            different paper. Compare the details yourself.
           </li>
           <li>
             <strong>Not found</strong>: no matching paper in Crossref or OpenAlex. AI chatbots often invent references
@@ -135,8 +136,8 @@ function GuideVi() {
           điều được trích dẫn. Với sách, nghĩa là Open Library hoặc Crossref có cuốn đúng tên, tác giả và năm này.
         </li>
         <li>
-          <strong>Cần xem lại</strong>: có chỗ không khớp, ví dụ năm, tác giả đầu, hoặc DOI trỏ tới một bài khác. Bạn tự
-          so lại từng chi tiết.
+          <strong>Cần xem lại</strong>: có chỗ không khớp, ví dụ năm, tác giả đầu, hoặc DOI (Digital Object Identifier, mã
+          định danh cố định của bài, ví dụ <code>10.1038/nature14539</code>) trỏ tới một bài khác. Bạn tự so lại từng chi tiết.
         </li>
         <li>
           <strong>Không tìm thấy</strong>: không có bài nào khớp trong Crossref hay OpenAlex. Chatbot AI thường bịa ra

@@ -99,12 +99,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
               <>
                 The library is being filled with the sources behind each article. Until then, the sources for{" "}
                 <Link href="/start">Getting started with AI</Link> are listed at the end of that page, and{" "}
-                <Link href="/tools/paper-check">Paper Check</Link> can tell you whether a paper holds up.
+                <Link href="/tools/paper-check">Paper Check</Link> can tell you whether a paper was
+                retracted, whether it was peer reviewed and what journal it is in.
               </>,
               <>
                 Thư viện đang được bổ sung nguồn của từng bài viết. Trong lúc chờ, nguồn của trang{" "}
                 <Link href="/start">Bắt đầu với AI</Link> nằm ở cuối trang đó, và bạn có thể dùng{" "}
-                <Link href="/tools/paper-check">Kiểm tra bài nghiên cứu</Link> để xem một nghiên cứu có đáng tin không.
+                <Link href="/tools/paper-check">Kiểm tra bài nghiên cứu</Link> để xem một bài có bị rút lại
+                không, đã bình duyệt chưa và đăng ở tạp chí nào.
               </>,
             )
           )}
