@@ -8,6 +8,7 @@ import { ApaCopyButton, ApaList } from "@/components/ApaList";
 import { HarvardCopyButton, HarvardList, HarvardReference } from "@/components/HarvardReference";
 import { BibButton, ZoteroExport } from "@/components/ZoteroExport";
 import { PaperAbstract } from "@/components/PaperAbstract";
+import { WritingHints } from "@/components/WritingHints";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
 import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
 import { explainIssue, type IssueKind } from "@/lib/paper-check/citations";
@@ -415,6 +416,7 @@ function Found({ row, listOnly, onCopied }: { row: SourceRow; listOnly: boolean;
           {abstract}
         </>
       )}
+      {r.match ? <WritingHints doi={r.match.doi} abstract={r.abstract} /> : null}
       <Harvard row={row} onCopied={onCopied} />
       <Links row={row} />
     </li>
