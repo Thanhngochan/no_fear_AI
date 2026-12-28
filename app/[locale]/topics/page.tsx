@@ -1,4 +1,4 @@
-// Tất cả chủ đề + tất cả tag
+// Các chủ đề đang có bài (hoặc có mục Thư viện) + tất cả tag
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "@/components/SiteLink";
@@ -36,18 +36,15 @@ export default async function TopicsPage() {
         </div>
       </div>
       <div className="grid">
-        {CATEGORY_KEYS.map((c) => (
+        {CATEGORY_KEYS.filter((c) => categories[c]).map((c) => (
           <Link key={c} className="card" href={`/topics/${c}`}>
             <div className={`spine s-${c}`} />
             <div className="in">
               <h3>{categoryNames(locale)[c]}</h3>
               <p>{categoryBlurbs(locale)[c]}</p>
-              {/* Chưa có gì thì không hiện "0 items" */}
-              {categories[c] ? (
-                <span className="meta">
-                  {categories[c]} {t(categories[c] === 1 ? "item" : "items", "mục")}
-                </span>
-              ) : null}
+              <span className="meta">
+                {categories[c]} {t(categories[c] === 1 ? "item" : "items", "mục")}
+              </span>
             </div>
           </Link>
         ))}

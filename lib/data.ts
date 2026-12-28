@@ -5,7 +5,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { Locale } from "@/lib/i18n";
-import { FEATURED_SLUGS } from "@/lib/featured";
+import { FEATURED_SLUGS, HIDDEN_SLUGS, isHiddenPost } from "@/lib/featured";
 import { MOCK_POSTS, MOCK_TRANSLATIONS } from "@/lib/mock-posts";
 import { MOCK_LIBRARY } from "@/lib/mock-library";
 import type { Category, Comment, LibraryItem, LibraryKind, Page, Post, PostSummary } from "@/lib/types";
@@ -13,6 +13,9 @@ import type { Category, Comment, LibraryItem, LibraryKind, Page, Post, PostSumma
 const POST_COLUMNS = "id, slug, title, excerpt, body, category, tags, sources, read_mins, created_at, updated_at";
 // Danh sách chỉ cần phần tóm tắt: không tải "body" (mỗi bài có thể tới 50.000 ký tự)
 const POST_LIST_COLUMNS = "id, slug, title, excerpt, category, tags, sources, read_mins, created_at, updated_at";
+
+// Danh sách slug bị ẩn, viết theo cú pháp của PostgREST cho .not("slug", "in", ...)
+const HIDDEN_LIST = `(${HIDDEN_SLUGS.join(",")})`;
 
 // Số bài mỗi trang ở trang chủ / chủ đề / tag
 export const POSTS_PER_PAGE = 24;
@@ -65,12 +68,13 @@ async function inLocale(posts: PostSummary[], locale: Locale): Promise<PostSumma
 
 export type PostFilter = { category?: Category; tag?: string; page?: number; locale?: Locale };
 
+// Dùng cho mọi trang danh sách, nên bỏ các bài đã ẩn (HIDDEN_SLUGS trong lib/featured.ts)
 export async function getPosts(filter: PostFilter = {}): Promise<Page<PostSummary>> {
   const { category, tag, page = 1, locale = "en" } = filter;
   const from = (page - 1) * POSTS_PER_PAGE;
   if (!isSupabaseConfigured) {
     const all = MOCK_POSTS.filter(
-      (p) => (!category || p.category === category) && (!tag || p.tags.includes(tag)),
+      (p) => !isHiddenPost(p.slug) && (!category || p.category === category) && (!tag || p.tags.includes(tag)),
     ).sort((a, b) => b.created_at.localeCompare(a.created_at));
     return { items: await inLocale(all.slice(from, from + POSTS_PER_PAGE), locale), hasMore: all.length > from + POSTS_PER_PAGE };
   }
@@ -79,6 +83,7 @@ export async function getPosts(filter: PostFilter = {}): Promise<Page<PostSummar
   let query = supabase
     .from("posts")
     .select(POST_LIST_COLUMNS)
+    .not("slug", "in", HIDDEN_LIST)
     .order("created_at", { ascending: false })
     .range(from, from + POSTS_PER_PAGE);
   if (category) query = query.eq("category", category);
@@ -110,15 +115,15 @@ export async function getFeaturedPosts(limit: number, locale: Locale): Promise<P
   return inLocale(rows.slice(0, limit), locale);
 }
 
-// Đếm số bài + mục thư viện theo từng tag và từng chủ đề (blog nhỏ => đếm ngay trong code)
+// Đếm số bài đang hiện + mục thư viện theo từng tag và từng chủ đề (blog nhỏ => đếm ngay trong code)
 export async function getTagCounts(): Promise<{ tags: [string, number][]; categories: Partial<Record<Category, number>> }> {
   let rows: { category: string | null; tags: string[] }[];
   if (!isSupabaseConfigured) {
-    rows = [...MOCK_POSTS, ...MOCK_LIBRARY];
+    rows = [...MOCK_POSTS.filter((p) => !isHiddenPost(p.slug)), ...MOCK_LIBRARY];
   } else {
     const supabase = await createClient();
     const [posts, library] = await Promise.all([
-      supabase.from("posts").select("category, tags"),
+      supabase.from("posts").select("category, tags").eq("published", true).not("slug", "in", HIDDEN_LIST),
       supabase.from("library_items").select("category, tags"),
     ]);
     rows = [...(posts.data ?? []), ...(library.data ?? [])] as typeof rows;
@@ -241,14 +246,18 @@ export const getSiteCounts = cache(async (): Promise<SiteCounts> => {
   return { posts, library, threads };
 });
 
-// Số bài đã xuất bản theo từng chủ đề: chỉ hiện nút chủ đề nào đã có bài
+// Số bài đang hiện theo từng chủ đề (không tính bài đã ẩn): chỉ hiện nút chủ đề nào còn bài
 export async function getPostCategoryCounts(): Promise<Partial<Record<Category, number>>> {
   let rows: { category: string }[];
   if (!isSupabaseConfigured) {
-    rows = MOCK_POSTS;
+    rows = MOCK_POSTS.filter((p) => !isHiddenPost(p.slug));
   } else {
     const supabase = await createClient();
-    const { data, error } = await supabase.from("posts").select("category").eq("published", true);
+    const { data, error } = await supabase
+      .from("posts")
+      .select("category")
+      .eq("published", true)
+      .not("slug", "in", HIDDEN_LIST);
     if (error || !data) return {};
     rows = data;
   }
@@ -257,13 +266,13 @@ export async function getPostCategoryCounts(): Promise<Partial<Record<Category, 
   return counts;
 }
 
-// Dữ liệu cho sitemap.xml: chỉ những gì khách xem được (bài đã xuất bản, chủ đề Forum không bị ẩn)
+// Dữ liệu cho sitemap.xml: chỉ những gì muốn Google tìm thấy (bài đã xuất bản và không ẩn, chủ đề Forum không bị ẩn)
 export async function getSitemapData(): Promise<{
   posts: { slug: string; updated_at: string; vietnamese: boolean }[];
   threads: { id: number; created_at: string }[];
 }> {
   if (!isSupabaseConfigured) {
-    return { posts: MOCK_POSTS.map(({ id, slug, updated_at }) => ({
+    return { posts: MOCK_POSTS.filter((p) => !isHiddenPost(p.slug)).map(({ id, slug, updated_at }) => ({
         slug,
         updated_at,
         vietnamese: MOCK_TRANSLATIONS.some((t) => t.post_id === id && t.published),
@@ -271,7 +280,7 @@ export async function getSitemapData(): Promise<{
   }
   const supabase = await createClient();
   const [posts, threads, translations] = await Promise.all([
-    supabase.from("posts").select("id, slug, updated_at").eq("published", true).order("updated_at", { ascending: false }).limit(5000),
+    supabase.from("posts").select("id, slug, updated_at").eq("published", true).not("slug", "in", HIDDEN_LIST).order("updated_at", { ascending: false }).limit(5000),
     supabase.from("threads").select("id, created_at").eq("is_hidden", false).order("created_at", { ascending: false }).limit(5000),
     supabase.from("post_translations").select("post_id").eq("locale", "vi").eq("published", true).limit(5000),
   ]);

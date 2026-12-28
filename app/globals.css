@@ -4,7 +4,7 @@
    IDEA: a card per article, coloured by its topic (AI basics, AI for study, AI at work, Checking sources, AI scams & safety).
    PICTURE: the navy hero band carries the reference checker itself.
    COLOUR and TYPE: navy hero field #16213d, cobalt #2340e0 for links and the main button, pale sky support, tangerine accent; Fraunces titles, Inter body.
-   LAYOUT: full-width navy hero with the checker, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
+   LAYOUT: full-width navy hero with the checker, three feature boxes, three steps, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1124);--ink:light-dark(#151826,#eef0fa);--mute:light-dark(#5a5f75,#a6abc4);
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
@@ -266,3 +266,36 @@ nav.main a{white-space:nowrap}
 .cm-mark{background:var(--tanSoft);color:var(--ink);font-weight:600;border-radius:4px;padding:0 3px}
 .cm-source{margin:8px 0 4px;padding-left:12px;border-left:3px solid var(--line);font-size:15px;overflow-wrap:anywhere}
 .cm-link{margin:14px 0 0}
+
+/* Trang chủ: tiêu đề ngắn, ô dán, 3 tính năng, 3 bước */
+.home-hero h1{text-align:center}
+.hero .hero-lead{max-width:720px;margin:10px auto 0;text-align:center;color:#d5dbf0;font-size:17px}
+.hero-lead span{white-space:nowrap;color:#fff;font-weight:600}
+.home-hero .hero-check .rc-form{margin:0}
+.features{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.feature{height:100%;padding:20px;gap:6px}
+.feature h2{font-size:21px;line-height:1.25}
+.feature-tick{color:var(--ok)}
+.feature-go{margin-top:auto;padding-top:8px;color:var(--cobaltInk);font-weight:600}
+.feature:hover .feature-go{text-decoration:underline}
+.how-steps{margin:0;padding:0;list-style:none;counter-reset:how;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px}
+.how-steps li{counter-increment:how;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
+.how-steps li::before{content:counter(how);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--cobaltInk);font-weight:700}
+.how-note{margin:14px 0 0;color:var(--mute);font-size:15px}
+.home-guides{margin-top:40px}.home-guides .sub{margin-top:0}
+/* Điện thoại: tiêu đề, ô dán và nút phải nằm gọn trong màn hình đầu tiên; phần hướng dẫn chỉ còn 3 bước */
+@media(max-width:560px){
+  .home-hero{padding-top:16px;padding-bottom:20px}
+  .home-hero h1{font-size:26px}
+  .hero .hero-lead{margin-top:6px;font-size:15px;line-height:1.45}
+  .home-hero .hero-check{margin-top:12px;padding:14px}
+  .home-hero .hero-check .rc-form textarea{height:112px;min-height:96px}
+  .home-hero .hero-check .rc-form .btn{width:100%}
+  .how-note{display:none}
+  /* Trang Reference Check và Citation Match: mở ra là thấy ô dán; phần giải thích dài đã có ở cuối trang */
+  .box-first{padding-top:14px}
+  .box-first .ft{font-size:26px}
+  .box-first>.lead{display:none}
+  .box-first .rc-form{margin-top:12px;padding:14px}
+  .box-first .rc-form textarea{height:150px;min-height:96px}
+}

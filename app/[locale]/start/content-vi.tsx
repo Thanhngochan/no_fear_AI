@@ -68,7 +68,7 @@ export function StartVi({ sources }: { sources: ReactNode }) {
 
         <h2>Đọc gì tiếp theo</h2>
         <p>
-          Xem các <Link href="/guides">bài hướng dẫn</Link> thực tế về AI cho việc học và AI trong công việc, hoặc đặt câu hỏi{" "}
+          Xem các <Link href="/guides">bài hướng dẫn</Link> thực tế về soát nguồn và dùng AI cho việc học, hoặc đặt câu hỏi{" "}
           {env.forumOpen ? <>trên <Link href="/forum">diễn đàn</Link></> : <>ngay dưới bài</>}. Không có câu hỏi nào là quá cơ bản.
         </p>
 

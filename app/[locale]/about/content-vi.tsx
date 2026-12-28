@@ -92,7 +92,7 @@ export function AboutVi({ updated }: { updated: string }) {
         </ul>
         <p>
           Những bạn khác cũng luôn được chào đón. Các <Link href="/guides">bài hướng dẫn</Link> được viết bằng lời dễ
-          hiểu, và có bài nói về dùng AI khi đi làm hay cách nhận ra lừa đảo bằng AI.
+          hiểu, cho bất cứ ai dùng AI và muốn kiểm tra lại điều nó nói.
         </p>
 
         <h2 id="how-we-verify">Bài viết được kiểm chứng thế nào</h2>

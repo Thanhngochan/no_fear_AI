@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CitationMatchPage() {
   const t = await getT();
   return (
-    <div className="band wide pc">
+    <div className="band wide pc box-first">
       <Link className="back" href="/tools/reference-check">
         ← {t("Reference Check", "Kiểm tra trích dẫn")}
       </Link>

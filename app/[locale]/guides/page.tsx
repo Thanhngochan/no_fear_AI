@@ -1,4 +1,4 @@
-// Trang Guides: tất cả bài viết. Các bài nổi bật (lib/featured.ts) đứng đầu trang 1.
+// Trang Guides: tất cả bài viết đang hiện (bài đã ẩn: HIDDEN_SLUGS trong lib/featured.ts). Các bài nổi bật (lib/featured.ts) đứng đầu trang 1.
 // Lọc theo chủ đề ở /topics/<chủ đề>, theo tag ở /tags/<tag>.
 import type { Metadata } from "next";
 import Link from "@/components/SiteLink";
@@ -13,8 +13,8 @@ import { TopicChips } from "@/components/TopicChips";
 import { NewsletterForm } from "@/components/NewsletterForm";
 
 const INTRO = {
-  en: "Plain answers about using AI at school and at work. Every guide lists its sources and the date it was last updated.",
-  vi: "Giải đáp dễ hiểu về việc dùng AI khi đi học và đi làm. Bài nào cũng ghi nguồn và ngày cập nhật lần cuối.",
+  en: "Plain answers about checking sources and using AI for study. Every guide lists its sources and the date it was last updated.",
+  vi: "Giải đáp dễ hiểu về việc soát nguồn và dùng AI khi học. Bài nào cũng ghi nguồn và ngày cập nhật lần cuối.",
 };
 
 export async function generateMetadata(): Promise<Metadata> {

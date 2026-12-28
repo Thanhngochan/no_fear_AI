@@ -30,7 +30,8 @@ const statusOf = (t: Translate): Record<RefStatus, { label: string; level: strin
 
 const ORDER: RefStatus[] = ["retracted", "not_found", "check", "unsupported", "found", "error"];
 
-export function ReferenceCheckForm() {
+// autoExample: mở trang là điền danh sách mẫu và chạy luôn (link /tools/reference-check?example=1)
+export function ReferenceCheckForm({ autoExample = false }: { autoExample?: boolean } = {}) {
   const locale = useLocale();
   const t = translator(locale);
   const [state, formAction, pending] = useActionState<ReferenceCheckState, FormData>(checkReferenceList, null);
@@ -43,6 +44,7 @@ export function ReferenceCheckForm() {
   const [shareUrl, setShareUrl] = useState<string>();
   const form = useRef<HTMLFormElement>(null);
   const checkedText = useRef("");
+  const results = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (state) setRound((r) => r + 1);
@@ -67,6 +69,17 @@ export function ReferenceCheckForm() {
       cancelled = true;
     };
   }, []);
+
+  // Mở bằng ?example=1: có kết quả thì cuộn tới đó, vì trên điện thoại kết quả nằm dưới màn hình đầu tiên
+  useEffect(() => {
+    if (autoExample && notice === "example" && state?.ok) results.current?.scrollIntoView({ block: "start" });
+  }, [state]);
+
+  // Link chia sẻ (#list=...) được ưu tiên hơn danh sách mẫu
+  useEffect(() => {
+    const { hash } = window.location;
+    if (autoExample && ![SHARE_PREFIX, OWN_PREFIX].some((p) => hash.startsWith(p))) tryExample();
+  }, [autoExample]);
 
   useEffect(() => {
     if (!autoRun || !ready || pending) return;
@@ -202,7 +215,9 @@ export function ReferenceCheckForm() {
           )}
         </div>
       ) : state?.ok ? (
-        <Results results={state.results} skipped={state.skipped} outcome={state.outcome} shareUrl={shareUrl} />
+        <div ref={results}>
+          <Results results={state.results} skipped={state.skipped} outcome={state.outcome} shareUrl={shareUrl} />
+        </div>
       ) : null}
     </>
   );

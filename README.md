@@ -8,8 +8,8 @@ Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but 
 
 - **Articles** with five fixed topics (AI basics, AI for study, AI at work, checking sources, AI scams & safety), tags, topic and tag pages, Markdown and drafts
 - **Sources on every article**: a published article must list at least one source (enforced in the app and in the database) and shows its published and last-updated dates
-- **Home**: Reference Check first, then three related guides (chosen in `lib/featured.ts`) and a few lines about the author
-- **Guides** (`/guides`): every article, featured ones first
+- **Home**: headline and Reference Check first, then three feature boxes, three steps, three guides (chosen in `lib/featured.ts`) and a few lines about the author
+- **Guides** (`/guides`): every listed article, featured ones first. Articles in `HIDDEN_SLUGS` (`lib/featured.ts`) stay online at their own address but are left out of every list and the sitemap, and carry `noindex`; a topic with nothing left to read redirects to `/guides`
 - **Start here** (`/start`): a short, sourced guide for people new to AI
 - **About** (`/about`): the site's purpose, how articles are checked, how AI is used, and how to report a mistake
 - **Library** of original sources (papers, reports, articles, PDFs), each with a plain-English summary

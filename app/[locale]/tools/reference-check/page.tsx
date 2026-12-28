@@ -25,10 +25,12 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function ReferenceCheckPage() {
+export default async function ReferenceCheckPage({ searchParams }: { searchParams: Promise<{ example?: string }> }) {
+  // ?example=1: người mới bấm "Xem ví dụ" ở trang chủ thì thấy kết quả ngay, không cần dán gì
+  const { example } = await searchParams;
   const t = await getT();
   return (
-    <div className="band wide pc">
+    <div className="band wide pc box-first">
       <Link className="back" href="/tools/paper-check">
         ← {t("Paper Check", "Kiểm tra bài nghiên cứu")}
       </Link>
@@ -39,7 +41,7 @@ export default async function ReferenceCheckPage() {
           "Chatbot AI vừa viết cho bạn một danh sách tài liệu tham khảo, hay bạn muốn soát lại bài của mình? Dán vào đây. Từng nguồn sẽ được tra trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library: có tồn tại không, DOI có khớp với tên bài không, và đã bị rút lại chưa. Nguồn nào có thật thì bạn chép được theo kiểu APA 7th hoặc Harvard.",
         )}
       </p>
-      <ReferenceCheckForm />
+      <ReferenceCheckForm autoExample={example === "1"} />
       <p className="cm-link">
         {t("Do the citations in your text match this list?", "Trích dẫn trong bài đã khớp với danh sách này chưa?")}{" "}
         <Link href="/tools/citation-match">{t("Compare them with Citation Match", "So trích dẫn với danh sách nguồn")} →</Link>
