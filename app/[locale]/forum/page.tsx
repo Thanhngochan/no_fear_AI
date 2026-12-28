@@ -12,8 +12,8 @@ import { loginHref } from "@/lib/safe-redirect";
 import { Pager } from "@/components/Pager";
 
 const INTRO = {
-  en: "Ask anything about using AI at school or at work. Share a source, ask if it holds up, help each other.",
-  vi: "Hỏi bất cứ điều gì về việc dùng AI khi đi học hay đi làm. Chia sẻ một nguồn, hỏi xem nó có đáng tin không, giúp đỡ lẫn nhau.",
+  en: "Ask anything about using AI at school or at work. Share a source, ask where it comes from, help each other.",
+  vi: "Hỏi bất cứ điều gì về việc dùng AI khi đi học hay đi làm. Chia sẻ một nguồn, hỏi xem nó đến từ đâu, giúp đỡ lẫn nhau.",
 };
 
 export async function generateMetadata(): Promise<Metadata> {

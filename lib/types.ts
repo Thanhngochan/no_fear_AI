@@ -18,7 +18,7 @@ export const CATEGORY_BLURBS: Record<Category, string> = {
   "ai-basics": "What AI tools can and can't do, and the words you keep hearing, explained without hype or fear.",
   "ai-learning": "Using AI to study, take notes and practise, without letting it do the thinking for you.",
   "ai-work": "Practical ways to use AI in everyday office work, and where to stop and check.",
-  research: "How to find where a claim comes from and whether the source holds up.",
+  research: "How to find where a claim comes from, and whether that source was retracted or peer reviewed.",
   security: "Deepfakes, voice clones, AI-powered scams and what is safe to paste into a chatbot.",
 };
 
@@ -34,7 +34,7 @@ const CATEGORY_BLURBS_VI: Record<Category, string> = {
   "ai-basics": "AI làm được gì, không làm được gì, và những từ bạn hay nghe, giải thích không thổi phồng cũng không hù doạ.",
   "ai-learning": "Dùng AI để học, ghi chú và luyện tập mà không để nó nghĩ thay bạn.",
   "ai-work": "Cách dùng AI cho việc văn phòng hằng ngày, và lúc nào cần dừng lại để kiểm tra.",
-  research: "Cách tìm xem một thông tin đến từ đâu và nguồn đó có đáng tin không.",
+  research: "Cách tìm xem một thông tin đến từ đâu, nguồn đó có bị rút lại không và đã bình duyệt chưa.",
   security: "Deepfake, giả giọng nói, lừa đảo bằng AI, và những gì có thể dán vào chatbot một cách an toàn.",
 };
 
@@ -89,7 +89,7 @@ export const TOPICS: Record<Topic, string> = {
   ai: "AI questions",
   study: "AI for study",
   work: "AI at work",
-  sources: "Is this source legit?",
+  sources: "Questions about a source",
   security: "Scams & safety",
   other: "Other",
 };
@@ -98,7 +98,7 @@ const TOPICS_VI: Record<Topic, string> = {
   ai: "Hỏi về AI",
   study: "AI cho việc học",
   work: "AI trong công việc",
-  sources: "Nguồn này có đáng tin?",
+  sources: "Hỏi về một nguồn",
   security: "Lừa đảo & an toàn",
   other: "Khác",
 };

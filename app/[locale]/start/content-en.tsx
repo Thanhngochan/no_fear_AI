@@ -61,7 +61,7 @@ export function StartEn({ sources }: { sources: ReactNode }) {
           <li>Check the date. Advice about AI tools goes out of date in months, not years.</li>
           <li>
             For a scientific paper, paste its DOI or title into <Link href="/tools/paper-check">Paper Check</Link> to see
-            whether it was retracted, peer reviewed or published in a journal worth trusting.
+            whether it was retracted, whether it was peer reviewed and what journal it is in.
           </li>
         </ul>
 
