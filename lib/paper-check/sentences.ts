@@ -40,3 +40,23 @@ export function sentenceAt(text: string, start: number, end: number): string {
   }
   return text.slice(from, to).replace(/\s+/g, " ").trim();
 }
+
+// Bản ghi hay dính hai câu: "…the intervention.Results showed…". Phải có 2 chữ thường, số hoặc ")" trước dấu chấm
+const GLUED = /(?<=[\p{Ll}\d)]{2}[.?!])(?=\p{Lu}\p{Ll}+[\s:,])/gu;
+
+/** Tách một đoạn văn thành từng câu, giữ nguyên chữ. */
+export function splitSentences(paragraph: string): string[] {
+  const text = paragraph.replace(GLUED, " ");
+  const out: string[] = [];
+  let from = 0;
+  for (const m of text.matchAll(END)) {
+    const after = m.index + m[0].length;
+    if (!endsSentence(text, m.index, m[1], after)) continue;
+    const open = text.slice(from, m.index);
+    if ((open.match(/\(/g)?.length ?? 0) > (open.match(/\)/g)?.length ?? 0) && !m[0].includes(")")) continue;
+    out.push(text.slice(from, after));
+    from = after;
+  }
+  out.push(text.slice(from));
+  return out.map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+}
