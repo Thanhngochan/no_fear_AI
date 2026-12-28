@@ -38,8 +38,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
       action: t("Check my sources", "Kiểm tra nguồn"),
     },
     {
-      // Khi ô dán chung chạy (gộp Citation Match vào Reference Check): đổi thành /tools/reference-check
-      href: "/tools/citation-match",
+      // Cùng một ô dán với tính năng 1: dán cả bài là web so luôn trích dẫn
+      href: "/tools/reference-check",
       title: t("Do citations match the list?", "Trích dẫn có khớp danh sách không?"),
       text: t("Shows missing sources and sources you never cite.", "Chỉ ra nguồn thiếu và nguồn chưa được trích."),
       action: t("Match my citations", "So trích dẫn"),
@@ -70,7 +70,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
       <div className="band">
         <ul className="features" aria-label={t("What it does", "Tính năng")}>
           {features.map((f) => (
-            <li key={f.href}>
+            <li key={f.title}>
               {/* Cả ô là một link, bấm chỗ nào cũng được */}
               <Link className="card feature" href={f.href}>
                 <h2>
@@ -83,7 +83,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
           ))}
         </ul>
         <CompareTable />
-        <HowItWorks />
+        <div className="home-how">
+          <HowItWorks />
+        </div>
         {guides.length ? (
           <section aria-labelledby="guides-h">
             <div className="fhead home-guides">

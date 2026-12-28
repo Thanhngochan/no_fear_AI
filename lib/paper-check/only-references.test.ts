@@ -1,7 +1,7 @@
 // Lời hứa "Your essay is never sent": đoạn văn trong bài không được lọt vào phần gửi đi. Chạy: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isProse, looksLikeReference, onlyReferences, referencePart } from "./only-references";
+import { isProse, looksLikeReference, onlyReferences } from "./only-references";
 
 const REFERENCES = [
   "LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521(7553), 436–444.",
@@ -43,17 +43,6 @@ test("Đoạn bôi đen ngoài mục References bị xét chặt hơn", () => {
   assert.equal(onlyReferences([{ text }]).send.length, 0);
   const mixed = [...ESSAY, REFERENCES[0]].map((t) => ({ text: t, inList: false }));
   assert.deepEqual(onlyReferences(mixed).send.map((i) => i.text), [REFERENCES[0]]);
-});
-
-test("Web: dán cả bài thì chỉ lấy phần dưới mục References", () => {
-  const essay = [...ESSAY, "References", ...REFERENCES].join("\n");
-  assert.deepEqual(referencePart(essay), { list: REFERENCES.join("\n"), removed: true, essay: false });
-  assert.equal(referencePart(ESSAY.join("\n")).essay, true);
-  assert.equal(referencePart(`${ESSAY[1]} ${ESSAY[2]}`).essay, true);
-  // Một nguồn có tên dài như câu văn thì vẫn được kiểm tra
-  assert.equal(referencePart("Taylor, C. (2020) 'Why it is that we are not what we think', Journal, 3.").essay, false);
-  const list = REFERENCES.join("\n");
-  assert.deepEqual(referencePart(list), { list, removed: false, essay: false });
 });
 
 test("Câu văn lẫn trong danh sách không bị tính là một nguồn", () => {

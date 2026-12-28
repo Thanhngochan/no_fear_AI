@@ -1,39 +1,29 @@
-// Kết luận chung cho cả danh sách: màu, dấu và dòng tiêu đề trên cùng của kết quả Reference Check.
-// Nguyên tắc: dấu ✓ xanh chỉ hiện khi MỌI trích dẫn đều tra được và đều ổn.
+// Dòng kết luận trên cùng của trang kết quả: màu, dấu và câu tiêu đề.
+// Nguyên tắc: dấu ✓ xanh chỉ hiện khi MỌI nguồn đều tra được và đều ổn.
 import { translator, type Locale } from "../i18n";
-import type { RefStatus } from "./reference-lookup";
+import type { EssayReport } from "./essay-report";
 
-export type ListSummary = {
-  level: "red" | "caution" | "clear" | "unknown";
-  headline: string;
-  note?: string;
-};
+export type ListSummary = { level: "red" | "caution" | "clear" | "unknown"; headline: string };
 
-export function summarizeList(statuses: RefStatus[], locale: Locale = "en"): ListSummary {
+/** notSent: số mục chưa được gửi đi kiểm tra (bị giữ lại, hoặc quá số nguồn cho phép). */
+export function summarize(r: EssayReport, notSent: number, locale: Locale = "en"): ListSummary {
   const t = translator(locale);
-  const has = (s: RefStatus) => statuses.includes(s);
-  const total = statuses.length;
-  const checked = statuses.filter((s) => s !== "error" && s !== "unsupported").length;
-
-  if (!checked) {
+  const n = r.toFix;
+  if (n) {
     return {
-      level: "unknown",
-      headline:
-        total === 1
-          ? t("This reference could not be checked", "Chưa kiểm tra được trích dẫn này")
-          : t("None of these references could be checked", "Chưa kiểm tra được trích dẫn nào"),
-      note: has("unsupported") ? undefined : t(
-        "The paper databases did not answer in time. This says nothing about whether the sources are real. Try again in a few minutes.",
-        "Các cơ sở dữ liệu bài nghiên cứu không trả lời kịp. Điều này không nói lên nguồn có thật hay không. Bạn thử lại sau vài phút nhé.",
-      ),
+      level: r.retracted.length || r.notFound.length || r.missing.length ? "red" : "caution",
+      headline: t(`${n} ${n === 1 ? "thing" : "things"} to fix`, `${n} chỗ cần sửa`),
     };
   }
-  const noun = `reference${total === 1 ? "" : "s"}`;
+  const left = r.unchecked.length;
+  if (left) {
+    return {
+      level: "unknown",
+      headline: t(`${left} ${left === 1 ? "source" : "sources"} could not be checked yet`, `Chưa kiểm tra được ${left} nguồn`),
+    };
+  }
   return {
-    level: has("retracted") || has("not_found") ? "red" : has("check") || checked < total ? "caution" : "clear",
-    headline:
-      checked < total
-        ? t(`${checked} of ${total} ${noun} checked`, `Đã kiểm tra ${checked} trên ${total} trích dẫn`)
-        : t(`${total} ${noun} checked`, `Đã kiểm tra ${total} trích dẫn`),
+    level: r.unsupported.length || notSent || !r.found.length ? "unknown" : "clear",
+    headline: t("No problems found in what this site can check", "Không thấy lỗi nào trong những gì web kiểm tra được"),
   };
 }

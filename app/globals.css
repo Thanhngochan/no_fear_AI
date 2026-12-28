@@ -4,7 +4,7 @@
    IDEA: a card per article, coloured by its topic (AI basics, AI for study, AI at work, Checking sources, AI scams & safety).
    PICTURE: the navy hero band carries the reference checker itself.
    COLOUR and TYPE: navy hero field #16213d, cobalt #2340e0 for links and the main button, pale sky support, tangerine accent; Fraunces titles, Inter body.
-   LAYOUT: full-width navy hero with the checker, three feature boxes, three steps, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
+   LAYOUT: full-width navy hero with the checker, three feature boxes, the chatbot comparison table, three steps, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1124);--ink:light-dark(#151826,#eef0fa);--mute:light-dark(#5a5f75,#a6abc4);
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
@@ -266,6 +266,26 @@ nav.main a{white-space:nowrap}
 .cm-mark{background:var(--tanSoft);color:var(--ink);font-weight:600;border-radius:4px;padding:0 3px}
 .cm-source{margin:8px 0 4px;padding-left:12px;border-left:3px solid var(--line);font-size:15px;overflow-wrap:anywhere}
 .cm-link{margin:14px 0 0}
+/* Ô dán chung (Reference Check): dòng riêng tư cạnh nút, tiến độ, chọn dòng bắt đầu, kết quả */
+.rc-go .rc-private,.hero .hero-check .rc-go .rc-private{flex:1 1 260px;margin:0;font-size:14px;color:var(--mute)}
+.rc-form .rc-go{flex-wrap:nowrap}.rc-go .btn{flex:0 0 auto}
+.rc-out{scroll-margin-top:16px}.rc-out progress{width:min(100%,420px);height:10px;accent-color:var(--cobalt)}
+.how{margin:22px 0 0}.how h2{font-size:22px;margin:0 0 6px}.how ol{margin:0;padding-left:1.4em}.how li{margin:4px 0}.how-note{margin:10px 0 0;color:var(--mute)}
+.sp-lines{position:relative;max-height:320px;overflow-y:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px}
+.sp-lines label{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:10px 12px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--line);color:var(--mute)}
+.sp-lines label.on{background:var(--sky);color:var(--ink)}.sp-lines span{min-width:0;overflow-wrap:anywhere}.sp-lines input{flex:0 0 auto;margin-top:3px}
+.sp .btn{height:auto;padding:10px 18px}
+.rc-todo,.hero .hero-check .rc-results .rc-todo{margin:8px 0;font-weight:600;color:var(--ink)}
+.rc-results blockquote{margin:4px 0;padding:6px 12px;border-left:3px solid var(--cobaltInk);font-size:15px;overflow-wrap:anywhere}
+.rc-where{margin:10px 0}
+.rc-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.rc-results details>summary,details.pc-limits>summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:600}
+.rc-found{border:1px solid var(--line);border-radius:14px;padding:6px 16px;background:var(--card)}.rc-found[open]{padding-bottom:16px}.rc-found>summary{font-size:18px}
+.rc-exports,.rc-retry,.rc-results>.box{margin-top:0}.rc-exports .meta{margin:10px 0 0}
+.rc-compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:12px 0}.rc-compare>*{min-width:0}
+.rc-compare .abs{margin:0;padding:0;border:0}.rc-ask h4{margin:0 0 4px;font-size:15px}.rc-ask p{margin:8px 0}.rc-ask+.rc-ask{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:700px){.rc-compare{grid-template-columns:1fr}}
+@media(max-width:560px){.how-note{display:none}.rc-form .rc-go{flex-wrap:wrap}.rc-form .rc-go .btn{width:100%}.rc-form textarea{min-height:150px}}
 
 /* Trang chủ: tiêu đề ngắn, ô dán, 3 tính năng, 3 bước */
 .home-hero h1{text-align:center}
@@ -278,10 +298,10 @@ nav.main a{white-space:nowrap}
 .feature-tick{color:var(--ok)}
 .feature-go{margin-top:auto;padding-top:8px;color:var(--cobaltInk);font-weight:600}
 .feature:hover .feature-go{text-decoration:underline}
-.how-steps{margin:0;padding:0;list-style:none;counter-reset:how;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px}
-.how-steps li{counter-increment:how;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
-.how-steps li::before{content:counter(how);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--cobaltInk);font-weight:700}
-.how-note{margin:14px 0 0;color:var(--mute);font-size:15px}
+.home-how .how{margin:40px 0 0}.home-how h2{font-size:28px;margin:0 0 14px}
+.home-how ol{padding:0;list-style:none;counter-reset:how;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px}
+.home-how li{margin:0;counter-increment:how;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
+.home-how li::before{content:counter(how);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--cobaltInk);font-weight:700}
 .home-guides{margin-top:40px}.home-guides .sub{margin-top:0}
 /* Điện thoại: tiêu đề, ô dán và nút phải nằm gọn trong màn hình đầu tiên; phần hướng dẫn chỉ còn 3 bước */
 @media(max-width:560px){
@@ -291,7 +311,6 @@ nav.main a{white-space:nowrap}
   .home-hero .hero-check{margin-top:12px;padding:14px}
   .home-hero .hero-check .rc-form textarea{height:112px;min-height:96px}
   .home-hero .hero-check .rc-form .btn{width:100%}
-  .how-note{display:none}
   /* Trang Reference Check và Citation Match: mở ra là thấy ô dán; phần giải thích dài đã có ở cuối trang */
   .box-first{padding-top:14px}
   .box-first .ft{font-size:26px}

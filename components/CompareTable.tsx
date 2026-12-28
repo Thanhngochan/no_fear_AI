@@ -23,9 +23,10 @@ export async function CompareTable() {
       t("May fill in missing details", "Có thể tự điền chi tiết còn thiếu"),
       t("Builds APA from real records, leaves gaps blank", "Viết APA từ dữ liệu thật, thiếu thì để trống"),
     ],
-    // Dòng thứ 5 chỉ được thêm khi ô dán chung (nhánh one-paste-check) đã chạy, vì tới lúc đó câu này mới luôn đúng:
-    // "Usually need your whole essay uploaded" | "Your essay stays in your browser"
-    // "Thường phải gửi cả bài lên" | "Bài viết ở lại trong trình duyệt của bạn"
+    [
+      t("Usually need your whole essay uploaded", "Thường phải gửi cả bài lên"),
+      t("Your essay stays in your browser", "Bài viết ở lại trong trình duyệt của bạn"),
+    ],
   ];
   return (
     <section className="compare" aria-labelledby="compare-h">

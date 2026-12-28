@@ -1,0 +1,457 @@
+"use client";
+// Trang kết quả: những chỗ cần sửa lên trên cùng, xếp theo mức nghiêm trọng, mỗi chỗ kèm một việc phải làm.
+import { useMemo, useState } from "react";
+import Link from "@/components/SiteLink";
+import { useLocale, useT } from "@/components/LocaleProvider";
+import { translator } from "@/lib/i18n";
+import { ApaCopyButton, ApaList } from "@/components/ApaList";
+import { HarvardCopyButton, HarvardList, HarvardReference } from "@/components/HarvardReference";
+import { BibButton, ZoteroExport } from "@/components/ZoteroExport";
+import { PaperAbstract } from "@/components/PaperAbstract";
+import { PaperCheckActions } from "@/components/PaperCheckActions";
+import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
+import { explainIssue, type IssueKind } from "@/lib/paper-check/citations";
+import { apaList } from "@/lib/paper-check/cite-apa";
+import { essayReport, type IssueRow, type Results, type SourceRow } from "@/lib/paper-check/essay-report";
+import { summarize } from "@/lib/paper-check/list-summary";
+import { isProse } from "@/lib/paper-check/only-references";
+import type { PcEvent, PcResult } from "@/lib/paper-check/outcome";
+import { MAX_SOURCES, pickSendable, type SplitEssay } from "@/lib/paper-check/split-essay";
+
+type Level = "red" | "caution" | "unknown" | "good";
+
+export function CheckResults({
+  split,
+  allowed,
+  results,
+  outcome,
+  message,
+  shareUrl,
+  busy,
+  onRetry,
+  onAllow,
+}: {
+  split: SplitEssay;
+  allowed: ReadonlySet<number>;
+  results: Results;
+  outcome: PcResult;
+  message?: string;
+  shareUrl?: string;
+  busy: boolean;
+  onRetry: () => void;
+  onAllow: (more: number[]) => void;
+}) {
+  const locale = useLocale();
+  const t = translator(locale);
+  const { references, body } = split;
+  const report = useMemo(() => essayReport(references, results, body), [references, results, body]);
+  const { held, over } = useMemo(() => pickSendable(references, allowed), [references, allowed]);
+  // Câu văn thì không bao giờ có nút gửi; dòng thiếu tác giả hoặc năm thì người dùng tự quyết
+  const odd = held.filter((i) => !isProse(references[i]));
+  const summary = summarize(report, odd.length + over.length, locale);
+  const checked = [...results.values()].filter((r) => r !== "failed");
+  const listOnly = report.style === null;
+
+  // Đếm lượt copy để so APA với Harvard: chỉ ghi loại nút, không ghi trích dẫn nào được chép
+  const recordCopy = (event: PcEvent) => () =>
+    void recordPaperCheckAction({ event, kind: "list", result: outcome }).catch(() => {});
+
+  const counts: [number, string][] = [
+    [report.retracted.length, t("Retracted", "Đã bị rút lại")],
+    [report.notFound.length, t("Not found", "Không tìm thấy")],
+    [report.check.length + report.details.length, t("Check this", "Cần xem lại")],
+    [report.missing.length, t("Citations without a source", "Trích dẫn thiếu nguồn")],
+    [report.uncited.length, t("Sources never cited", "Nguồn chưa được trích")],
+    [report.unsupported.length, t("Types we can't check here", "Loại không kiểm tra được")],
+    [report.found.length, t("Found", "Tìm thấy")],
+  ];
+
+  return (
+    <section className="rc-results" aria-live="polite">
+      <section className={`pc-overall lv-${summary.level}`}>
+        <span className="pc-icon" aria-hidden="true">
+          {{ red: "✕", caution: "!", clear: "✓", unknown: "?" }[summary.level]}
+        </span>
+        <div>
+          <h2>{summary.headline}</h2>
+          <ul>
+            {counts.filter(([n]) => n).map(([n, name]) => (
+              <li key={name}>
+                {name}: {n}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {report.unchecked.length ? (
+        <section className="box rc-retry" role="status">
+          <p>
+            {t(
+              `${report.unchecked.length} ${report.unchecked.length === 1 ? "source" : "sources"} could not be checked because of a connection problem. The other results are kept.`,
+              `${report.unchecked.length} nguồn chưa kiểm tra được do lỗi kết nối. Kết quả của các nguồn khác vẫn được giữ.`,
+            )}
+            {message ? ` ${message}` : ""}
+          </p>
+          <button type="button" className="btn" disabled={busy} onClick={onRetry}>
+            {t("Try again", "Thử lại")}
+          </button>
+        </section>
+      ) : null}
+      {over.length ? (
+        <p className="box">
+          {t(
+            `One check covers up to ${MAX_SOURCES} sources. The last ${over.length} were not checked: paste them on their own next.`,
+            `Mỗi lần kiểm tra được tối đa ${MAX_SOURCES} nguồn. Còn ${over.length} nguồn cuối chưa kiểm tra, bạn dán riêng chúng vào lượt sau nhé.`,
+          )}
+        </p>
+      ) : null}
+
+      <Exports results={checked} recordCopy={recordCopy} />
+
+      <Group title={t("Retracted", "Đã bị rút lại")} count={report.retracted.length}>
+        {report.retracted.map((r) => (
+          <Source key={r.index} row={r} level="red" onCopied={recordCopy("copy_harvard_one")}
+            todo={t("Don't use this paper as evidence. Replace it with another source.", "Đừng dùng bài này làm bằng chứng. Bạn thay bằng nguồn khác.")} />
+        ))}
+      </Group>
+      <Group title={t("Not found", "Không tìm thấy")} count={report.notFound.length}>
+        {report.notFound.map((r) => (
+          <Source key={r.index} row={r} level="red" onCopied={recordCopy("copy_harvard_one")}
+            todo={t("“Not found” doesn't always mean fake. Search the title on Google Scholar.", "“Không tìm thấy” chưa chắc là nguồn giả. Hãy tìm lại tên bài trên Google Scholar.")} />
+        ))}
+      </Group>
+      <Group title={t("Check this", "Cần xem lại")} count={report.check.length + report.details.length}>
+        {[
+          ...report.check.map((r) => (
+            <Source key={r.index} row={r} level="caution" onCopied={recordCopy("copy_harvard_one")}
+              todo={t("Compare it with the original paper, then correct your list.", "Bạn so với bài gốc rồi sửa lại trong danh sách.")} />
+          )),
+          ...report.details.map((d) => <Citation key={`${d.issue.kind} ${d.issue.label}`} row={d} />),
+        ]}
+      </Group>
+      <Group title={t("Citations without a source", "Trích dẫn thiếu nguồn")} count={report.missing.length}>
+        {report.missing.map((m) => (
+          <Citation key={m.issue.label} row={m} />
+        ))}
+      </Group>
+      <Group title={t("Sources never cited", "Nguồn chưa được trích")} count={report.uncited.length}>
+        {report.uncited.map((r) => (
+          <li key={r.index} className="pc-signal lv-caution">
+            <Raw row={r} />
+            <p className="rc-todo">
+              {t("Cite it where you used it, or take it off the list.", "Bạn trích dẫn ở chỗ đã dùng nguồn này, hoặc bỏ nó khỏi danh sách.")}
+            </p>
+          </li>
+        ))}
+      </Group>
+      {report.style === "none" ? (
+        <p className="box">
+          {t(
+            "No citations were found in your text, so it could not be compared with your list. This tool reads (Smith, 2020), Smith (2020), [1] and (Smith 45), but not footnotes or raised numbers.",
+            "Web không thấy trích dẫn nào trong bài nên chưa so được với danh sách. Công cụ đọc được (Smith, 2020), Smith (2020), [1] và (Smith 45), nhưng chưa đọc được chú thích cuối trang hay số nhỏ phía trên.",
+          )}
+        </p>
+      ) : null}
+      <Group title={t("Types we can't check here", "Loại không kiểm tra được")} count={report.unsupported.length}>
+        {report.unsupported.map((r) => (
+          <Source key={r.index} row={r} level="unknown"
+            todo={t("Open the source yourself to make sure it is real.", "Bạn tự mở nguồn này để chắc là có thật.")} />
+        ))}
+      </Group>
+
+      {odd.length ? (
+        <section className="box">
+          <h2 className="cm-title">{t("Lines we did not send", "Dòng chưa được gửi đi")}</h2>
+          <p>
+            {t(
+              "These lines are under your reference list, but they don't look like a source, so they stayed in your browser.",
+              "Các dòng này nằm trong danh sách nguồn nhưng không giống một nguồn, nên vẫn ở lại trong trình duyệt của bạn.",
+            )}
+          </p>
+          <ul>
+            {odd.map((i) => (
+              <li key={i} className="rc-raw">
+                {references[i]}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="chip sm" disabled={busy} onClick={() => onAllow(odd)}>
+            {odd.length === 1 ? t("This is a source: check it", "Đây là nguồn, kiểm tra luôn") : t("These are sources: check them", "Đây là các nguồn, kiểm tra luôn")}
+          </button>
+        </section>
+      ) : null}
+
+      {report.found.length ? (
+        <details className="rc-found">
+          <summary>
+            {t("Found", "Tìm thấy")}: {report.found.length}
+            {listOnly ? null : (
+              <span className="meta"> {t("Compare your sentences with the sources", "So câu bạn viết với tóm tắt của nguồn")}</span>
+            )}
+          </summary>
+          {listOnly ? null : (
+            <p className="meta">{t("Your answers stay in this browser and are not saved.", "Câu trả lời của bạn chỉ ở trong trình duyệt này và không được lưu lại.")}</p>
+          )}
+          <ol className="rc-list">
+            {report.found.map((r) => (
+              <Found key={r.index} row={r} listOnly={listOnly} onCopied={recordCopy("copy_harvard_one")} />
+            ))}
+          </ol>
+        </details>
+      ) : null}
+
+      {checked.length ? (
+        <PaperCheckActions
+          outcome={{ kind: "list", result: outcome }}
+          shareUrl={shareUrl}
+          shareTitle={t("Reference Check results · No Fear AI", "Kết quả kiểm tra trích dẫn · No Fear AI")}
+          shareLabel={t("Share these results", "Chia sẻ kết quả này")}
+          shareNote={t(
+            "The link contains only your reference list, not your essay. Anyone who opens it sees the list and gets the same check.",
+            "Link chỉ chứa danh sách nguồn, không có bài viết. Ai mở link cũng thấy danh sách này và được kiểm tra lại giống như bạn.",
+          )}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+// Ba nút chép và tải, đặt ngay dưới kết luận. Danh mục đầy đủ và các ghi chú nằm trong phần thu gọn.
+function Exports({ results, recordCopy }: { results: Exclude<ReturnType<Results["get"]>, "failed" | undefined>[]; recordCopy: (event: PcEvent) => () => void }) {
+  const t = useT();
+  const { items, leftOut } = apaList(results);
+  if (!items.length) return null;
+  const citations = results.flatMap((r) => (r.status === "found" && r.citation ? [r.citation] : []));
+  const out = Object.values(leftOut).reduce((a, b) => a + b, 0);
+  const toCheck = items.filter((i) => i.check).length;
+  return (
+    <section className="box rc-exports" aria-label={t("Copy your reference list", "Chép danh mục tài liệu tham khảo")}>
+      <div className="rc-buttons">
+        <ApaCopyButton results={results} onCopied={recordCopy("copy_apa")} />
+        <HarvardCopyButton citations={citations} onCopied={recordCopy("copy_harvard")} />
+        <BibButton results={results} />
+      </div>
+      {out || toCheck ? (
+        <p className="meta">
+          {out ? t(`${out} ${out === 1 ? "source is" : "sources are"} left out.`, `Đã bỏ ra ${out} nguồn.`) : null}{" "}
+          {toCheck
+            ? t(
+                `APA and Zotero include ${toCheck} marked “Check this”: compare ${toCheck === 1 ? "it" : "them"} with the original first.`,
+                `APA và Zotero có ${toCheck} nguồn “Cần xem lại”, bạn so với bài gốc trước khi dùng.`,
+              )
+            : null}
+        </p>
+      ) : null}
+      <details>
+        <summary>{t("See the lists and what was left out", "Xem danh mục và lý do bỏ ra")}</summary>
+        <ApaList results={results} onCopied={recordCopy("copy_apa")} />
+        <HarvardList citations={citations} books={results.filter((r) => r.status === "found" && r.book).length} onCopied={recordCopy("copy_harvard")} />
+        <ZoteroExport results={results} />
+      </details>
+    </section>
+  );
+}
+
+function Group({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  if (!count) return null;
+  return (
+    <section>
+      <h2 className="cm-title">
+        {title} ({count})
+      </h2>
+      <ol className="rc-list">{children}</ol>
+    </section>
+  );
+}
+
+const Raw = ({ row }: { row: SourceRow }) => (
+  <p className="cm-source">
+    {row.number ? `[${row.number}] ` : ""}
+    {row.raw}
+  </p>
+);
+
+function Sentences({ sentences }: { sentences: string[] }) {
+  const t = useT();
+  if (!sentences.length) return null;
+  return (
+    <div className="rc-where">
+      <span className="meta">{t("In your essay:", "Trong bài của bạn:")}</span>
+      {sentences.slice(0, 3).map((s) => (
+        <blockquote key={s}>{s}</blockquote>
+      ))}
+      {sentences.length > 3 ? <span className="meta">{t(`and ${sentences.length - 3} more`, `và ${sentences.length - 3} câu khác`)}</span> : null}
+    </div>
+  );
+}
+
+function Facts({ row }: { row: SourceRow }) {
+  const t = useT();
+  const r = row.result!;
+  const about = r.match ? [r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).join(", ") : "";
+  return (
+    <>
+      {r.match ? (
+        <p className="pc-detail">
+          <strong>{r.status === "found" ? t("Matches:", "Khớp với:") : t("Closest paper found:", "Bài gần nhất tìm được:")}</strong> {r.match.title}
+          {about ? ` · ${about}` : ""}
+        </p>
+      ) : null}
+      {r.notes.map((n) => (
+        <p key={n} className="pc-detail">
+          {n}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function Links({ row }: { row: SourceRow }) {
+  const t = useT();
+  const r = row.result!;
+  if (!r.links?.length && !r.match) return null;
+  return (
+    <p className="pc-links">
+      {r.links?.map((l) => (
+        <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow">
+          {l.label} ↗
+        </a>
+      ))}
+      {r.match ? (
+        <Link href={`/tools/paper-check?q=${encodeURIComponent(r.match.doi)}`} target="_blank">
+          {t("Full report for this paper", "Báo cáo đầy đủ về bài này")} →
+        </Link>
+      ) : null}
+    </p>
+  );
+}
+
+function Harvard({ row, onCopied }: { row: SourceRow; onCopied?: () => void }) {
+  const t = useT();
+  const r = row.result!;
+  if (!r.citation) return null;
+  return (
+    <details className="rc-more">
+      <summary>{t("Harvard reference", "Trích dẫn kiểu Harvard")}</summary>
+      <HarvardReference citation={r.citation} check={r.status === "check"} onCopied={onCopied} />
+    </details>
+  );
+}
+
+function Source({ row, level, todo, onCopied }: { row: SourceRow; level: Level; todo: string; onCopied?: () => void }) {
+  const t = useT();
+  return (
+    <li className={`pc-signal lv-${level}`}>
+      <Raw row={row} />
+      <p className="rc-todo">{todo}</p>
+      {row.uncited ? <p className="pc-detail">{t("Your text never cites this source either.", "Bài viết cũng chưa trích nguồn này.")}</p> : null}
+      <Facts row={row} />
+      <Sentences sentences={row.sentences} />
+      <Harvard row={row} onCopied={onCopied} />
+      <Links row={row} />
+    </li>
+  );
+}
+
+function Citation({ row: { issue, sentences, unsure } }: { row: IssueRow }) {
+  const locale = useLocale();
+  const t = translator(locale);
+  // explainIssue() nói sai ở đâu; câu này nói phải làm gì
+  const todo: Partial<Record<IssueKind, string>> = {
+    year: t("Check the original, then correct the year in your text or in your list.", "Bạn xem bài gốc rồi sửa năm trong bài hoặc trong danh sách."),
+    letter: t("Use the same letter in your text and in your list.", "Bạn ghi cùng một chữ cái trong bài và trong danh sách."),
+    spelling: t("Check the original, then spell the name the same way in both places.", "Bạn xem bài gốc rồi viết tên giống nhau ở cả hai chỗ."),
+    coauthor: t("Check the authors on the original, then correct your text or your list.", "Bạn xem tên các tác giả ở bài gốc rồi sửa trong bài hoặc trong danh sách."),
+    order: t("Name the first author first, as in your list.", "Bạn ghi tác giả đầu trước, giống trong danh sách."),
+  };
+  return (
+    <li className={`pc-signal lv-${issue.kind === "missing" && issue.sure ? "red" : "caution"}`}>
+      <div className="pc-head">
+        <p className="pc-title">{issue.label}</p>
+        {unsure ? <span className="pc-badge lv-caution">{t("Check it yourself", "Cần tự xem")}</span> : null}
+      </div>
+      <p className="rc-todo">{explainIssue(issue, locale)}</p>
+      {todo[issue.kind] ? <p className="pc-detail">{todo[issue.kind]}</p> : null}
+      <Sentences sentences={sentences} />
+    </li>
+  );
+}
+
+const SHOWN = 3;
+
+// Nguồn tìm thấy: câu người dùng viết đứng cạnh tóm tắt của nguồn. Người dùng tự trả lời, trang không chấm.
+function Found({ row, listOnly, onCopied }: { row: SourceRow; listOnly: boolean; onCopied: () => void }) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  const r = row.result!;
+  const abstract = r.match ? <PaperAbstract doi={r.match.doi} abstract={r.abstract} compare={!listOnly} /> : null;
+  const shown = all ? row.sentences : row.sentences.slice(0, SHOWN);
+  return (
+    <li className="pc-signal lv-good">
+      <Raw row={row} />
+      <Facts row={row} />
+      {row.sentences.length ? (
+        <div className="rc-compare">
+          <div>
+            {shown.map((s) => (
+              <Question key={s} sentence={s} />
+            ))}
+            {row.sentences.length > shown.length ? (
+              <button type="button" className="abs-more" onClick={() => setAll(true)}>
+                {t(`Show ${row.sentences.length - shown.length} more`, `Xem thêm ${row.sentences.length - shown.length} câu`)}
+              </button>
+            ) : null}
+          </div>
+          {abstract ?? (
+            <p className="pc-detail">
+              {t("We have no summary for this source. Open it with the link below.", "Nguồn này không có tóm tắt để hiện ở đây. Bạn mở nguồn ở link bên dưới.")}
+            </p>
+          )}
+        </div>
+      ) : (
+        <>
+          {listOnly || !row.uncited ? null : <p className="pc-detail">{t("Your text does not cite this source.", "Bài viết chưa trích nguồn này.")}</p>}
+          {abstract}
+        </>
+      )}
+      <Harvard row={row} onCopied={onCopied} />
+      <Links row={row} />
+    </li>
+  );
+}
+
+type Answer = "yes" | "no" | "unsure";
+
+// Câu trả lời chỉ nằm trong bộ nhớ của trang: không gửi đi, không lưu lại
+function Question({ sentence }: { sentence: string }) {
+  const t = useT();
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const options: [Answer, string][] = [
+    ["yes", t("Yes", "Có")],
+    ["no", t("No", "Không")],
+    ["unsure", t("Not sure", "Chưa chắc")],
+  ];
+  const ask = t("Does this source say that?", "Nguồn này có nói điều đó không?");
+  return (
+    <div className="rc-ask">
+      <h4>{t("You wrote:", "Bạn viết:")}</h4>
+      <blockquote>{sentence}</blockquote>
+      <p>{ask}</p>
+      <div className="rc-buttons" role="group" aria-label={ask}>
+        {options.map(([value, name]) => (
+          <button key={value} type="button" className={`chip sm${answer === value ? " on" : ""}`} aria-pressed={answer === value} onClick={() => setAnswer(answer === value ? null : value)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {answer === "no" || answer === "unsure" ? (
+        <p className="pc-detail" role="status">
+          {answer === "no"
+            ? t("Rewrite the sentence, or cite a source that does say it.", "Bạn sửa lại câu này, hoặc trích một nguồn có nói điều đó.")
+            : t("Read the original paper before you hand it in.", "Bạn đọc bài gốc trước khi nộp.")}
+        </p>
+      ) : null}
+    </div>
+  );
+}

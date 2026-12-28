@@ -1,146 +1,167 @@
 "use client";
-// Ô dán danh sách tài liệu tham khảo và bảng kết quả từng trích dẫn.
-import Link from "@/components/SiteLink";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { translator, type Translate } from "@/lib/i18n";
+// Một ô dán, một nút: dán cả bài hoặc chỉ danh sách nguồn. Dùng ở trang chủ và /tools/reference-check.
+//
+// Bài viết không rời trình duyệt. Ô dán không nằm trong <form> và không có "name", nên không có cách nào bị gửi nhầm.
+// Chỗ duy nhất gửi dữ liệu đi là sendBatch(), và nó chỉ nhận các mục đã qua pickSendable() (lib/paper-check/split-essay.ts).
+// Đừng ghi nội dung ô dán vào console, analytics, URL hay báo lỗi.
+import { useEffect, useRef, useState } from "react";
+import { translator } from "@/lib/i18n";
 import { useLocale } from "@/components/LocaleProvider";
-import { checkReferenceList, type ReferenceCheckState } from "@/app/[locale]/tools/reference-check/actions";
-import type { RefResult, RefStatus } from "@/lib/paper-check/reference-lookup";
-import { MAX_LIST_LENGTH, MAX_REFERENCES } from "@/lib/paper-check/references";
+import { CheckResults } from "@/components/CheckResults";
+import { StartPicker } from "@/components/StartPicker";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
-import { summarizeList } from "@/lib/paper-check/list-summary";
-import { decodeList, EXAMPLE_LIST, OWN_PREFIX, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
-import { referencePart } from "@/lib/paper-check/only-references";
-import { PaperCheckActions } from "@/components/PaperCheckActions";
-import { ApaList } from "@/components/ApaList";
-import { ZoteroExport } from "@/components/ZoteroExport";
-import { PaperAbstract } from "@/components/PaperAbstract";
-import { HarvardList, HarvardReference } from "@/components/HarvardReference";
-import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
-import type { PcEvent } from "@/lib/paper-check/outcome";
+import { checkReferenceList } from "@/app/[locale]/tools/reference-check/actions";
+import type { Results } from "@/lib/paper-check/essay-report";
+import { exampleEssay } from "@/lib/paper-check/example-essay";
+import type { PcResult } from "@/lib/paper-check/outcome";
+import type { RefResult } from "@/lib/paper-check/reference-lookup";
+import { MAX_LIST_LENGTH } from "@/lib/paper-check/references";
+import { decodeList, OWN_PREFIX, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
+import { batchText, pickSendable, splitEssay, toBatches, type SplitEssay } from "@/lib/paper-check/split-essay";
 
-const statusOf = (t: Translate): Record<RefStatus, { label: string; level: string; icon: string }> => ({
-  found: { label: t("Found", "Tìm thấy"), level: "clear", icon: "✓" },
-  check: { label: t("Check this", "Cần xem lại"), level: "caution", icon: "!" },
-  not_found: { label: t("Not found", "Không tìm thấy"), level: "red", icon: "✕" },
-  retracted: { label: t("Retracted", "Đã bị rút lại"), level: "red", icon: "✕" },
-  unsupported: { label: t("We can't check this type here", "Loại này không kiểm tra được ở đây"), level: "unknown", icon: "?" },
-  error: { label: t("Could not check", "Chưa kiểm tra được"), level: "unknown", icon: "?" },
-});
+type Run = {
+  split: SplitEssay;
+  allowed: ReadonlySet<number>; // mục bộ lọc giữ lại mà người dùng đã bấm cho gửi
+  results: Results;
+  outcome: PcResult; // cho thống kê: chỉ là loại kết quả, không có nội dung
+  message?: string; // máy chủ từ chối một đợt vì sao
+  shareUrl?: string;
+};
 
-const ORDER: RefStatus[] = ["retracted", "not_found", "check", "unsupported", "found", "error"];
+// Điều đáng lo nhất trong các đợt, theo cùng thứ tự với summarize() trong check-list.ts
+const WORST: PcResult[] = ["red", "title_none", "title_close", "clear", "error"];
+const worst = (a: PcResult, b: PcResult) => (WORST.indexOf(a) <= WORST.indexOf(b) ? a : b);
 
-// autoExample: mở trang là điền danh sách mẫu và chạy luôn (link /tools/reference-check?example=1)
-export function ReferenceCheckForm({ autoExample = false }: { autoExample?: boolean } = {}) {
+const TOKEN_WAIT_MS = 60_000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function ReferenceCheckForm({ autoExample = false }: { autoExample?: boolean }) {
   const locale = useLocale();
   const t = translator(locale);
-  const [state, formAction, pending] = useActionState<ReferenceCheckState, FormData>(checkReferenceList, null);
   const [text, setText] = useState("");
-  const [round, setRound] = useState(0);
-  const [token, setToken] = useState<string | null>(null);
   // Vì sao ô đang có sẵn chữ: bấm "Try an example" hay mở link được chia sẻ
-  const [notice, setNotice] = useState<"example" | "shared" | "cut" | "essay" | null>(null);
-  const [autoRun, setAutoRun] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string>();
-  const form = useRef<HTMLFormElement>(null);
-  const checkedText = useRef("");
-  const results = useRef<HTMLDivElement>(null);
+  const [notice, setNotice] = useState<"example" | "shared" | null>(null);
+  const [picker, setPicker] = useState<{ text: string; guess: number | null } | null>(null);
+  const [run, setRun] = useState<Run | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [round, setRound] = useState(0);
+  const token = useRef<string | null>(null);
+  const busy = useRef(false);
+  const out = useRef<HTMLDivElement>(null);
+  const pending = progress !== null;
 
-  useEffect(() => {
-    if (state) setRound((r) => r + 1);
-  }, [state]);
+  // Mỗi mã chống bot chỉ dùng được một lần, nên mỗi đợt phải đợi một mã mới
+  async function takeToken(): Promise<string | null> {
+    if (!TURNSTILE_SITE_KEY) return null;
+    for (const end = Date.now() + TOKEN_WAIT_MS; !token.current && Date.now() < end; ) await sleep(200);
+    const value = token.current;
+    token.current = null;
+    return value;
+  }
 
-  // Có chống bot (Turnstile) thì phải đợi mã xong mới tự gửi được
-  const ready = !TURNSTILE_SITE_KEY || Boolean(token);
+  // Chỗ DUY NHẤT gửi dữ liệu đi. `references` là danh sách nguồn, không bao giờ là bài viết
+  async function sendBatch(references: string[], batch: number[]) {
+    const data = new FormData();
+    data.set("refs", batchText(references, batch));
+    const code = await takeToken();
+    if (code) data.set("cf-turnstile-response", code);
+    try {
+      return await checkReferenceList(null, data);
+    } catch {
+      return null; // mất mạng, hoặc máy chủ quá giờ
+    } finally {
+      if (TURNSTILE_SITE_KEY) setRound((r) => r + 1);
+    }
+  }
 
-  // Mở link chia sẻ (#list=...): điền danh sách và kiểm tra lại ngay
-  useEffect(() => {
-    const { hash } = window.location;
-    const prefix = [SHARE_PREFIX, OWN_PREFIX].find((p) => hash.startsWith(p));
-    if (!prefix) return;
-    let cancelled = false;
-    void decodeList(hash.slice(prefix.length)).then((list) => {
-      if (cancelled || !list) return;
-      setText(list);
-      setNotice(prefix === SHARE_PREFIX ? "shared" : null);
-      setAutoRun(true);
+  async function check(split: SplitEssay, allowed: ReadonlySet<number>, before?: Run) {
+    if (busy.current) return;
+    busy.current = true;
+    setPicker(null);
+    if (!before) setRun(null);
+
+    const { references } = split;
+    const { send } = pickSendable(references, allowed);
+    const results = new Map<number, RefResult | "failed">(before?.results);
+    // Lần thử lại chỉ gửi những nguồn chưa có kết quả
+    const todo = send.filter((i) => {
+      const r = results.get(i);
+      return !r || r === "failed" || r.status === "error";
     });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    let outcome: PcResult = before?.outcome ?? "error";
+    let message: string | undefined;
+    let done = 0;
+    setProgress({ done, total: todo.length });
+    // Chạy lần lượt từng đợt. Một đợt lỗi thì vẫn chạy tiếp các đợt sau
+    for (const batch of toBatches(references, todo)) {
+      const answer = await sendBatch(references, batch);
+      if (answer?.ok && answer.results.length === batch.length) {
+        batch.forEach((i, n) => results.set(i, answer.results[n]));
+        outcome = worst(outcome, answer.outcome);
+      } else {
+        batch.forEach((i) => results.set(i, "failed"));
+        if (answer && !answer.ok) message = answer.message;
+      }
+      done += batch.length;
+      setProgress({ done, total: todo.length });
+    }
 
-  // Mở bằng ?example=1: có kết quả thì cuộn tới đó, vì trên điện thoại kết quả nằm dưới màn hình đầu tiên
-  useEffect(() => {
-    if (autoExample && notice === "example" && state?.ok) results.current?.scrollIntoView({ block: "start" });
-  }, [state]);
+    // Link chia sẻ chỉ chứa đúng những nguồn đã gửi. Danh sách quá dài thì không vừa một link
+    const shared = batchText(references, send);
+    const shareUrl =
+      send.length && shared.length <= MAX_LIST_LENGTH
+        ? await shareLink(window.location.origin, shared, locale).catch(() => undefined)
+        : undefined;
+    busy.current = false;
+    setProgress(null);
+    setRun({ split, allowed, results, outcome, message, shareUrl });
+    if (!before) requestAnimationFrame(() => out.current?.scrollIntoView({ block: "start" }));
+  }
 
-  // Link chia sẻ (#list=...) được ưu tiên hơn danh sách mẫu
-  useEffect(() => {
-    const { hash } = window.location;
-    if (autoExample && ![SHARE_PREFIX, OWN_PREFIX].some((p) => hash.startsWith(p))) tryExample();
-  }, [autoExample]);
-
-  useEffect(() => {
-    if (!autoRun || !ready || pending) return;
-    setAutoRun(false);
-    form.current?.requestSubmit();
-  }, [autoRun, ready, pending]);
-
-  // Có kết quả mới: tạo link chia sẻ cho đúng danh sách vừa kiểm tra
-  useEffect(() => {
-    setShareUrl(undefined);
-    if (!state?.ok || !checkedText.current) return;
-    let cancelled = false;
-    void shareLink(window.location.origin, checkedText.current, locale)
-      .then((url) => !cancelled && setShareUrl(url))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [state, locale]);
+  function start(value: string) {
+    const split = splitEssay(value);
+    // Không chắc thì hỏi trước, chưa gửi gì
+    if (split.confidence === "high" && pickSendable(split.references).send.length) return void check(split, new Set());
+    setRun(null);
+    setPicker({ text: value, guess: split.start });
+    requestAnimationFrame(() => out.current?.scrollIntoView({ block: "nearest" }));
+  }
 
   function tryExample() {
-    setText(EXAMPLE_LIST);
+    const value = exampleEssay(locale);
+    setText(value);
     setNotice("example");
-    setAutoRun(true);
+    start(value);
   }
 
-  // Dán cả bài luận: cắt lấy phần dưới mục References ngay trong trình duyệt, trước khi gửi.
-  // Link chia sẻ cũng được tạo từ phần đã cắt, nên không bao giờ chứa bài viết.
-  function prepare(e: React.FormEvent) {
-    const { list, removed, essay } = referencePart(text);
-    if (essay) {
-      e.preventDefault();
-      setNotice("essay");
+  // Mở link chia sẻ (#list=...) hoặc ?example=1: điền sẵn và kiểm tra ngay
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    const { hash } = window.location;
+    const prefix = [SHARE_PREFIX, OWN_PREFIX].find((p) => hash.startsWith(p));
+    if (!prefix) {
+      if (autoExample) tryExample();
       return;
     }
-    if (removed) {
+    void decodeList(hash.slice(prefix.length)).then((list) => {
+      if (!list) return;
       setText(list);
-      setNotice("cut");
-    }
-    checkedText.current = list;
-  }
+      setNotice(prefix === SHARE_PREFIX ? "shared" : null);
+      start(list);
+    });
+    // Chỉ chạy một lần khi mở trang
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  function submit(data: FormData) {
-    data.set("refs", checkedText.current);
-    formAction(data);
-  }
-
+  const label = t("Check", "Kiểm tra");
   return (
     <>
-      <form
-        ref={form}
-        action={submit}
-        onSubmit={prepare}
-        className="box rc-form"
-      >
+      <div className="box rc-form">
         <div className="row rc-top">
           <label htmlFor="refs" className="lbl">
-            {t(
-              `Paste your reference list (one reference per line, up to ${MAX_REFERENCES})`,
-              `Dán danh sách tài liệu tham khảo (mỗi nguồn một dòng, tối đa ${MAX_REFERENCES} nguồn)`,
-            )}
+            {t("Paste your essay, or just the reference list", "Dán cả bài, hoặc chỉ danh sách nguồn")}
           </label>
           <button type="button" className="chip sm" onClick={tryExample} disabled={pending}>
             {t("Try an example", "Thử một ví dụ")}
@@ -149,8 +170,8 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
         {notice === "example" ? (
           <p className="meta rc-notice" role="status">
             {t(
-              "Example list: two real papers, one retracted paper, and one reference we made up for this demo.",
-              "Danh sách mẫu: hai bài có thật, một bài đã bị rút lại, và một trích dẫn mình tự bịa ra để minh hoạ.",
+              "A made-up essay. Its list has two real papers, one retracted paper and one source we invented.",
+              "Bài viết mẫu. Danh sách có hai bài có thật, một bài đã bị rút lại và một nguồn mình tự bịa ra.",
             )}
           </p>
         ) : notice === "shared" ? (
@@ -160,185 +181,70 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
               "Có người chia sẻ danh sách này với bạn. Danh sách đang được kiểm tra lại ngay bây giờ nên kết quả là mới nhất.",
             )}
           </p>
-        ) : notice === "cut" ? (
-          <p className="meta rc-notice" role="status">
-            {t(
-              "You pasted more than a reference list. Only the part under your “References” heading was sent. The rest was removed in your browser first.",
-              "Bạn dán nhiều hơn một danh sách nguồn. Chỉ phần dưới mục “References” được gửi đi, phần còn lại đã được bỏ ra ngay trong trình duyệt.",
-            )}
-          </p>
-        ) : notice === "essay" ? (
-          <p className="err rc-notice" role="alert">
-            {t(
-              "This looks like an essay, not a reference list, so nothing was sent. Paste only your references, or keep the “References” heading above them.",
-              "Phần này giống một bài viết hơn là danh sách nguồn nên chưa có gì được gửi đi. Bạn chỉ dán danh sách nguồn, hoặc giữ tiêu đề “References” ở phía trên danh sách nhé.",
-            )}
-          </p>
         ) : null}
+        {/* spellCheck tắt: chế độ soát chính tả nâng cao của trình duyệt có thể gửi chữ trong ô đi nơi khác */}
         <textarea
           id="refs"
-          name="refs"
-          required
           rows={10}
+          autoComplete="off"
+          spellCheck={false}
+          readOnly={pending}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
             setNotice(null);
+            setPicker(null);
           }}
-          placeholder={
-            "LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521(7553), 436–444. https://doi.org/10.1038/nature14539\nVaswani, A., et al. (2017). Attention is all you need. arXiv:1706.03762"
-          }
+          placeholder={t(
+            "Many students use their phones in bed (Smith & Lee, 2020)…\n\nReferences\nSmith, J., & Lee, K. (2020). …",
+            "Nhiều sinh viên dùng điện thoại trên giường (Smith & Lee, 2020)…\n\nTài liệu tham khảo\nSmith, J., & Lee, K. (2020). …",
+          )}
         />
-        <Turnstile key={round} onToken={setToken} />
-        <div className="row">
-          <span className="meta">
+        <Turnstile
+          key={round}
+          onToken={(value) => {
+            token.current = value;
+          }}
+        />
+        <div className="row rc-go">
+          <p className="rc-private">
             {t(
-              "Works with APA, Harvard, IEEE and Vancouver styles. DOIs make the check most reliable.",
-              "Đọc được kiểu APA, Harvard, IEEE và Vancouver. Có DOI thì kết quả chắc chắn nhất.",
+              "Only your reference list is sent for checking. Your essay stays in your browser.",
+              "Chỉ danh sách nguồn được gửi đi kiểm tra. Bài viết ở lại trong trình duyệt của bạn.",
             )}
-          </span>
-          <button className="btn" disabled={pending || text.trim().length < 15}>
-            {pending ? t("Checking… (up to a minute)", "Đang kiểm tra… (tối đa một phút)") : t("Check references", "Kiểm tra trích dẫn")}
+          </p>
+          <button type="button" className="btn" disabled={pending || text.trim().length < 15} onClick={() => start(text)}>
+            {pending ? t("Checking…", "Đang kiểm tra…") : label}
           </button>
         </div>
-        {state && !state.ok ? (
-          <p className="err" role="status">
-            {state.message}
-          </p>
-        ) : null}
-      </form>
-      {pending ? (
-        <div className="empty" role="status">
-          {t(
-            "Checking each reference against Crossref, Retraction Watch, OpenAlex and Open Library…",
-            "Đang đối chiếu từng nguồn với Crossref, Retraction Watch, OpenAlex và Open Library…",
-          )}
-        </div>
-      ) : state?.ok ? (
-        <div ref={results}>
-          <Results results={state.results} skipped={state.skipped} outcome={state.outcome} shareUrl={shareUrl} />
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-function Results({
-  results,
-  skipped,
-  outcome,
-  shareUrl,
-}: {
-  results: RefResult[];
-  skipped: number;
-  outcome: Extract<ReferenceCheckState, { ok: true }>["outcome"];
-  shareUrl?: string;
-}) {
-  const locale = useLocale();
-  const t = translator(locale);
-  const STATUS = statusOf(t);
-  const count = (s: RefStatus) => results.filter((r) => r.status === s).length;
-  const summary = summarizeList(results.map((r) => r.status), locale);
-  // Đếm lượt copy để so APA với Harvard: chỉ ghi loại nút, không ghi trích dẫn nào được chép
-  const recordCopy = (event: PcEvent) => () =>
-    void recordPaperCheckAction({ event, kind: "list", result: outcome }).catch(() => {});
-  return (
-    <section className="rc-results" aria-live="polite">
-      <section className={`pc-overall lv-${summary.level}`}>
-        <span className="pc-icon" aria-hidden="true">
-          {{ red: "✕", caution: "!", clear: "✓", unknown: "?" }[summary.level]}
-        </span>
-        <div>
-          <h2>{summary.headline}</h2>
-          {summary.note ? <p>{summary.note}</p> : null}
-          <ul>
-            {ORDER.filter((s) => count(s)).map((s) => (
-              <li key={s}>
-                {STATUS[s].label}: {count(s)}
-              </li>
-            ))}
-          </ul>
-          {skipped ? (
+      </div>
+      <div ref={out} className="rc-out">
+        {progress ? (
+          <div className="empty" role="status">
             <p>
+              <strong>
+                {t(`Checked ${progress.done}/${progress.total} sources`, `Đã kiểm tra ${progress.done}/${progress.total} nguồn`)}
+              </strong>
+            </p>
+            <progress max={progress.total || 1} value={progress.done} />
+            <p className="meta">
               {t(
-                `Only the first ${MAX_REFERENCES} references were checked. Paste the other ${skipped} in a second round.`,
-                `Mới kiểm tra ${MAX_REFERENCES} nguồn đầu tiên. Bạn dán ${skipped} nguồn còn lại vào lượt sau nhé.`,
+                "Looking them up in Crossref, Retraction Watch, OpenAlex and Open Library. Every 25 sources can take up to a minute.",
+                "Đang tra trong Crossref, Retraction Watch, OpenAlex và Open Library. Mỗi 25 nguồn có thể mất tới một phút.",
               )}
             </p>
-          ) : null}
-        </div>
-      </section>
-
-      <ol className="rc-list">
-        {results.map((r, i) => (
-          <li key={i} className={`pc-signal lv-${STATUS[r.status].level === "clear" ? "good" : STATUS[r.status].level}`}>
-            <div className="pc-head">
-              <h3>{t("Reference", "Trích dẫn")} {i + 1}</h3>
-              <span className={`pc-badge lv-${STATUS[r.status].level === "clear" ? "good" : STATUS[r.status].level}`}>
-                {STATUS[r.status].label}
-              </span>
-            </div>
-            <p className="rc-raw">{r.raw}</p>
-            {r.match ? (
-              <p className="pc-detail">
-                <strong>{r.status === "found" ? t("Matches:", "Khớp với:") : t("Closest paper found:", "Bài gần nhất tìm được:")}</strong> {r.match.title}
-                {[r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).length ? " · " : ""}
-                {[r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).join(", ")}
-              </p>
-            ) : null}
-            {r.notes.map((n) => (
-              <p key={n} className="pc-detail">
-                {n}
-              </p>
-            ))}
-            {r.status === "error" ? (
-              <p className="pc-detail">
-                {t(
-                  "The paper databases did not answer in time. Try this reference again later.",
-                  "Các cơ sở dữ liệu không trả lời kịp. Bạn thử lại nguồn này sau nhé.",
-                )}
-              </p>
-            ) : null}
-            {r.status === "found" && r.match ? <PaperAbstract doi={r.match.doi} abstract={r.abstract} /> : null}
-            {r.citation ? (
-              <HarvardReference citation={r.citation} check={r.status === "check"} onCopied={recordCopy("copy_harvard_one")} />
-            ) : null}
-            {r.links?.length ? (
-              <p className="pc-links">
-                {r.links.map((l) => (
-                  <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow">
-                    {l.label} ↗
-                  </a>
-                ))}
-              </p>
-            ) : null}
-            {r.match ? (
-              <p className="pc-links">
-                <Link href={`/tools/paper-check?q=${encodeURIComponent(r.match.doi)}`} target="_blank">
-                  {t("Full report for this paper", "Báo cáo đầy đủ về bài này")} →
-                </Link>
-              </p>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-      <ApaList results={results} onCopied={recordCopy("copy_apa")} />
-      <ZoteroExport results={results} />
-      <HarvardList
-        citations={results.flatMap((r) => (r.status === "found" && r.citation ? [r.citation] : []))}
-        books={results.filter((r) => r.status === "found" && r.book).length}
-        onCopied={recordCopy("copy_harvard")}
-      />
-      <PaperCheckActions
-        outcome={{ kind: "list", result: outcome }}
-        shareUrl={shareUrl}
-        shareTitle={t("Reference Check results · No Fear AI", "Kết quả kiểm tra trích dẫn · No Fear AI")}
-        shareLabel={t("Share these results", "Chia sẻ kết quả này")}
-        shareNote={t(
-          "The link contains your reference list. Anyone who opens it sees the list and gets the same check.",
-          "Link có chứa danh sách của bạn. Ai mở link cũng thấy danh sách này và được kiểm tra lại giống như bạn.",
-        )}
-      />
-    </section>
+          </div>
+        ) : null}
+        {picker ? <StartPicker key={picker.text} text={picker.text} guess={picker.guess} onCheck={(split, allowed) => void check(split, allowed)} /> : null}
+        {run ? (
+          <CheckResults
+            {...run}
+            busy={pending}
+            onRetry={() => void check(run.split, run.allowed, run)}
+            onAllow={(more) => void check(run.split, new Set([...run.allowed, ...more]), run)}
+          />
+        ) : null}
+      </div>
+    </>
   );
 }

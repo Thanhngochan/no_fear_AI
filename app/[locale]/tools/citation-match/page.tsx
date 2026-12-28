@@ -34,8 +34,15 @@ export default async function CitationMatchPage() {
           "Trước khi nộp bài luận hay gửi bản thảo: trích dẫn nào trong bài cũng có nguồn trong danh sách chưa, và nguồn nào trong danh sách cũng được nhắc tới chưa?",
         )}
       </p>
+      <p>
+        {t("Want your sources checked too? ", "Muốn kiểm tra luôn nguồn có thật không? ")}
+        <Link href="/tools/reference-check">{t("Reference Check does both in one paste", "Kiểm tra trích dẫn làm cả hai trong một lần dán")} →</Link>
+      </p>
       <CitationMatch />
-      <section className="box guard pc-limits">{t(<GuideEn />, <GuideVi />)}</section>
+      <details className="box guard pc-limits">
+        <summary>{t("What this tool can and cannot see", "Công cụ này đọc được gì")}</summary>
+        {t(<GuideEn />, <GuideVi />)}
+      </details>
     </div>
   );
 }
@@ -43,7 +50,6 @@ export default async function CitationMatchPage() {
 function GuideEn() {
   return (
     <>
-      <h2>What it can and cannot see</h2>
       <ul>
         <li>
           It reads author and year citations (APA, Harvard), numbers in brackets (IEEE, and Vancouver when the list is
@@ -69,7 +75,6 @@ function GuideEn() {
 function GuideVi() {
   return (
     <>
-      <h2>Công cụ này đọc được gì</h2>
       <ul>
         <li>
           Đọc được kiểu tác giả và năm (APA, Harvard), số trong ngoặc (IEEE, và Vancouver khi danh sách có đánh số), và

@@ -1,10 +1,11 @@
-// Kiểm tra cả danh sách tài liệu tham khảo: dán danh sách, mỗi trích dẫn được tra như Paper Check.
+// Ô dán chung: dán cả bài hoặc danh sách nguồn. Nguồn được tra như Paper Check, trích dẫn trong bài được so ngay trong trình duyệt.
 import type { Metadata } from "next";
 import Link from "@/components/SiteLink";
 import { pageMeta } from "@/lib/seo";
 import { translator } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n-server";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
+import { HowItWorks } from "@/components/HowItWorks";
 import { APA_EXAMPLES_URL } from "@/lib/paper-check/cite-apa";
 import { UNSW_HARVARD_URL } from "@/lib/paper-check/cite-harvard";
 
@@ -18,17 +19,15 @@ export async function generateMetadata(): Promise<Metadata> {
     locale,
     title: t("Reference Check: are these references real?", "Kiểm tra trích dẫn: tài liệu tham khảo có thật không?"),
     description: t(
-      "Paste a reference list and see which references exist, which were retracted, and which may be made up by an AI chatbot. Copy the real ones in APA 7th or Harvard.",
-      "Dán danh sách tài liệu tham khảo để xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra. Chép được các nguồn có thật theo kiểu APA 7th hoặc Harvard.",
+      "Paste your essay or a reference list. See which sources exist, which were retracted, which may be made up by an AI chatbot, and which citations have no source. Your essay stays in your browser.",
+      "Dán bài viết hoặc danh sách nguồn. Xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra, và trích dẫn nào còn thiếu nguồn. Bài viết ở lại trong trình duyệt của bạn.",
     ),
     path: "/tools/reference-check",
   });
 }
 
 export default async function ReferenceCheckPage({ searchParams }: { searchParams: Promise<{ example?: string }> }) {
-  // ?example=1: người mới bấm "Xem ví dụ" ở trang chủ thì thấy kết quả ngay, không cần dán gì
-  const { example } = await searchParams;
-  const t = await getT();
+  const [t, { example }] = await Promise.all([getT(), searchParams]);
   return (
     <div className="band wide pc box-first">
       <Link className="back" href="/tools/paper-check">
@@ -37,16 +36,17 @@ export default async function ReferenceCheckPage({ searchParams }: { searchParam
       <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
       <p className="lead">
         {t(
-          "Got a reference list from an AI chatbot, or checking your own assignment or paper? Paste it below. Each reference is looked up in Crossref and OpenAlex, and books in Open Library too: does it exist, does the DOI match the title, and was it retracted? You can copy the real ones as an APA 7th or Harvard reference list.",
-          "Chatbot AI vừa viết cho bạn một danh sách tài liệu tham khảo, hay bạn muốn soát lại bài của mình? Dán vào đây. Từng nguồn sẽ được tra trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library: có tồn tại không, DOI có khớp với tên bài không, và đã bị rút lại chưa. Nguồn nào có thật thì bạn chép được theo kiểu APA 7th hoặc Harvard.",
+          "Are your sources real, were any retracted, and does every citation have a source?",
+          "Nguồn có thật không, có bài nào bị rút lại không, và trích dẫn nào còn thiếu nguồn?",
         )}
       </p>
+      {/* ?example=1: điền sẵn bài mẫu và chạy luôn */}
       <ReferenceCheckForm autoExample={example === "1"} />
-      <p className="cm-link">
-        {t("Do the citations in your text match this list?", "Trích dẫn trong bài đã khớp với danh sách này chưa?")}{" "}
-        <Link href="/tools/citation-match">{t("Compare them with Citation Match", "So trích dẫn với danh sách nguồn")} →</Link>
-      </p>
-      <section className="box guard pc-limits">{t(<GuideEn />, <GuideVi />)}</section>
+      <HowItWorks />
+      <details className="box guard pc-limits">
+        <summary>{t("How to read the results, and what this tool cannot see", "Cách đọc kết quả, và những gì công cụ chưa thấy được")}</summary>
+        {t(<GuideEn />, <GuideVi />)}
+      </details>
     </div>
   );
 }
@@ -78,6 +78,14 @@ function GuideEn() {
             <strong>Retracted</strong>: the paper was withdrawn by its journal. Do not cite it as evidence.
           </li>
         </ul>
+        <h2>About the citations in your text</h2>
+        <p>
+          If you paste your whole essay, your browser finds where the reference list starts and compares it with the
+          citations in your text. It reads author and year (APA, Harvard), numbers in brackets (IEEE, and Vancouver when
+          the list is numbered) and author and page (MLA). It cannot read footnotes or raised numbers, and it can miss a
+          citation written in an unusual way. “Paris Agreement (2015)” may only be a date: if it is not a citation,
+          ignore it.
+        </p>
         <h2>About the abstracts</h2>
         <p>
           Under each “Found” paper you can read its abstract, so you can see whether the paper is about the point you
@@ -109,8 +117,9 @@ function GuideEn() {
           1997, p. 23).
         </p>
         <p className="meta">
-          The references you paste are sent to Crossref and OpenAlex to search for them. For books, the title and author
-          are also sent to Open Library. This site does not store them.
+          Only your reference list is sent: to this site, which looks each source up in Crossref and OpenAlex. For books,
+          the title and author are also sent to Open Library. This site does not store the list. Your essay is not sent
+          anywhere.
         </p>
     </>
   );
@@ -142,6 +151,14 @@ function GuideVi() {
           <strong>Đã bị rút lại</strong>: tạp chí đã rút bài. Đừng trích dẫn làm bằng chứng.
         </li>
       </ul>
+      <h2>Về trích dẫn trong bài</h2>
+      <p>
+        Khi bạn dán cả bài, trình duyệt tự tìm chỗ danh sách nguồn bắt đầu, rồi so với các trích dẫn trong bài. Công cụ
+        đọc được kiểu tác giả và năm (APA, Harvard), số trong ngoặc (IEEE, và Vancouver khi danh sách có đánh số), và
+        kiểu tác giả kèm số trang (MLA). Công cụ chưa đọc được chú thích cuối trang hay số nhỏ phía trên, và có thể sót
+        trích dẫn viết theo cách lạ. “Hiệp định Paris (2015)” có thể chỉ là mốc thời gian: nếu không phải trích dẫn thì
+        bạn bỏ qua.
+      </p>
       <h2>Về phần tóm tắt</h2>
       <p>
         Dưới mỗi bài “Tìm thấy” có phần tóm tắt (abstract), để bạn xem bài có nói về điều mình trích không. Trang này
@@ -171,8 +188,8 @@ function GuideVi() {
         hoặc tóm tắt, bạn thêm số trang vào trích dẫn trong bài, ví dụ (Karskens 1997, p. 23).
       </p>
       <p className="meta">
-        Danh sách bạn dán được gửi tới Crossref và OpenAlex để tìm. Với sách, tên sách và tác giả cũng được
-        gửi tới Open Library. Trang này không lưu lại danh sách đó.
+        Chỉ danh sách nguồn được gửi đi: tới web này, rồi được tra trong Crossref và OpenAlex. Với sách, tên sách và tác
+        giả cũng được gửi tới Open Library. Web không lưu lại danh sách đó. Bài viết của bạn không được gửi đi đâu.
       </p>
     </>
   );

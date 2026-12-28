@@ -17,9 +17,20 @@ function save(text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000); // đợi trình duyệt tải xong
 }
 
+export function BibButton({ results }: { results: RefResult[] }) {
+  const t = useT();
+  const { text, count } = bibtexFile(results);
+  if (!count) return null;
+  return (
+    <button type="button" className="chip sm" onClick={() => save(text)}>
+      {t("Download for Zotero (.bib)", "Tải file cho Zotero (.bib)")}
+    </button>
+  );
+}
+
 export function ZoteroExport({ results }: { results: RefResult[] }) {
   const t = useT();
-  const { text, count, check, leftOut } = bibtexFile(results);
+  const { count, check, leftOut } = bibtexFile(results);
   if (!count) return null;
   return (
     <section className="box cite-all">
@@ -44,9 +55,7 @@ export function ZoteroExport({ results }: { results: RefResult[] }) {
           )}
         </p>
       ) : null}
-      <button type="button" className="chip sm" onClick={() => save(text)}>
-        {t("Download for Zotero (.bib)", "Tải file cho Zotero (.bib)")}
-      </button>
+      <BibButton results={results} />
     </section>
   );
 }

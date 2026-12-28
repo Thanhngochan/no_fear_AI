@@ -41,6 +41,21 @@ export function HarvardReference({ citation, check, onCopied }: { citation: Harv
   );
 }
 
+export function HarvardCopyButton({ citations, label, onCopied }: { citations: HarvardCitation[]; label?: string; onCopied?: () => void }) {
+  const t = useT();
+  const list = referenceList(citations);
+  if (!list.length) return null;
+  return (
+    <CopyButton
+      label={label ?? t("Copy as Harvard", "Chép kiểu Harvard")}
+      text={list.map(citationText).join("\n")}
+      html={citationsHtml(list)}
+      copied={t(`Copied ${list.length} ${list.length === 1 ? "reference" : "references"}.`, `Đã chép ${list.length} trích dẫn.`)}
+      onCopied={onCopied}
+    />
+  );
+}
+
 // books: số sách "Found" không có trích dẫn, nên không có trong danh mục
 export function HarvardList({ citations, books, onCopied }: { citations: HarvardCitation[]; books: number; onCopied?: () => void }) {
   const t = useT();
@@ -62,12 +77,7 @@ export function HarvardList({ citations, books, onCopied }: { citations: Harvard
           <CitationLine key={c.doi} citation={c} />
         ))}
       </div>
-      <CopyButton
-        label={t(`Copy all ${list.length} references`, `Chép cả ${list.length} trích dẫn`)}
-        text={list.map(citationText).join("\n")}
-        html={citationsHtml(list)}
-        onCopied={onCopied}
-      />
+      <HarvardCopyButton citations={citations} label={t(`Copy all ${list.length} references`, `Chép cả ${list.length} trích dẫn`)} onCopied={onCopied} />
       {same.length ? (
         <p className="pc-detail">
           {t(

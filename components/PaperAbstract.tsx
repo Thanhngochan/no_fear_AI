@@ -8,7 +8,8 @@ import { doiPath } from "@/lib/paper-check/doi";
 // Danh sách có thể có 25 nguồn, nên lúc đầu chỉ hiện vài dòng
 const PREVIEW = 300;
 
-export function PaperAbstract({ doi, abstract }: { doi: string; abstract?: Abstract }) {
+// compare: đứng cạnh câu người dùng viết, nên tiêu đề là "Tóm tắt của nguồn" thay cho câu hỏi
+export function PaperAbstract({ doi, abstract, compare }: { doi: string; abstract?: Abstract; compare?: boolean }) {
   const t = useT();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -16,7 +17,11 @@ export function PaperAbstract({ doi, abstract }: { doi: string; abstract?: Abstr
   const long = full.length > PREVIEW + 80;
   return (
     <div className="abs">
-      <h4>{t("Does this paper really say what you cite it for?", "Bài này có thật sự nói điều bạn trích không?")}</h4>
+      <h4>
+        {compare
+          ? t("The source's summary:", "Tóm tắt của nguồn:")
+          : t("Does this paper really say what you cite it for?", "Bài này có thật sự nói điều bạn trích không?")}
+      </h4>
       {abstract ? (
         <>
           <div className="abs-text" id={id}>
