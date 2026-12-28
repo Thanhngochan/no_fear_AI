@@ -2,9 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { splitSentences } from "./sentences";
-import { MAX_HINTS, writingHints } from "./writing-hints";
+import { MAX_HINTS, writingHints, type HintKind } from "./writing-hints";
 
-const kinds = (...text: string[]) => writingHints(text).map((h) => h.kind);
+// Quy tắc của nhãn đang tạm ẩn vẫn được test, để lúc bật lại không bị sai
+const ALL = new Set<HintKind>();
+const kinds = (...text: string[]) => writingHints(text, ALL).map((h) => h.kind);
 
 test("Mỗi cụm từ ra đúng nhãn, câu giữ nguyên văn", () => {
   const cases: [string, string][] = [
@@ -27,7 +29,7 @@ test("Mỗi cụm từ ra đúng nhãn, câu giữ nguyên văn", () => {
     ["limitation", "A limitation of the study is its small size."],
     ["limitation", "The findings are limited by the short follow-up."],
   ];
-  for (const [kind, sentence] of cases) assert.deepEqual(writingHints([sentence]), [{ kind, sentence }], sentence);
+  for (const [kind, sentence] of cases) assert.deepEqual(writingHints([sentence], ALL), [{ kind, sentence }], sentence);
 });
 
 test("Câu phủ định hoặc chưa rõ thì bỏ qua", () => {
@@ -99,4 +101,10 @@ test("Tách câu: chữ viết tắt, số thập phân và hai câu dính nhau"
   ]);
   assert.deepEqual(splitSentences("They took the course.Results showed a change."), ["They took the course.", "Results showed a change."]);
   assert.deepEqual(splitSentences(""), []);
+});
+
+test("Nhãn Lợi ích đang tạm ẩn, các nhãn khác vẫn hiện", () => {
+  const text = ["School attendance improved after the meals began. Night shifts increase the risk of heart disease."];
+  assert.deepEqual(writingHints(text).map((h) => h.kind), ["risk"]);
+  assert.deepEqual(writingHints(text, ALL).map((h) => h.kind), ["benefit", "risk"]);
 });
