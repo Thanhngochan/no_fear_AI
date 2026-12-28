@@ -4,7 +4,7 @@
    IDEA: a card per article, coloured by its topic (AI basics, AI for study, AI at work, Checking sources, AI scams & safety).
    PICTURE: the navy hero band carries the reference checker itself.
    COLOUR and TYPE: navy hero field #16213d, cobalt #2340e0 for links and the main button, pale sky support, tangerine accent; Fraunces titles, Inter body.
-   LAYOUT: full-width navy hero with the checker, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
+   LAYOUT: full-width navy hero with the checker, three feature boxes, the chatbot comparison table, three steps, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1124);--ink:light-dark(#151826,#eef0fa);--mute:light-dark(#5a5f75,#a6abc4);
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
@@ -286,3 +286,54 @@ nav.main a{white-space:nowrap}
 .rc-compare .abs{margin:0;padding:0;border:0}.rc-ask h4{margin:0 0 4px;font-size:15px}.rc-ask p{margin:8px 0}.rc-ask+.rc-ask{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:700px){.rc-compare{grid-template-columns:1fr}}
 @media(max-width:560px){.how-note{display:none}.rc-form .rc-go{flex-wrap:wrap}.rc-form .rc-go .btn{width:100%}.rc-form textarea{min-height:150px}}
+
+/* Trang chủ: tiêu đề ngắn, ô dán, 3 tính năng, 3 bước */
+.home-hero h1{text-align:center}
+.hero .hero-lead{max-width:720px;margin:10px auto 0;text-align:center;color:#d5dbf0;font-size:17px}
+.hero-lead span{white-space:nowrap;color:#fff;font-weight:600}
+.home-hero .hero-check .rc-form{margin:0}
+.features{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.feature{height:100%;padding:20px;gap:6px}
+.feature h2{font-size:21px;line-height:1.25}
+.feature-tick{color:var(--ok)}
+.feature-go{margin-top:auto;padding-top:8px;color:var(--cobaltInk);font-weight:600}
+.feature:hover .feature-go{text-decoration:underline}
+.home-how .how{margin:40px 0 0}.home-how h2{font-size:28px;margin:0 0 14px}
+.home-how ol{padding:0;list-style:none;counter-reset:how;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px}
+.home-how li{margin:0;counter-increment:how;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
+.home-how li::before{content:counter(how);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--cobaltInk);font-weight:700}
+.home-guides{margin-top:40px}.home-guides .sub{margin-top:0}
+/* Điện thoại: tiêu đề, ô dán và nút phải nằm gọn trong màn hình đầu tiên; phần hướng dẫn chỉ còn 3 bước */
+@media(max-width:560px){
+  .home-hero{padding-top:16px;padding-bottom:20px}
+  .home-hero h1{font-size:26px}
+  .hero .hero-lead{margin-top:6px;font-size:15px;line-height:1.45}
+  .home-hero .hero-check{margin-top:12px;padding:14px}
+  .home-hero .hero-check .rc-form textarea{height:112px;min-height:96px}
+  .home-hero .hero-check .rc-form .btn{width:100%}
+  /* Trang Reference Check và Citation Match: mở ra là thấy ô dán; phần giải thích dài đã có ở cuối trang */
+  .box-first{padding-top:14px}
+  .box-first .ft{font-size:26px}
+  .box-first>.lead{display:none}
+  .box-first .rc-form{margin-top:12px;padding:14px}
+  .box-first .rc-form textarea{height:150px;min-height:96px}
+}
+
+/* Trang chủ: bảng so sánh Chatbot AI / No Fear. Điện thoại: mỗi dòng thành một thẻ */
+.compare table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.compare th,.compare td{width:50%;padding:13px 20px;text-align:left;vertical-align:top}
+.compare td{border-top:1px solid var(--line)}
+.compare th:first-child,.compare td:first-child{color:var(--mute)}
+.compare th:last-child,.compare td:last-child{background:var(--sky);color:var(--ink)}
+.compare td:last-child{font-weight:600}
+.compare-note{margin:12px 0 0;color:var(--mute);font-size:15px}
+@media(max-width:560px){
+  .compare table,.compare tbody{display:block}
+  .compare table{border:0;border-radius:0;background:none}
+  .compare thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .compare tr{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .compare tr+tr{margin-top:12px}
+  .compare td{display:block;width:100%;padding:10px 16px;border-top:0}
+  .compare td::before{content:attr(data-label);display:block;font-size:13px;font-weight:600;color:var(--mute)}
+  .compare td:last-child::before{color:var(--cobaltInk)}
+}

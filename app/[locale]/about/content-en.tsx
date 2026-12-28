@@ -93,8 +93,8 @@ export function AboutEn({ updated }: { updated: string }) {
           </li>
         </ul>
         <p>
-          Everyone else is welcome too. The <Link href="/guides">guides</Link> are written in plain words, and some of
-          them cover using AI at work and spotting AI scams.
+          Everyone else is welcome too. The <Link href="/guides">guides</Link> are written in plain words, for
+          anyone who uses AI and wants to check what it says.
         </p>
 
         <h2 id="how-we-verify">How articles are checked</h2>

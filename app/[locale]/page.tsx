@@ -1,4 +1,5 @@
-// Trang chủ: ô kiểm tra trích dẫn nằm trên cùng, dưới đó là 3 bài liên quan và vài dòng về Lucy.
+// Trang chủ, theo thứ tự: tiêu đề, ô dán, 3 tính năng, bảng so sánh, 3 bước cách dùng, 3 bài hướng dẫn, vài dòng về Lucy.
+// Chỉ giới thiệu tính năng đã chạy được. Web chỉ biết nguồn có tìm thấy hay không, nên không viết là "nguồn giả".
 // Tất cả bài viết ở /guides. Đổi bài nổi bật: lib/featured.ts.
 import Link from "@/components/SiteLink";
 import Image from "next/image";
@@ -9,6 +10,8 @@ import { getFeaturedPosts } from "@/lib/data";
 import { HOME_GUIDES } from "@/lib/featured";
 import { isCategory, type Category } from "@/lib/types";
 import { PostCard } from "@/components/PostCard";
+import { CompareTable } from "@/components/CompareTable";
+import { HowItWorks } from "@/components/HowItWorks";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
 
 // Ô kiểm tra chạy ngay trên trang chủ: một danh sách 25 trích dẫn cần tới 60 giây (giống /tools/reference-check)
@@ -27,49 +30,66 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   }
   const guides = await getFeaturedPosts(HOME_GUIDES, locale);
 
+  const features = [
+    {
+      href: "/tools/reference-check",
+      title: t("Is the source real?", "Nguồn có thật không?"),
+      text: t("Looked up in Crossref, OpenAlex and Open Library.", "Tra trong Crossref, OpenAlex và Open Library."),
+      action: t("Check my sources", "Kiểm tra nguồn"),
+    },
+    {
+      // Cùng một ô dán với tính năng 1: dán cả bài là web so luôn trích dẫn
+      href: "/tools/reference-check",
+      title: t("Do citations match the list?", "Trích dẫn có khớp danh sách không?"),
+      text: t("Shows missing sources and sources you never cite.", "Chỉ ra nguồn thiếu và nguồn chưa được trích."),
+      action: t("Match my citations", "So trích dẫn"),
+    },
+    {
+      href: "/tools/reference-check?example=1",
+      title: t("Then just copy it", "Xong thì chép luôn"),
+      text: t("APA 7th, Harvard, or a file for Zotero.", "APA 7th, Harvard, hoặc file cho Zotero."),
+      action: t("See an example", "Xem ví dụ"),
+    },
+  ];
+
   return (
     <>
-      <section className="hero">
-        <h1>{t("Use AI without being fooled by it.", "Dùng AI mà không bị AI lừa.")}</h1>
-        <div className="hero-check" role="search" aria-labelledby="hc-h">
-          <h2 id="hc-h">{t("Did a chatbot write your references? Check they're real.", "Chatbot viết tài liệu tham khảo cho bạn? Kiểm tra xem có thật không.")}</h2>
-          <p>
-            {t(
-              <>
-                Paste the list. <Link href="/tools/reference-check">Reference Check</Link> shows which sources exist, which
-                were retracted, and which can&apos;t be found and may be made up. No sign-up needed.
-              </>,
-              <>
-                Dán danh sách vào đây. <Link href="/tools/reference-check">Công cụ kiểm tra trích dẫn</Link> cho biết nguồn
-                nào có thật, nguồn nào đã bị rút lại, nguồn nào không tìm thấy và có thể là bịa. Không cần đăng ký.
-              </>,
-            )}
-          </p>
+      <section className="hero home-hero">
+        <h1>{t("Check your sources before you hand it in", "Soát nguồn trước khi nộp bài")}</h1>
+        <p className="hero-lead">
+          {t(
+            "See which sources can't be found, which were retracted, and which citations are missing.",
+            "Biết nguồn nào không tìm thấy, nguồn nào bị rút lại, trích dẫn nào còn thiếu.",
+          )}{" "}
+          <span>{t("Free, no sign-in needed.", "Miễn phí, không cần đăng nhập.")}</span>
+        </p>
+        <div className="hero-check">
           <ReferenceCheckForm />
-          <p className="hc-alt">
-            {t("Checking a single study? Use", "Chỉ cần kiểm tra một nghiên cứu? Dùng")}{" "}
-            <Link href="/tools/paper-check">{t("Paper Check", "Kiểm tra bài nghiên cứu")}</Link>.
-          </p>
-          <p className="hc-alt">
-            {t(
-              <>
-                Do the citations in your text match your list? <Link href="/tools/citation-match">Citation Match</Link> finds
-                the gaps. Your text stays in your browser.
-              </>,
-              <>
-                Trích dẫn trong bài đã khớp với danh sách nguồn chưa? Dùng{" "}
-                <Link href="/tools/citation-match">So trích dẫn với danh sách nguồn</Link>. Bài viết không rời khỏi trình
-                duyệt của bạn.
-              </>,
-            )}
-          </p>
         </div>
       </section>
       <div className="band">
+        <ul className="features" aria-label={t("What it does", "Tính năng")}>
+          {features.map((f) => (
+            <li key={f.title}>
+              {/* Cả ô là một link, bấm chỗ nào cũng được */}
+              <Link className="card feature" href={f.href}>
+                <h2>
+                  <span className="feature-tick" aria-hidden="true">✓</span> {f.title}
+                </h2>
+                <p>{f.text}</p>
+                <span className="feature-go">{f.action} →</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <CompareTable />
+        <div className="home-how">
+          <HowItWorks />
+        </div>
         {guides.length ? (
           <section aria-labelledby="guides-h">
-            <div className="fhead">
-              <h2 className="sub first" id="guides-h">{t("Before you hand it in", "Trước khi nộp bài")}</h2>
+            <div className="fhead home-guides">
+              <h2 className="sub" id="guides-h">{t("Guides", "Hướng dẫn")}</h2>
               <Link href="/guides">{t("All guides", "Xem tất cả bài")} →</Link>
             </div>
             <div className="grid">
@@ -85,8 +105,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Hân")}</h2>
             <p>
               {t(
-                "I'm a student, and I've seen a paid chatbot give me wrong answers in maths and accounting in the same confident tone as the right ones. It can make up a reference the same way. I know the worry of losing marks over one, and a researcher has a published paper to worry about. So I'm building tools for both: paste your references and see which ones are real.",
-                "Mình là sinh viên, và mình đã từng thấy một chatbot trả phí đưa đáp án sai môn toán và kế toán bằng đúng cái giọng tự tin như lúc nó trả lời đúng. Nó cũng có thể bịa ra một trích dẫn y như vậy. Mình hiểu nỗi lo mất điểm vì chuyện đó, còn người làm nghiên cứu thì lo cho cả bài báo mang tên mình. Nên mình đang làm công cụ cho cả hai: dán danh sách tài liệu vào và xem nguồn nào có thật.",
+                "I'm a student. A paid chatbot once gave me wrong answers in maths and accounting in the same confident tone as the right ones, and it can make up a reference the same way. So I'm building tools that show you which sources are real.",
+                "Mình là sinh viên. Mình từng thấy một chatbot trả phí đưa đáp án sai môn toán và kế toán bằng đúng cái giọng tự tin như lúc nó trả lời đúng, và nó cũng có thể bịa ra một trích dẫn y như vậy. Nên mình làm công cụ để bạn biết nguồn nào có thật.",
               )}
             </p>
             <Link href="/about#why">{t("Why I built this", "Vì sao mình làm trang này")} →</Link>

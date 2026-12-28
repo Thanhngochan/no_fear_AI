@@ -67,7 +67,7 @@ export function StartEn({ sources }: { sources: ReactNode }) {
 
         <h2>Where to go next</h2>
         <p>
-          Browse the <Link href="/guides">guides</Link> for practical help with AI for study and AI at work
+          Browse the <Link href="/guides">guides</Link> for practical help with checking sources and using AI for study
           {env.forumOpen ? <>, or ask a question in the <Link href="/forum">forum</Link></> : <>, or ask a question under any of them</>}. No
           question is too basic.
         </p>

@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ReferenceCheckPage({ searchParams }: { searchParams: Promise<{ example?: string }> }) {
   const [t, { example }] = await Promise.all([getT(), searchParams]);
   return (
-    <div className="band wide pc">
+    <div className="band wide pc box-first">
       <Link className="back" href="/tools/paper-check">
         ← {t("Paper Check", "Kiểm tra bài nghiên cứu")}
       </Link>
