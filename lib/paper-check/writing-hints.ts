@@ -7,6 +7,8 @@ export type HintKind = "data" | "cause" | "linked" | "result" | "benefit" | "ris
 export type Hint = { kind: HintKind; sentence: string };
 
 export const MAX_HINTS = 4;
+// Nhãn tạm ẩn (Lucy, 2026-12-28): "Lợi ích" sai 2 trong 4 câu ở vòng thử cuối. Đo lại trên tóm tắt mới, đạt rồi thì bỏ ra khỏi đây
+export const PAUSED: ReadonlySet<HintKind> = new Set<HintKind>(["benefit"]);
 // Dài hơn mức này thường là nhiều câu dính nhau
 const MAX_SENTENCE = 600;
 
@@ -79,7 +81,7 @@ const RULES: Rule[] = [
 ];
 
 /** Tối đa 4 nhãn, mỗi nhãn một câu gốc nguyên văn; mỗi câu chỉ dùng cho một nhãn. */
-export function writingHints(paragraphs: string[]): Hint[] {
+export function writingHints(paragraphs: string[], paused = PAUSED): Hint[] {
   const sentences = paragraphs
     .flatMap(splitSentences)
     // Câu bị cắt giữa chừng ("…") hoặc có công thức đã thay bằng "[formula]" thì không còn nguyên văn
@@ -87,6 +89,7 @@ export function writingHints(paragraphs: string[]): Hint[] {
   const out: Hint[] = [];
   for (const { kind, phrase, skip, anySentence } of RULES) {
     if (out.length === MAX_HINTS) break;
+    if (paused.has(kind)) continue;
     const sentence = sentences.find(
       (s) => phrase.test(kind === "data" ? s.replace(CONFIDENCE, "") : s) && !skip?.test(s) && (anySentence || !NOT_A_CLAIM.test(s)) && !out.some((h) => h.sentence === s),
     );
