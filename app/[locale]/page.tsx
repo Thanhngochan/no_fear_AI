@@ -1,5 +1,5 @@
 // Trang chủ, theo thứ tự: tiêu đề, ô dán, 3 tính năng, bảng so sánh, 3 bước cách dùng, 3 bài hướng dẫn, vài dòng về Lucy.
-// Chỉ giới thiệu tính năng đã chạy được.
+// Chỉ giới thiệu tính năng đã chạy được. Web chỉ biết nguồn có tìm thấy hay không, nên không viết là "nguồn giả".
 // Tất cả bài viết ở /guides. Đổi bài nổi bật: lib/featured.ts.
 import Link from "@/components/SiteLink";
 import Image from "next/image";
@@ -58,8 +58,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
         <h1>{t("Check your sources before you hand it in", "Soát nguồn trước khi nộp bài")}</h1>
         <p className="hero-lead">
           {t(
-            "See which sources are fake, which were retracted, and which citations are missing.",
-            "Biết nguồn nào giả, nguồn nào bị rút lại, trích dẫn nào còn thiếu.",
+            "See which sources can't be found, which were retracted, and which citations are missing.",
+            "Biết nguồn nào không tìm thấy, nguồn nào bị rút lại, trích dẫn nào còn thiếu.",
           )}{" "}
           <span>{t("Free, no sign-in needed.", "Miễn phí, không cần đăng nhập.")}</span>
         </p>
