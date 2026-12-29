@@ -16,6 +16,7 @@ import { exampleEssay } from "@/lib/paper-check/example-essay";
 import type { PcResult } from "@/lib/paper-check/outcome";
 import type { RefResult } from "@/lib/paper-check/reference-lookup";
 import { MAX_LIST_LENGTH } from "@/lib/paper-check/references";
+import { applyMeParam, countCheckRun } from "@/lib/check-visits";
 import { decodeList, OWN_PREFIX, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
 import { batchText, pickSendable, splitEssay, toBatches, type SplitEssay } from "@/lib/paper-check/split-essay";
 
@@ -41,6 +42,8 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
   const [text, setText] = useState("");
   // Vì sao ô đang có sẵn chữ: bấm "Try an example" hay mở link được chia sẻ
   const [notice, setNotice] = useState<"example" | "shared" | null>(null);
+  // Vừa mở trang bằng ?me=1 hoặc ?me=0 (lib/check-visits.ts)
+  const [me, setMe] = useState<ReturnType<typeof applyMeParam>>(null);
   const [picker, setPicker] = useState<{ text: string; guess: number | null } | null>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -127,6 +130,12 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
     requestAnimationFrame(() => out.current?.scrollIntoView({ block: "nearest" }));
   }
 
+  // Chỉ nút "Kiểm tra" mới được đếm. Bài mẫu, link chia sẻ tự chạy và "thử lại" không đi qua đây
+  function pressCheck() {
+    if (notice !== "example") countCheckRun();
+    start(text);
+  }
+
   function tryExample() {
     const value = exampleEssay(locale);
     setText(value);
@@ -139,6 +148,11 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
+    try {
+      setMe(applyMeParam(window.localStorage, window.location.search));
+    } catch {
+      // trình duyệt chặn localStorage: cũng không có gì được đếm
+    }
     const { hash } = window.location;
     const prefix = [SHARE_PREFIX, OWN_PREFIX].find((p) => hash.startsWith(p));
     if (!prefix) {
@@ -167,6 +181,21 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
             {t("Try an example", "Thử một ví dụ")}
           </button>
         </div>
+        {me ? (
+          <p className="meta rc-notice" role="status">
+            {me === "off"
+              ? t(
+                  "Checks from this browser are no longer counted. Open the page with ?me=0 to count them again.",
+                  "Trình duyệt này không còn được đếm nữa. Muốn đếm trở lại, mở trang với ?me=0.",
+                )
+              : me === "on"
+                ? t("Checks from this browser are counted again.", "Trình duyệt này được đếm trở lại.")
+                : t(
+                    "This browser blocks storage, so nothing here is counted.",
+                    "Trình duyệt này chặn lưu dữ liệu nên không có gì được đếm.",
+                  )}
+          </p>
+        ) : null}
         {notice === "example" ? (
           <p className="meta rc-notice" role="status">
             {t(
@@ -213,7 +242,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
               "Chỉ danh sách nguồn được gửi đi kiểm tra. Bài viết ở lại trong trình duyệt của bạn.",
             )}
           </p>
-          <button type="button" className="btn" disabled={pending || text.trim().length < 15} onClick={() => start(text)}>
+          <button type="button" className="btn" disabled={pending || text.trim().length < 15} onClick={pressCheck}>
             {pending ? t("Checking…", "Đang kiểm tra…") : label}
           </button>
         </div>

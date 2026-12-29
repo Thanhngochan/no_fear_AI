@@ -34,6 +34,15 @@ export function PrivacyEn() {
           address and your account are not stored with it. This tells me how often the tool is used and which results
           people find unhelpful.
         </p>
+        <h2 id="return-visits">Counting return visits</h2>
+        <p>
+          To learn whether people come back, your browser keeps two things on your own device: on how many different days
+          you pressed &quot;Check&quot; in Reference Check, and the date of the last one. The first time you press it on a
+          given day, the site is told only one of three groups: 1st day, 2nd day, or 3rd day or later. It adds one to
+          that group&apos;s total for the day. What you typed, your account and any kind of ID are not sent with it, and
+          your IP address is not stored. &quot;Try an example&quot; is not counted. To erase the two things kept on your device,
+          clear this site&apos;s data in your browser.
+        </p>
         <h2 id="google-docs">Reference Check in Google Docs</h2>
         <p>
           The Google Docs version reads the document you have open and sends only your references to this site, which
@@ -68,7 +77,7 @@ export function PrivacyEn() {
         </ul>
         <h2>Where it is stored</h2>
         <p>
-          Accounts, comments, email sign-ups and Paper Check statistics are stored with Supabase, the database and
+          Accounts, comments, email sign-ups, Paper Check statistics and the return visit totals are stored with Supabase, the database and
           login provider for this site.
         </p>
         <h2>Your choices</h2>
