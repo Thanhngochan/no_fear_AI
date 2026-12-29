@@ -259,12 +259,12 @@ export function selfCheck(type: SourceType, ref: ParsedReference, locale: Locale
       `${what} ${
         type === "book"
           ? t(
-              `It was not found in ${listPlaces(searched, "or")}, but these do not list every book, so we cannot tell if it is real. AI chatbots make up books too.`,
-              `Không thấy cuốn này trong ${listPlaces(searched, "hay")}, nhưng các nơi này không có đủ mọi cuốn sách, nên mình không biết nó có thật hay không. Chatbot AI cũng hay bịa ra sách.`,
+              `It was not found in ${listPlaces(searched, "or")}, but these do not list every book, so we cannot tell if it is real. AI chatbots can make up books too.`,
+              `Không thấy cuốn này trong ${listPlaces(searched, "hay")}, nhưng các nơi này không có đủ mọi cuốn sách, nên mình không biết nó có thật hay không. Chatbot AI cũng có thể tạo ra sách không có thật.`,
             )
           : t(
-              "Crossref and OpenAlex do not list all sources of this type, so we cannot tell if it is real. AI chatbots make up sources like this too.",
-              "Crossref và OpenAlex không có đủ loại nguồn này, nên mình không biết nó có thật hay không. Chatbot AI cũng hay bịa ra nguồn loại này.",
+              "Crossref and OpenAlex do not list all sources of this type, so we cannot tell if it is real. AI chatbots can make up sources like this too.",
+              "Crossref và OpenAlex không có đủ loại nguồn này, nên mình không biết nó có thật hay không. Chatbot AI cũng có thể tạo ra nguồn loại này mà không có thật.",
             )
       }`,
       how,

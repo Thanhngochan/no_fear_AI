@@ -328,8 +328,8 @@ export function judgeIdMatch(ref: ParsedReference, c: Candidate, locale: Locale 
         score,
         notes: [
           t(
-            "The DOI or ID belongs to a different paper than the title in the reference. AI chatbots often pair a real DOI with a made-up title.",
-            "DOI hoặc mã này là của một bài khác, không phải bài có tên trong trích dẫn. Chatbot AI hay ghép một DOI có thật với một tên bài bịa.",
+            "The DOI or ID belongs to a different paper than the title in the reference. AI chatbots sometimes pair a real DOI with a made-up title.",
+            "DOI hoặc mã này là của một bài khác, không phải bài có tên trong trích dẫn. Chatbot AI đôi khi ghép một DOI có thật với một tên bài không có thật.",
           ),
         ],
       };

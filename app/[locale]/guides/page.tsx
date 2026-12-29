@@ -14,7 +14,7 @@ import { NewsletterForm } from "@/components/NewsletterForm";
 
 const INTRO = {
   en: "Plain answers about checking sources and using AI for study. Every guide lists its sources and the date it was last updated.",
-  vi: "Giải đáp dễ hiểu về việc soát nguồn và dùng AI khi học. Bài nào cũng ghi nguồn và ngày cập nhật lần cuối.",
+  vi: "Giải đáp dễ hiểu về việc kiểm tra nguồn và dùng AI khi học. Bài nào cũng ghi nguồn và ngày cập nhật lần cuối.",
 };
 
 export async function generateMetadata(): Promise<Metadata> {

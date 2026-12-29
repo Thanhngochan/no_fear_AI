@@ -175,7 +175,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
       <div className="box rc-form">
         <div className="row rc-top">
           <label htmlFor="refs" className="lbl">
-            {t("Paste your essay, or just the reference list", "Dán cả bài, hoặc chỉ danh sách nguồn")}
+            {t("Paste your essay, or just the reference list", "Dán toàn bộ bài viết, hoặc chỉ danh mục tài liệu tham khảo")}
           </label>
           <button type="button" className="chip sm" onClick={tryExample} disabled={pending}>
             {t("Try an example", "Thử một ví dụ")}
@@ -200,14 +200,14 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
           <p className="meta rc-notice" role="status">
             {t(
               "A made-up essay. Its list has two real papers, one retracted paper and one source we invented.",
-              "Bài viết mẫu. Danh sách có hai bài có thật, một bài đã bị rút lại và một nguồn mình tự bịa ra.",
+              "Bài viết mẫu. Danh mục có hai bài có thật, một bài đã bị rút lại và một nguồn mình tự đặt ra để minh hoạ.",
             )}
           </p>
         ) : notice === "shared" ? (
           <p className="meta rc-notice" role="status">
             {t(
               "Someone shared this reference list with you. It is checked again now, so the results are up to date.",
-              "Có người chia sẻ danh sách này với bạn. Danh sách đang được kiểm tra lại ngay bây giờ nên kết quả là mới nhất.",
+              "Có người chia sẻ danh mục này với bạn. Danh mục đang được kiểm tra lại ngay bây giờ nên kết quả là mới nhất.",
             )}
           </p>
         ) : null}
@@ -239,7 +239,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
           <p className="rc-private">
             {t(
               "Only your reference list is sent for checking. Your essay stays in your browser.",
-              "Chỉ danh sách nguồn được gửi đi kiểm tra. Bài viết ở lại trong trình duyệt của bạn.",
+              "Chỉ danh mục tài liệu tham khảo được gửi đi kiểm tra. Bài viết ở lại trong trình duyệt của bạn.",
             )}
           </p>
           <button type="button" className="btn" disabled={pending || text.trim().length < 15} onClick={pressCheck}>

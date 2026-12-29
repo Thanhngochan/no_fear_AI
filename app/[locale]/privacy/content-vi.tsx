@@ -27,43 +27,43 @@ export function PrivacyVi() {
         <h2>Thống kê của công cụ kiểm tra</h2>
         <p>
           Khi bạn chạy một lượt kiểm tra, web chỉ ghi lại loại nội dung bạn nhập (DOI, mã arXiv, mã PubMed hay tên bài) và
-          loại kết quả trả về (ví dụ &quot;cảnh báo đỏ&quot; hoặc &quot;không tìm thấy&quot;). Nếu bạn bấm 👍, 👎,
-          &quot;Chia sẻ kết quả này&quot; hoặc nút chép trích dẫn, lượt bấm đó cũng được ghi theo cách tương tự. Nội dung bạn gõ, địa chỉ IP và tài
+          loại kết quả trả về (ví dụ &quot;cảnh báo đỏ&quot; hoặc &quot;không tìm thấy&quot;). Nếu bạn nhấn 👍, 👎,
+          &quot;Chia sẻ kết quả này&quot; hoặc nút sao chép trích dẫn, lượt nhấn đó cũng được ghi theo cách tương tự. Nội dung bạn gõ, địa chỉ IP và tài
           khoản của bạn không được lưu kèm. Nhờ vậy mình biết công cụ được dùng nhiều đến đâu và kết quả nào chưa giúp
           được mọi người.
         </p>
         <h2 id="return-visits">Đếm số lần quay lại</h2>
         <p>
-          Để biết mọi người có quay lại không, trình duyệt giữ hai thứ ngay trên máy bạn: số ngày khác nhau bạn đã bấm
-          &quot;Kiểm tra&quot; ở trang Kiểm tra trích dẫn, và ngày gần nhất. Mỗi ngày, ở lần bấm đầu tiên, web chỉ được báo
+          Để biết mọi người có quay lại không, trình duyệt giữ hai thứ ngay trên máy bạn: số ngày khác nhau bạn đã nhấn
+          &quot;Kiểm tra&quot; ở trang Kiểm tra trích dẫn, và ngày gần nhất. Mỗi ngày, ở lần nhấn đầu tiên, web chỉ được báo
           một trong ba nhóm: lần 1, lần 2, hoặc lần 3 trở lên, rồi cộng thêm một vào tổng của nhóm đó trong ngày. Nội dung
           bạn gõ, tài khoản hay bất kỳ mã nhận dạng nào đều không được gửi kèm, và địa chỉ IP của bạn không được lưu. &quot;Thử một ví
           dụ&quot; không được đếm. Muốn xoá hai thứ lưu trên máy, bạn xoá dữ liệu của trang này trong trình duyệt.
         </p>
         <h2 id="google-docs">Kiểm tra trích dẫn trong Google Docs</h2>
         <p>
-          Bản dùng trong Google Docs đọc tài liệu bạn đang mở và chỉ gửi danh sách nguồn tới web này để tra trong Crossref
+          Bản dùng trong Google Docs đọc tài liệu bạn đang mở và chỉ gửi danh mục tài liệu tham khảo tới web này để tra trong Crossref
           và OpenAlex, riêng sách thì tra thêm Open Library. Đoạn nào không giống một trích dẫn nguồn thì được giữ lại, kể cả khi bạn bôi đen nhầm. Bài viết vẫn
           nằm trong Google Docs và không bị sửa gì. Web không lưu các nguồn đó. Mỗi lượt kiểm tra được đếm giống như trên
           web.
         </p>
-        <h2 id="citation-match">Khi bạn dán cả bài viết</h2>
+        <h2 id="citation-match">Khi bạn dán toàn bộ bài viết</h2>
         <p>
-          Khi bạn dán bài viết vào ô Kiểm tra trích dẫn, trình duyệt tách bài ngay trên máy bạn. Chỉ danh sách nguồn được
+          Khi bạn dán bài viết vào ô Kiểm tra trích dẫn, trình duyệt tách bài ngay trên máy bạn. Chỉ danh mục tài liệu tham khảo được
           gửi tới web này để tra trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library. Phần còn lại của bài ở
           lại trong trình duyệt: không được gửi đi, không lưu, không ghi vào nhật ký hay đưa vào link. Khi trình duyệt không chắc
-          danh sách bắt đầu từ đâu, web hỏi bạn trước khi gửi. Câu trả lời của bạn cho &quot;Nguồn này có nói điều đó
-          không?&quot; cũng chỉ ở trong trình duyệt và mất đi khi bạn đóng trang. Link chia sẻ chỉ chứa danh sách nguồn.
-          Danh sách dài được gửi thành từng đợt 25 nguồn, mỗi đợt tính là một lượt kiểm tra trong phần thống kê ở trên.
+          danh mục bắt đầu từ đâu, web hỏi bạn trước khi gửi. Câu trả lời của bạn cho &quot;Nguồn này có nói điều đó
+          không?&quot; cũng chỉ ở trong trình duyệt và mất đi khi bạn đóng trang. Link chia sẻ chỉ chứa danh mục tài liệu tham khảo.
+          Danh mục dài được gửi thành từng đợt 25 nguồn, mỗi đợt tính là một lượt kiểm tra trong phần thống kê ở trên.
         </p>
         <p>
-          Trang So trích dẫn, và phần so trích dẫn trong thanh bên Google Docs, cũng làm việc ngay trên máy bạn. Bài viết
-          không được gửi tới web này hay bất kỳ đâu, và các lượt so này cũng không được đếm.
+          Trang Đối chiếu trích dẫn, và phần đối chiếu trích dẫn trong thanh bên Google Docs, cũng làm việc ngay trên máy bạn. Bài viết
+          không được gửi tới web này hay bất kỳ đâu, và các lượt đối chiếu này cũng không được đếm.
         </p>
         <h2 id="email">Nhận tin qua email</h2>
         <p>
           Nếu bạn đăng ký nhận tin, mình lưu địa chỉ email, form bạn đã dùng và thời điểm đăng ký. Email chỉ dùng để gửi
-          tin của No Fear AI, không bao giờ bán hay chia sẻ. Muốn dừng, bạn bấm link huỷ đăng ký trong bất kỳ email nào,
+          tin của No Fear AI, không bao giờ bán hay chia sẻ. Muốn dừng, bạn nhấn link huỷ đăng ký trong bất kỳ email nào,
           hoặc liên hệ với mình để xoá địa chỉ.
         </p>
         <h2>Những điều mình không làm</h2>

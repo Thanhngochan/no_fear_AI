@@ -15,8 +15,8 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
       eyebrow={t("For students and researchers", "Cho sinh viên và người làm nghiên cứu")}
       title={t("Use AI without being fooled by it.", "Dùng AI mà không bị AI lừa.")}
       footer={t(
-        "Check your references are real with Reference Check · no-fear.dev",
-        "Kiểm tra tài liệu tham khảo có thật không · no-fear.dev/vi",
+        "See which of your sources can be found · no-fear.dev",
+        "Xem nguồn nào tìm thấy, nguồn nào không · no-fear.dev/vi",
       )}
     />,
     size,

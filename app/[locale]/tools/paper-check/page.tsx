@@ -87,7 +87,7 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
       <PaperCheckForm defaultValue={q} showExamples={!q} />
       {q ? null : (
         <p className="meta">
-          {t("Checking a whole reference list? Use", "Cần kiểm tra cả danh sách tài liệu tham khảo? Dùng")}{" "}
+          {t("Checking a whole reference list? Use", "Cần kiểm tra cả danh mục tài liệu tham khảo? Dùng")}{" "}
           <Link href="/tools/reference-check">{t("Reference Check", "Kiểm tra trích dẫn")}</Link>.
         </p>
       )}
@@ -169,7 +169,7 @@ async function Result({ q }: { q: string }) {
             </>,
             <>
               Không tìm thấy bài nào cho {link} trong các cơ sở dữ liệu mở. Bạn mở link để xem mã có đúng không. Nếu
-              trích dẫn này do chatbot AI viết, mã có thể là bịa. Bạn cũng có thể tìm theo tên bài.
+              trích dẫn này do chatbot AI viết, mã có thể không có thật. Bạn cũng có thể tìm theo tên bài.
             </>,
           )
         }
@@ -221,14 +221,14 @@ async function Result({ q }: { q: string }) {
               <p>
                 {t(
                   "It may not exist: AI chatbots sometimes make up references that look real.",
-                  "Có thể bài không tồn tại: chatbot AI đôi khi bịa ra trích dẫn trông y như thật.",
+                  "Có thể bài không tồn tại: chatbot AI đôi khi tạo ra trích dẫn trông như thật.",
                 )}
               </p>
               <ul>
                 <li>
                   {t(
                     "Check the spelling, or copy the title straight from where you saw it.",
-                    "Xem lại chính tả, hoặc chép nguyên tên bài từ nơi bạn thấy.",
+                    "Xem lại chính tả, hoặc sao chép nguyên tên bài từ nơi bạn thấy.",
                   )}
                 </li>
                 <li>
@@ -256,7 +256,7 @@ async function Result({ q }: { q: string }) {
               <p>
                 {t(
                   "The papers below have similar titles. Check that the authors, journal and year match your reference before you rely on it. If the reference came from an AI chatbot, it may be made up.",
-                  "Các bài dưới đây có tên gần giống. Bạn so tác giả, tạp chí và năm với trích dẫn của mình trước khi dùng. Nếu trích dẫn do chatbot AI viết, nó có thể là bịa.",
+                  "Các bài dưới đây có tên gần giống. Bạn so tác giả, tạp chí và năm với trích dẫn của mình trước khi dùng. Nếu trích dẫn do chatbot AI viết, nó có thể không có thật.",
                 )}
               </p>
             </div>
@@ -390,7 +390,7 @@ async function DoiResult({
             {t("No paper found for DOI", "Không tìm thấy bài nào có DOI")} <code>{doi}</code>.{" "}
             {t(
               "Check for typos, or search by title instead. If this DOI came from an AI chatbot, it may be made up.",
-              "Bạn xem có gõ nhầm không, hoặc tìm theo tên bài. Nếu DOI này do chatbot AI đưa, nó có thể là bịa.",
+              "Bạn xem có gõ nhầm không, hoặc tìm theo tên bài. Nếu DOI này do chatbot AI đưa, nó có thể không có thật.",
             )}
           </>
         )}

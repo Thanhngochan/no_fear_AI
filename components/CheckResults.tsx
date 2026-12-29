@@ -119,14 +119,14 @@ export function CheckResults({
       <Group title={t("Not found", "Không tìm thấy")} count={report.notFound.length}>
         {report.notFound.map((r) => (
           <Source key={r.index} row={r} level="red" onCopied={recordCopy("copy_harvard_one")}
-            todo={t("“Not found” doesn't always mean fake. Search the title on Google Scholar.", "“Không tìm thấy” chưa chắc là nguồn giả. Hãy tìm lại tên bài trên Google Scholar.")} />
+            todo={t("“Not found” doesn't always mean fake. Search the title on Google Scholar.", "“Không tìm thấy” chưa có nghĩa là nguồn không có thật. Hãy tìm lại tên bài trên Google Scholar.")} />
         ))}
       </Group>
       <Group title={t("Check this", "Cần xem lại")} count={report.check.length + report.details.length}>
         {[
           ...report.check.map((r) => (
             <Source key={r.index} row={r} level="caution" onCopied={recordCopy("copy_harvard_one")}
-              todo={t("Compare it with the original paper, then correct your list.", "Bạn so với bài gốc rồi sửa lại trong danh sách.")} />
+              todo={t("Compare it with the original paper, then correct your list.", "Bạn đối chiếu với bài gốc rồi sửa lại trong danh mục.")} />
           )),
           ...report.details.map((d) => <Citation key={`${d.issue.kind} ${d.issue.label}`} row={d} />),
         ]}
@@ -141,7 +141,7 @@ export function CheckResults({
           <li key={r.index} className="pc-signal lv-caution">
             <Raw row={r} />
             <p className="rc-todo">
-              {t("Cite it where you used it, or take it off the list.", "Bạn trích dẫn ở chỗ đã dùng nguồn này, hoặc bỏ nó khỏi danh sách.")}
+              {t("Cite it where you used it, or take it off the list.", "Bạn trích dẫn ở chỗ đã dùng nguồn này, hoặc bỏ nó khỏi danh mục.")}
             </p>
           </li>
         ))}
@@ -150,7 +150,7 @@ export function CheckResults({
         <p className="box">
           {t(
             "No citations were found in your text, so it could not be compared with your list. This tool reads (Smith, 2020), Smith (2020), [1] and (Smith 45), but not footnotes or raised numbers.",
-            "Web không thấy trích dẫn nào trong bài nên chưa so được với danh sách. Công cụ đọc được (Smith, 2020), Smith (2020), [1] và (Smith 45), nhưng chưa đọc được chú thích cuối trang hay số nhỏ phía trên.",
+            "Web không thấy trích dẫn nào trong bài nên chưa đối chiếu được với danh mục. Công cụ đọc được (Smith, 2020), Smith (2020), [1] và (Smith 45), nhưng chưa đọc được chú thích cuối trang hay số nhỏ phía trên.",
           )}
         </p>
       ) : null}
@@ -167,7 +167,7 @@ export function CheckResults({
           <p>
             {t(
               "These lines are under your reference list, but they don't look like a source, so they stayed in your browser.",
-              "Các dòng này nằm trong danh sách nguồn nhưng không giống một nguồn, nên vẫn ở lại trong trình duyệt của bạn.",
+              "Các dòng này nằm trong danh mục tài liệu tham khảo nhưng không giống một nguồn, nên vẫn ở lại trong trình duyệt của bạn.",
             )}
           </p>
           <ul>
@@ -188,7 +188,7 @@ export function CheckResults({
           <summary>
             {t("Found", "Tìm thấy")}: {report.found.length}
             {listOnly ? null : (
-              <span className="meta"> {t("Compare your sentences with the sources", "So câu bạn viết với tóm tắt của nguồn")}</span>
+              <span className="meta"> {t("Compare your sentences with the sources", "Đối chiếu câu bạn viết với tóm tắt của nguồn")}</span>
             )}
           </summary>
           {listOnly ? null : (
@@ -210,7 +210,7 @@ export function CheckResults({
           shareLabel={t("Share these results", "Chia sẻ kết quả này")}
           shareNote={t(
             "The link contains only your reference list, not your essay. Anyone who opens it sees the list and gets the same check.",
-            "Link chỉ chứa danh sách nguồn, không có bài viết. Ai mở link cũng thấy danh sách này và được kiểm tra lại giống như bạn.",
+            "Link chỉ chứa danh mục tài liệu tham khảo, không có bài viết. Ai mở link cũng thấy danh mục này và được kiểm tra lại giống như bạn.",
           )}
         />
       ) : null}
@@ -227,7 +227,7 @@ function Exports({ results, recordCopy }: { results: Exclude<ReturnType<Results[
   const out = Object.values(leftOut).reduce((a, b) => a + b, 0);
   const toCheck = items.filter((i) => i.check).length;
   return (
-    <section className="box rc-exports" aria-label={t("Copy your reference list", "Chép danh mục tài liệu tham khảo")}>
+    <section className="box rc-exports" aria-label={t("Copy your reference list", "Sao chép danh mục tài liệu tham khảo")}>
       <div className="rc-buttons">
         <ApaCopyButton results={results} onCopied={recordCopy("copy_apa")} />
         <HarvardCopyButton citations={citations} onCopied={recordCopy("copy_harvard")} />
@@ -239,7 +239,7 @@ function Exports({ results, recordCopy }: { results: Exclude<ReturnType<Results[
           {toCheck
             ? t(
                 `APA and Zotero include ${toCheck} marked “Check this”: compare ${toCheck === 1 ? "it" : "them"} with the original first.`,
-                `APA và Zotero có ${toCheck} nguồn “Cần xem lại”, bạn so với bài gốc trước khi dùng.`,
+                `APA và Zotero có ${toCheck} nguồn “Cần xem lại”, bạn đối chiếu với bài gốc trước khi dùng.`,
               )
             : null}
         </p>
@@ -360,11 +360,11 @@ function Citation({ row: { issue, sentences, unsure } }: { row: IssueRow }) {
   const t = translator(locale);
   // explainIssue() nói sai ở đâu; câu này nói phải làm gì
   const todo: Partial<Record<IssueKind, string>> = {
-    year: t("Check the original, then correct the year in your text or in your list.", "Bạn xem bài gốc rồi sửa năm trong bài hoặc trong danh sách."),
-    letter: t("Use the same letter in your text and in your list.", "Bạn ghi cùng một chữ cái trong bài và trong danh sách."),
+    year: t("Check the original, then correct the year in your text or in your list.", "Bạn xem bài gốc rồi sửa năm trong bài hoặc trong danh mục."),
+    letter: t("Use the same letter in your text and in your list.", "Bạn ghi cùng một chữ cái trong bài và trong danh mục."),
     spelling: t("Check the original, then spell the name the same way in both places.", "Bạn xem bài gốc rồi viết tên giống nhau ở cả hai chỗ."),
-    coauthor: t("Check the authors on the original, then correct your text or your list.", "Bạn xem tên các tác giả ở bài gốc rồi sửa trong bài hoặc trong danh sách."),
-    order: t("Name the first author first, as in your list.", "Bạn ghi tác giả đầu trước, giống trong danh sách."),
+    coauthor: t("Check the authors on the original, then correct your text or your list.", "Bạn xem tên các tác giả ở bài gốc rồi sửa trong bài hoặc trong danh mục."),
+    order: t("Name the first author first, as in your list.", "Bạn ghi tác giả đầu trước, giống trong danh mục."),
   };
   return (
     <li className={`pc-signal lv-${issue.kind === "missing" && issue.sure ? "red" : "caution"}`}>

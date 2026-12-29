@@ -160,8 +160,8 @@ async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResu
       status: "not_found",
       notes: [
         t(
-          `${id.kind === "doi" ? "This DOI" : id.kind === "arxiv" ? "This arXiv ID" : "This ID"} does not exist in Crossref or OpenAlex. Check it for typos. If the reference came from an AI chatbot, it may be made up.`,
-          `${id.kind === "doi" ? "DOI này" : id.kind === "arxiv" ? "Mã arXiv này" : "Mã này"} không có trong Crossref hay OpenAlex. Bạn xem có gõ nhầm không. Nếu trích dẫn do chatbot AI viết, nó có thể là bịa.`,
+          `${id.kind === "doi" ? "This DOI" : id.kind === "arxiv" ? "This arXiv ID" : "This ID"} was not found in Crossref or OpenAlex. Check it for typos. If the reference came from an AI chatbot, it may be made up.`,
+          `${id.kind === "doi" ? "DOI này" : id.kind === "arxiv" ? "Mã arXiv này" : "Mã này"} không có trong Crossref hay OpenAlex. Bạn xem có gõ nhầm không. Nếu trích dẫn do chatbot AI viết, mã này có thể không có thật.`,
         ),
       ],
     };
@@ -256,7 +256,12 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
   const report = buildReport(best.doi, crWork, oaWork, { locale });
   const { j, match } = judgeWithSubtitle(judgeMatch, ref, best, crWork, locale);
   const result: RefResult = { raw: ref.raw, status: j.status, match, notes: j.notes };
-  return report ? withCitation(withFlags(result, report, locale), j, report, crWork, oaWork, locale) : result;
+  if (report) return withCitation(withFlags(result, report, locale), j, report, crWork, oaWork, locale);
+  // Tìm thấy bài nhưng không lấy được bản ghi: nói rõ là chưa kiểm tra được, đừng để người dùng tưởng là không bị rút
+  return {
+    ...result,
+    notes: [...result.notes, t("We could not check whether this paper was retracted. Try again later.", "Chưa kiểm tra được bài này có bị rút lại không. Bạn thử lại sau nhé.")],
+  };
 }
 
 // "Not found" có thể do trích dẫn thiếu DOI hoặc viết lệch định dạng, nên chỉ cho người dùng bước tiếp theo

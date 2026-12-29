@@ -68,11 +68,11 @@ export function PaperCheckActions({
     }
     if (!shared) {
       if (await copy(shareUrl)) {
-        setShareMsg(t("Link copied.", "Đã chép link."));
+        setShareMsg(t("Link copied.", "Đã sao chép link."));
         setShowLink(false);
         shared = true;
       } else {
-        setShareMsg(t("Your browser blocked copying. Copy the link below:", "Trình duyệt không cho chép. Bạn chép link bên dưới nhé:"));
+        setShareMsg(t("Your browser blocked copying. Copy the link below:", "Trình duyệt không cho sao chép. Bạn sao chép link bên dưới nhé:"));
         setShowLink(true);
       }
     }

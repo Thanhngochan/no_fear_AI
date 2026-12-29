@@ -51,7 +51,7 @@ export function ZoteroExport({ results }: { results: RefResult[] }) {
         <p className="pc-detail">
           {t(
             `${check} in the file ${check === 1 ? "is" : "are"} marked “Check this” here. Zotero will not show that mark, so compare ${check === 1 ? "it" : "them"} with the original paper first.`,
-            `${check} nguồn trong file đang được đánh dấu “Cần xem lại” ở đây. Zotero sẽ không hiện dấu này, nên bạn so lại với bài gốc trước.`,
+            `${check} nguồn trong file đang được đánh dấu “Cần xem lại” ở đây. Zotero sẽ không hiện dấu này, nên bạn đối chiếu với bài gốc trước.`,
           )}
         </p>
       ) : null}
