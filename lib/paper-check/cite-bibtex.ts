@@ -3,9 +3,9 @@
 // Chỉ dùng dữ liệu Crossref/OpenAlex. Thiếu dữ liệu thì bỏ trường đó, không tự điền.
 // Tên trường chọn theo bộ đọc BibTeX của Zotero: https://github.com/zotero/translators/blob/master/BibTeX.js
 import { translator } from "../i18n";
-import { apaList, thesisType, type ApaCitation, type ApaListResult } from "./cite-apa";
+import { thesisType } from "./cite-apa";
+import { citationList, countLeftOut, type Listable } from "./cite-list";
 import { readSource, type Person, type Source } from "./cite-source";
-import type { RefStatus } from "./reference-lookup";
 import type { CrossrefWork, Fetched, OpenAlexWork } from "./sources";
 import { venueCase } from "./text";
 
@@ -83,15 +83,15 @@ export function bibtexEntry(doi: string, cr: Fetched<CrossrefWork>, oa: Fetched<
 
 export type BibtexFile = { text: string; count: number; check: number; leftOut: number };
 
-// Lấy đúng những nguồn của danh mục APA (apaList): bỏ nguồn không tìm thấy, bài bị rút và nguồn chưa rõ là bài nào.
+// Lấy đúng những nguồn của danh mục APA và MLA (cite-list.ts): bỏ nguồn không tìm thấy, bài bị rút và nguồn chưa rõ là bài nào.
 // Đổi quy tắc ở đây thì sửa cả zoteroBox() trong google-docs-addon/Sidebar.html.
-export function bibtexFile(results: { status: RefStatus; apa?: ApaCitation; bibtex?: string }[]): BibtexFile {
-  const entries = new Map(results.flatMap((r) => (r.apa && r.bibtex ? [[r.apa.doi.toLowerCase(), r.bibtex] as const] : [])));
-  const list: ApaListResult = apaList(results.map((r) => (r.bibtex ? r : { ...r, apa: undefined })));
+export function bibtexFile(results: (Listable & { bibtex?: string })[]): BibtexFile {
+  const entries = new Map(results.flatMap((r) => (r.citations?.apa && r.bibtex ? [[r.citations.apa.doi.toLowerCase(), r.bibtex] as const] : [])));
+  const list = citationList(results.map((r) => (r.bibtex ? r : { ...r, citations: undefined })), "apa");
   return {
     text: list.items.map((i) => `${entries.get(i.citation.doi.toLowerCase())}\n`).join("\n"),
     count: list.items.length,
     check: list.items.filter((i) => i.check).length,
-    leftOut: Object.values(list.leftOut).reduce((a, b) => a + b, 0),
+    leftOut: countLeftOut(list.leftOut),
   };
 }

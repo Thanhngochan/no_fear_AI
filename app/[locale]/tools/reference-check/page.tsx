@@ -6,8 +6,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n-server";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
 import { HowItWorks } from "@/components/HowItWorks";
-import { APA_EXAMPLES_URL } from "@/lib/paper-check/cite-apa";
-import { UNSW_HARVARD_URL } from "@/lib/paper-check/cite-harvard";
+import { STYLES } from "@/lib/paper-check/cite-styles";
 
 // Một danh sách 25 trích dẫn cần vài chục lượt gọi API: cho phép tối đa 60 giây
 export const maxDuration = 60;
@@ -101,21 +100,30 @@ function GuideEn() {
         </p>
         <h2>About the APA 7th list</h2>
         <p>
-          It follows the <a href={APA_EXAMPLES_URL}>examples on the official APA Style site</a> and is built from the
+          It follows the <a href={STYLES.apa.guideUrl}>examples on the official APA Style site</a> and is built from the
           database record of each paper, not from what you pasted. If a detail is missing from the database, it is left
           out, not guessed. The part most likely to need fixing is capital letters in titles: software cannot always
           tell a name from an ordinary word. “Not found”, “Retracted” and “We can&apos;t check this type here” references are never
           in the list.
         </p>
+        <h2>About the MLA 9 list</h2>
+        <p>
+          It follows the <a href={STYLES.mla.guideUrl}>MLA Style Center</a> and is built from the same database records.
+          The list is titled “Works Cited” (“Work Cited” if it has one source). Three or more authors become the first
+          author and “et al.” If a detail such as the page numbers is missing, it is left out and named under the
+          reference, so you can add it from the source. MLA puts capitals on the main words of an English title. Software
+          cannot always tell how a small word is used, so check them. Some journals print the month or season too: MLA
+          asks for it, but the database does not say what is printed on the issue, so only the year is given.
+        </p>
         <h2>About the Zotero file</h2>
         <p>
-          The .bib file (BibTeX) holds the same references as the APA list. In Zotero, choose File, then Import, and
+          The .bib file (BibTeX) holds the same references as the APA and MLA lists. In Zotero, choose File, then Import, and
           pick the file. Titles keep the capital letters used in the database, so for APA style change them to sentence
           case in Zotero. Look over each item before you cite it.
         </p>
         <h2>About the Harvard references</h2>
         <p>
-          They follow <a href={UNSW_HARVARD_URL}>UNSW&apos;s public Harvard guide</a> and are built from the
+          They follow <a href={STYLES.harvard.guideUrl}>UNSW&apos;s public Harvard guide</a> and are built from the
           database record of the paper, not from what you pasted. Harvard has several versions, so check which one your
           course uses. Compare each reference with the paper itself, because database records can have gaps or mistakes.
           When you quote, paraphrase or summarise, add the page number to the in-text citation, for example (Karskens
@@ -177,21 +185,30 @@ function GuideVi() {
       </p>
       <h2>Về danh mục kiểu APA 7th</h2>
       <p>
-        Danh mục theo <a href={APA_EXAMPLES_URL}>các ví dụ trên trang chính thức của APA Style</a> và được viết từ dữ
+        Danh mục theo <a href={STYLES.apa.guideUrl}>các ví dụ trên trang chính thức của APA Style</a> và được viết từ dữ
         liệu của từng bài trong cơ sở dữ liệu, không phải từ phần bạn dán vào. Cơ sở dữ liệu thiếu chi tiết nào thì chi
         tiết đó được bỏ ra, không tự đoán. Chỗ hay phải sửa nhất là chữ hoa trong tên bài, vì máy không phải lúc nào
         cũng phân biệt được tên riêng với từ thường. Nguồn “Không tìm thấy”, “Đã bị rút lại” và “Loại này không kiểm tra
         được ở đây” không bao giờ có trong danh mục.
       </p>
+      <h2>Về danh mục kiểu MLA 9</h2>
+      <p>
+        Danh mục theo hướng dẫn của <a href={STYLES.mla.guideUrl}>MLA Style Center</a> và được viết từ cùng dữ liệu trong
+        cơ sở dữ liệu. Tiêu đề danh mục là “Works Cited” (“Work Cited” khi chỉ có một nguồn). Nguồn có từ ba tác giả ghi
+        tác giả đầu và “et al.” Thiếu chi tiết nào, ví dụ số trang, thì chi tiết đó được để trống và ghi rõ ngay dưới
+        trích dẫn, để bạn xem bài gốc rồi thêm vào. MLA viết hoa các từ chính trong tên bài tiếng Anh. Máy không phải lúc
+        nào cũng biết một từ ngắn được dùng theo nghĩa nào, nên bạn xem lại. Có tạp chí in cả tháng hoặc mùa: MLA yêu cầu
+        ghi, nhưng cơ sở dữ liệu không cho biết trên số báo in gì, nên ở đây chỉ có năm.
+      </p>
       <h2>Về file cho Zotero</h2>
       <p>
-        File .bib (BibTeX) có đúng những nguồn trong danh mục APA. Trong Zotero, bạn chọn File, rồi Import, và chọn file
+        File .bib (BibTeX) có đúng những nguồn trong danh mục APA và MLA. Trong Zotero, bạn chọn File, rồi Import, và chọn file
         này. Tên bài giữ nguyên chữ hoa như trong cơ sở dữ liệu, nên nếu dùng kiểu APA thì bạn đổi tên bài sang dạng
         “sentence case” trong Zotero. Bạn xem lại từng mục trước khi trích dẫn.
       </p>
       <h2>Về trích dẫn kiểu Harvard</h2>
       <p>
-        Trích dẫn theo <a href={UNSW_HARVARD_URL}>hướng dẫn Harvard công khai của UNSW</a> và được viết từ dữ liệu của
+        Trích dẫn theo <a href={STYLES.harvard.guideUrl}>hướng dẫn Harvard công khai của UNSW</a> và được viết từ dữ liệu của
         bài trong cơ sở dữ liệu, không phải từ phần bạn dán vào. Harvard có nhiều phiên bản, nên bạn xem môn học của mình
         dùng bản nào. Bạn đối chiếu từng trích dẫn với bài gốc, vì dữ liệu có thể thiếu hoặc sai. Khi trích nguyên văn, diễn đạt lại
         hoặc tóm tắt, bạn thêm số trang vào trích dẫn trong bài, ví dụ (Karskens 1997, p. 23).

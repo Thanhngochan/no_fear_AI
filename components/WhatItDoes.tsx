@@ -40,7 +40,7 @@ export function WhatItDoes() {
       ...referenceCheck,
       title: t("Finish up", "Hoàn thiện"),
       lines: [
-        t("Copy your list in APA 7th or Harvard", "Chép danh sách APA 7th hoặc Harvard"),
+        t("Copy your list in APA 7th, MLA 9 or Harvard", "Chép danh sách APA 7th, MLA 9 hoặc Harvard"),
         t("Download a file for Zotero", "Tải file cho Zotero"),
       ],
     },

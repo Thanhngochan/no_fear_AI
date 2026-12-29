@@ -98,8 +98,8 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
   }
   notes.push(
     t(
-      "APA, Harvard and Zotero references are not made for books found this way. Take the details from the book itself.",
-      "Sách tìm được bằng cách này chưa có trích dẫn APA, Harvard hay file Zotero. Bạn lấy thông tin từ chính cuốn sách nhé.",
+      "APA, MLA, Harvard and Zotero references are not made for books found this way. Take the details from the book itself.",
+      "Sách tìm được bằng cách này chưa có trích dẫn APA, MLA, Harvard hay file Zotero. Bạn lấy thông tin từ chính cuốn sách nhé.",
     ),
   );
   const titleOk = title === "same" || (title === "no_subtitle" && mainWords >= MIN_WORDS_WITHOUT_SUBTITLE);

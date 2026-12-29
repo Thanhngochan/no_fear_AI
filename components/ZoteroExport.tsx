@@ -37,13 +37,13 @@ export function ZoteroExport({ results }: { results: RefResult[] }) {
       <h3>{t("Use Zotero?", "Bạn dùng Zotero?")}</h3>
       <p className="pc-detail">
         {t(
-          `Save ${count === 1 ? "the 1 reference" : `the ${count} references`} from the APA list as a file, then in Zotero choose File → Import.`,
-          `Tải ${count} nguồn trong danh mục APA thành một file, rồi trong Zotero chọn File → Import.`,
+          `Save ${count === 1 ? "1 reference" : `${count} references`} as a file, then in Zotero choose File → Import.`,
+          `Tải ${count} nguồn thành một file, rồi trong Zotero chọn File → Import.`,
         )}
         {leftOut
           ? t(
-              ` ${leftOut} ${leftOut === 1 ? "reference is" : "references are"} left out, for the reasons given above.`,
-              ` Đã bỏ ra ${leftOut} nguồn, lý do ghi ở phần trên.`,
+              ` ${leftOut} ${leftOut === 1 ? "reference is" : "references are"} left out: not found, retracted, or without enough data.`,
+              ` Đã bỏ ra ${leftOut} nguồn không tìm thấy, đã bị rút lại hoặc thiếu dữ liệu.`,
             )
           : null}
       </p>

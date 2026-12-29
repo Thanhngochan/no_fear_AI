@@ -551,7 +551,7 @@ create table if not exists public.paper_check_events (
   created_at  timestamptz not null default now(),
   event       text not null check (event in (
                 'check', 'helpful', 'not_helpful', 'share',
-                'copy_apa', 'copy_harvard', 'copy_harvard_one' -- nút copy trong Reference Check (migrations/009)
+                'copy_apa', 'copy_mla', 'copy_harvard', 'copy_harvard_one' -- nút copy trong Reference Check (migrations/009, 011)
               )),
   input_kind  text not null check (input_kind in ('doi', 'arxiv', 'pmid', 'title', 'list')), -- list = cả danh sách tài liệu tham khảo
   result      text not null check (result in (

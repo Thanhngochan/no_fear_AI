@@ -4,19 +4,22 @@ import { useMemo, useState } from "react";
 import Link from "@/components/SiteLink";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { translator } from "@/lib/i18n";
-import { ApaCopyButton, ApaList } from "@/components/ApaList";
-import { HarvardCopyButton, HarvardList, HarvardReference } from "@/components/HarvardReference";
+import { CitationList, CopyListButton } from "@/components/CitationList";
+import { StylePicker, useCitationStyle } from "@/components/CitationStyle";
+import { SourceCitation } from "@/components/SourceCitation";
 import { BibButton, ZoteroExport } from "@/components/ZoteroExport";
 import { PaperAbstract } from "@/components/PaperAbstract";
 import { WritingHints } from "@/components/WritingHints";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
 import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
 import { explainIssue, type IssueKind } from "@/lib/paper-check/citations";
-import { apaList } from "@/lib/paper-check/cite-apa";
+import { citationList, countLeftOut } from "@/lib/paper-check/cite-list";
+import { STYLES } from "@/lib/paper-check/cite-styles";
 import { essayReport, type IssueRow, type Results, type SourceRow } from "@/lib/paper-check/essay-report";
 import { summarize } from "@/lib/paper-check/list-summary";
 import { isProse } from "@/lib/paper-check/only-references";
 import type { PcEvent, PcResult } from "@/lib/paper-check/outcome";
+import type { RefResult } from "@/lib/paper-check/reference-lookup";
 import { MAX_SOURCES, pickSendable, type SplitEssay } from "@/lib/paper-check/split-essay";
 
 type Level = "red" | "caution" | "unknown" | "good";
@@ -53,7 +56,7 @@ export function CheckResults({
   const checked = [...results.values()].filter((r) => r !== "failed");
   const listOnly = report.style === null;
 
-  // Đếm lượt copy để so APA với Harvard: chỉ ghi loại nút, không ghi trích dẫn nào được chép
+  // Đếm lượt copy của từng kiểu: chỉ ghi loại nút, không ghi trích dẫn nào được chép
   const recordCopy = (event: PcEvent) => () =>
     void recordPaperCheckAction({ event, kind: "list", result: outcome }).catch(() => {});
 
@@ -108,24 +111,24 @@ export function CheckResults({
         </p>
       ) : null}
 
-      <Exports results={checked} recordCopy={recordCopy} />
+      <Exports results={checked} record={recordCopy} />
 
       <Group title={t("Retracted", "Đã bị rút lại")} count={report.retracted.length}>
         {report.retracted.map((r) => (
-          <Source key={r.index} row={r} level="red" onCopied={recordCopy("copy_harvard_one")}
+          <Source key={r.index} row={r} level="red" record={recordCopy}
             todo={t("Don't use this paper as evidence. Replace it with another source.", "Đừng dùng bài này làm bằng chứng. Bạn thay bằng nguồn khác.")} />
         ))}
       </Group>
       <Group title={t("Not found", "Không tìm thấy")} count={report.notFound.length}>
         {report.notFound.map((r) => (
-          <Source key={r.index} row={r} level="red" onCopied={recordCopy("copy_harvard_one")}
+          <Source key={r.index} row={r} level="red" record={recordCopy}
             todo={t("“Not found” doesn't always mean fake. Search the title on Google Scholar.", "“Không tìm thấy” chưa có nghĩa là nguồn không có thật. Hãy tìm lại tên bài trên Google Scholar.")} />
         ))}
       </Group>
       <Group title={t("Check this", "Cần xem lại")} count={report.check.length + report.details.length}>
         {[
           ...report.check.map((r) => (
-            <Source key={r.index} row={r} level="caution" onCopied={recordCopy("copy_harvard_one")}
+            <Source key={r.index} row={r} level="caution" record={recordCopy}
               todo={t("Compare it with the original paper, then correct your list.", "Bạn đối chiếu với bài gốc rồi sửa lại trong danh mục.")} />
           )),
           ...report.details.map((d) => <Citation key={`${d.issue.kind} ${d.issue.label}`} row={d} />),
@@ -156,7 +159,7 @@ export function CheckResults({
       ) : null}
       <Group title={t("Types we can't check here", "Loại không kiểm tra được")} count={report.unsupported.length}>
         {report.unsupported.map((r) => (
-          <Source key={r.index} row={r} level="unknown"
+          <Source key={r.index} row={r} level="unknown" record={recordCopy}
             todo={t("Open the source yourself to make sure it is real.", "Bạn tự mở nguồn này để chắc là có thật.")} />
         ))}
       </Group>
@@ -196,7 +199,7 @@ export function CheckResults({
           )}
           <ol className="rc-list">
             {report.found.map((r) => (
-              <Found key={r.index} row={r} listOnly={listOnly} onCopied={recordCopy("copy_harvard_one")} />
+              <Found key={r.index} row={r} listOnly={listOnly} record={recordCopy} />
             ))}
           </ol>
         </details>
@@ -218,19 +221,22 @@ export function CheckResults({
   );
 }
 
-// Ba nút chép và tải, đặt ngay dưới kết luận. Danh mục đầy đủ và các ghi chú nằm trong phần thu gọn.
-function Exports({ results, recordCopy }: { results: Exclude<ReturnType<Results["get"]>, "failed" | undefined>[]; recordCopy: (event: PcEvent) => () => void }) {
+// Chọn kiểu trích dẫn, chép danh mục và tải file, đặt ngay dưới kết luận. Danh mục đầy đủ và các ghi chú nằm trong phần thu gọn.
+function Exports({ results, record }: { results: RefResult[]; record: (event: PcEvent) => () => void }) {
   const t = useT();
-  const { items, leftOut } = apaList(results);
-  if (!items.length) return null;
-  const citations = results.flatMap((r) => (r.status === "found" && r.citation ? [r.citation] : []));
-  const out = Object.values(leftOut).reduce((a, b) => a + b, 0);
-  const toCheck = items.filter((i) => i.check).length;
+  const { style } = useCitationStyle();
+  // Không có nguồn nào kiểu này viết được (ví dụ Harvard chỉ lấy "Found") thì vẫn phải thấy nút đổi kiểu
+  const all = citationList(results, "apa");
+  if (!all.items.length) return null;
+  const { items, leftOut } = citationList(results, style);
+  const out = countLeftOut(leftOut);
+  const toCheck = all.items.filter((i) => i.check).length;
+  const { name, foundOnly } = STYLES[style];
   return (
     <section className="box rc-exports" aria-label={t("Copy your reference list", "Sao chép danh mục tài liệu tham khảo")}>
+      <StylePicker />
       <div className="rc-buttons">
-        <ApaCopyButton results={results} onCopied={recordCopy("copy_apa")} />
-        <HarvardCopyButton citations={citations} onCopied={recordCopy("copy_harvard")} />
+        <CopyListButton results={results} record={record} />
         <BibButton results={results} />
       </div>
       {out || toCheck ? (
@@ -238,16 +244,15 @@ function Exports({ results, recordCopy }: { results: Exclude<ReturnType<Results[
           {out ? t(`${out} ${out === 1 ? "source is" : "sources are"} left out.`, `Đã bỏ ra ${out} nguồn.`) : null}{" "}
           {toCheck
             ? t(
-                `APA and Zotero include ${toCheck} marked “Check this”: compare ${toCheck === 1 ? "it" : "them"} with the original first.`,
-                `APA và Zotero có ${toCheck} nguồn “Cần xem lại”, bạn đối chiếu với bài gốc trước khi dùng.`,
+                `${foundOnly ? "The Zotero file includes" : `${name} and Zotero include`} ${toCheck} marked “Check this”: compare ${toCheck === 1 ? "it" : "them"} with the original first.`,
+                `${foundOnly ? "File Zotero" : `${name} và Zotero`} có ${toCheck} nguồn “Cần xem lại”, bạn đối chiếu với bài gốc trước khi dùng.`,
               )
             : null}
         </p>
       ) : null}
       <details>
         <summary>{t("See the lists and what was left out", "Xem danh mục và lý do bỏ ra")}</summary>
-        <ApaList results={results} onCopied={recordCopy("copy_apa")} />
-        <HarvardList citations={citations} books={results.filter((r) => r.status === "found" && r.book).length} onCopied={recordCopy("copy_harvard")} />
+        {items.length ? <CitationList results={results} record={record} /> : null}
         <ZoteroExport results={results} />
       </details>
     </section>
@@ -328,19 +333,7 @@ function Links({ row }: { row: SourceRow }) {
   );
 }
 
-function Harvard({ row, onCopied }: { row: SourceRow; onCopied?: () => void }) {
-  const t = useT();
-  const r = row.result!;
-  if (!r.citation) return null;
-  return (
-    <details className="rc-more">
-      <summary>{t("Harvard reference", "Trích dẫn kiểu Harvard")}</summary>
-      <HarvardReference citation={r.citation} check={r.status === "check"} onCopied={onCopied} />
-    </details>
-  );
-}
-
-function Source({ row, level, todo, onCopied }: { row: SourceRow; level: Level; todo: string; onCopied?: () => void }) {
+function Source({ row, level, todo, record }: { row: SourceRow; level: Level; todo: string; record: (event: PcEvent) => () => void }) {
   const t = useT();
   return (
     <li className={`pc-signal lv-${level}`}>
@@ -349,7 +342,7 @@ function Source({ row, level, todo, onCopied }: { row: SourceRow; level: Level; 
       {row.uncited ? <p className="pc-detail">{t("Your text never cites this source either.", "Bài viết cũng chưa trích nguồn này.")}</p> : null}
       <Facts row={row} />
       <Sentences sentences={row.sentences} />
-      <Harvard row={row} onCopied={onCopied} />
+      <SourceCitation result={row.result!} record={record} />
       <Links row={row} />
     </li>
   );
@@ -382,7 +375,7 @@ function Citation({ row: { issue, sentences, unsure } }: { row: IssueRow }) {
 const SHOWN = 3;
 
 // Nguồn tìm thấy: câu người dùng viết đứng cạnh tóm tắt của nguồn. Người dùng tự trả lời, trang không chấm.
-function Found({ row, listOnly, onCopied }: { row: SourceRow; listOnly: boolean; onCopied: () => void }) {
+function Found({ row, listOnly, record }: { row: SourceRow; listOnly: boolean; record: (event: PcEvent) => () => void }) {
   const t = useT();
   const [all, setAll] = useState(false);
   const r = row.result!;
@@ -417,7 +410,7 @@ function Found({ row, listOnly, onCopied }: { row: SourceRow; listOnly: boolean;
         </>
       )}
       {r.match ? <WritingHints doi={r.match.doi} abstract={r.abstract} /> : null}
-      <Harvard row={row} onCopied={onCopied} />
+      <SourceCitation result={row.result!} record={record} />
       <Links row={row} />
     </li>
   );

@@ -48,7 +48,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
     {
       href: "/tools/reference-check?example=1",
       title: t("Then just copy it", "Xuất danh mục tài liệu tham khảo"),
-      text: t("APA 7th, Harvard, or a file for Zotero.", "Theo APA 7th, Harvard, hoặc file .bib cho Zotero."),
+      text: t("APA 7th, MLA 9, Harvard, or a file for Zotero.", "Theo APA 7th, MLA 9, Harvard, hoặc file .bib cho Zotero."),
       action: t("See an example", "Xem ví dụ"),
     },
   ];

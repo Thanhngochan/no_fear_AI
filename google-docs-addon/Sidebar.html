@@ -974,7 +974,7 @@ var NoFear = (() => {
   }
 
   // Danh mục APA 7th. Trích dẫn do server viết sẵn (lib/paper-check/cite-apa.ts); ở đây chỉ chọn, bỏ trùng và xếp A–Z.
-  // Quy tắc chọn phải giống apaList() trong file đó: lấy Found và Check this, bỏ nguồn không tìm thấy và bài bị rút.
+  // Quy tắc chọn phải giống citationList() trong lib/paper-check/cite-list.ts: lấy Found và Check this, bỏ nguồn không tìm thấy và bài bị rút.
   function apaBox(results) {
     var byDoi = {};
     var why = { notFound: 0, retracted: 0, unsupported: 0, error: 0, books: 0, unsafe: 0 };

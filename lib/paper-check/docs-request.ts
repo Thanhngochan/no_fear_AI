@@ -1,6 +1,7 @@
 // Đọc yêu cầu từ thanh bên Google Docs (google-docs-addon/). Hàm thuần, không gọi mạng, để test được.
 import { z } from "zod";
 import { LOCALES } from "../i18n";
+import type { Citation } from "./cite-parts";
 import type { RefResult } from "./reference-lookup";
 import { cleanReference, MAX_LIST_LENGTH, MAX_REFERENCES } from "./references";
 
@@ -31,9 +32,16 @@ export type DocsRequest = z.infer<typeof schema>;
 
 // Google không tự cập nhật thanh bên, nên bản đã cài từ trước vẫn gọi API này. Bản 1 không biết trạng thái "unsupported"
 // và sẽ lặng lẽ bỏ mất trích dẫn đó, nên đổi thành "Could not check"; phần giải thích vẫn nằm trong notes.
-export function forSidebar(results: RefResult[], version: number): RefResult[] {
-  if (version >= 2) return results;
-  return results.map((r) => (r.status === "unsupported" ? { ...r, status: "error" } : r));
+// Thanh bên đọc hai trường riêng: `apa` và `citation` (Harvard), nên đổi `citations` về tên cũ.
+export type SidebarResult = Omit<RefResult, "citations"> & { apa?: Citation; citation?: Citation };
+
+export function forSidebar(results: RefResult[], version: number): SidebarResult[] {
+  return results.map(({ citations, ...r }) => ({
+    ...r,
+    status: version < 2 && r.status === "unsupported" ? "error" : r.status,
+    apa: citations?.apa,
+    citation: citations?.harvard,
+  }));
 }
 
 export function readDocsRequest(body: string): DocsRequest | null {

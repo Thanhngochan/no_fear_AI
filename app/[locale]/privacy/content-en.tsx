@@ -43,6 +43,11 @@ export function PrivacyEn() {
           your IP address is not stored. &quot;Try an example&quot; is not counted. To erase the two things kept on your device,
           clear this site&apos;s data in your browser.
         </p>
+        <h2 id="citation-style">Your citation style</h2>
+        <p>
+          When you pick a citation style in Reference Check (APA, MLA or Harvard), your browser keeps that choice on your
+          own device, so it is already selected next time. The choice is not sent to this site.
+        </p>
         <h2 id="google-docs">Reference Check in Google Docs</h2>
         <p>
           The Google Docs version reads the document you have open and sends only your references to this site, which

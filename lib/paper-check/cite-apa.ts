@@ -1,24 +1,10 @@
 // Viết trích dẫn kiểu APA 7th cho danh mục tài liệu tham khảo.
-// Dùng chung cho web (components/ApaList.tsx) và thanh bên Google Docs (qua app/api/reference-check).
 // Chỉ dùng dữ liệu Crossref/OpenAlex, không dùng chữ người dùng dán vào. Thiếu dữ liệu thì bỏ phần đó, không tự điền.
-import { translator, type Locale, type Translate } from "../i18n";
-import { mergeParts, type CitePart } from "./cite-parts";
-import { ordinal, readSource, type Person, type Source } from "./cite-source";
-import type { RefStatus } from "./reference-lookup";
+import type { Translate } from "../i18n";
+import { mergeParts, type Citation, type CitePart } from "./cite-parts";
+import { ordinal, type Person, type Source } from "./cite-source";
 import { sentenceCase } from "./sentence-case";
-import type { CrossrefWork, Fetched, OpenAlexWork } from "./sources";
 import { venueCase } from "./text";
-
-export const APA_EXAMPLES_URL =
-  "https://apastyle.apa.org/style-grammar-guidelines/references/examples/journal-article-references";
-
-export type ApaCitation = {
-  doi: string;
-  parts: CitePart[];
-  sort: string; // khoá xếp ABC: tác giả, năm, tên bài
-  inText: string; // chỉ dùng để tìm các nguồn trùng tác giả và năm
-  notes: string[];
-};
 
 // ---------- Tên người ----------
 
@@ -55,7 +41,7 @@ export function thesisType(degree: string | undefined): string {
   return "Thesis";
 }
 
-function write(s: Source, t: Translate): ApaCitation {
+export function writeApa(s: Source, t: Translate): Citation {
   const notes = [...s.notes];
   const year = s.year ? String(s.year) : "n.d.";
   const edited = s.kind === "book" && !s.authors.length && s.editors.length > 0;
@@ -176,7 +162,7 @@ function write(s: Source, t: Translate): ApaCitation {
   const parts: CitePart[] = [
     ...head,
     ...(rest.length ? [{ text: rest[0].text.startsWith(" ") ? "" : " " }, ...rest] : []),
-    { text: ` https://doi.org/${s.doi}` },
+    ...(s.doi ? [{ text: ` https://doi.org/${s.doi}` }] : []),
   ];
 
   const surnames = people.map((p) => p.family);
@@ -186,51 +172,4 @@ function write(s: Source, t: Translate): ApaCitation {
   const names = people.map((p) => `${letters(p.family)} ${letters(p.initials)}`.trim());
   const sort = [...(names.length ? names : [plainTitle]), s.year ?? "0000", plainTitle].join("  ");
   return { doi: s.doi, parts: mergeParts(parts), sort, inText: `(${cited}, ${year})`, notes };
-}
-
-// null = loại tài liệu này chưa viết trích dẫn tự động được (ví dụ dataset)
-export function apaCitation(
-  doi: string,
-  cr: Fetched<CrossrefWork>,
-  oa: Fetched<OpenAlexWork>,
-  locale: Locale = "en", // chỉ đổi ngôn ngữ của ghi chú
-): ApaCitation | null {
-  const t = translator(locale);
-  const source = readSource(doi, cr, oa, t);
-  return source && write(source, t);
-}
-
-// ---------- Danh mục để copy ----------
-
-export type ApaItem = { citation: ApaCitation; check: boolean }; // check = nguồn "Check this", nhắc so lại với bài gốc
-
-export type ApaListResult = {
-  items: ApaItem[];
-  duplicates: number; // nguồn trùng, đã gộp
-  leftOut: { notFound: number; retracted: number; unsupported: number; error: number; books: number; unsafe: number }; // books: sách tìm được trong Open Library, phải tự thêm; unsafe: không chắc là bài nào, hoặc loại chưa hỗ trợ
-};
-
-// Đổi quy tắc chọn ở đây thì sửa cả apaBox() trong google-docs-addon/Sidebar.html (Google không import được file này).
-// Lấy "Found" và "Check this" có trích dẫn an toàn (reference-lookup.ts quyết định), bỏ trùng, xếp A–Z
-export function apaList(results: { status: RefStatus; apa?: ApaCitation; book?: boolean }[]): ApaListResult {
-  const byDoi = new Map<string, ApaItem>();
-  const leftOut = { notFound: 0, retracted: 0, unsupported: 0, error: 0, books: 0, unsafe: 0 };
-  let duplicates = 0;
-  for (const { status, apa, book } of results) {
-    if (status === "not_found") leftOut.notFound++;
-    else if (status === "retracted") leftOut.retracted++;
-    else if (status === "unsupported") leftOut.unsupported++;
-    else if (status === "error") leftOut.error++;
-    else if (!apa && book) leftOut.books++;
-    else if (!apa) leftOut.unsafe++;
-    else {
-      const key = apa.doi.toLowerCase();
-      const seen = byDoi.get(key);
-      if (seen) duplicates++;
-      // Cùng một bài mà có dòng "Found" thì không cần nhắc nữa
-      byDoi.set(key, { citation: apa, check: status === "check" && (seen?.check ?? true) });
-    }
-  }
-  const items = [...byDoi.values()].sort((a, b) => a.citation.sort.localeCompare(b.citation.sort, "en", { sensitivity: "base" }));
-  return { items, duplicates, leftOut };
 }

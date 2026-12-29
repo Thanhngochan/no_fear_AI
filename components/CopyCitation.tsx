@@ -1,5 +1,5 @@
 "use client";
-// Dòng trích dẫn (có chữ nghiêng) và nút chép, dùng chung cho Harvard và APA.
+// Dòng trích dẫn (có chữ nghiêng) và nút chép, dùng chung cho mọi kiểu trích dẫn.
 import { useEffect, useState } from "react";
 import { useT } from "@/components/LocaleProvider";
 import type { CitePart } from "@/lib/paper-check/cite-parts";

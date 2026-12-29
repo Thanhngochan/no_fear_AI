@@ -1,8 +1,8 @@
 // Loại đầu vào và loại kết quả của một lần kiểm tra, dùng cho thống kê và nút 👍👎.
-// Phải khớp với CHECK trong supabase/migrations/007_paper_check_stats_subscribers.sql và 009_copy_events.sql.
+// Phải khớp với CHECK trong supabase/migrations/007_paper_check_stats_subscribers.sql và 011_copy_mla.sql.
 // File này không gọi server, nên component chạy trên trình duyệt cũng import được.
-// Nút copy trong Reference Check: cả danh mục APA, cả danh mục Harvard, một trích dẫn Harvard
-export const PC_COPY_EVENTS = ["copy_apa", "copy_harvard", "copy_harvard_one"] as const;
+// Nút copy trong Reference Check: cả danh mục APA, MLA, Harvard, và một trích dẫn Harvard
+export const PC_COPY_EVENTS = ["copy_apa", "copy_mla", "copy_harvard", "copy_harvard_one"] as const;
 export const PC_EVENTS = ["check", "helpful", "not_helpful", "share", ...PC_COPY_EVENTS] as const;
 export const PC_INPUT_KINDS = ["doi", "arxiv", "pmid", "title", "list"] as const;
 export const PC_RESULTS = [
@@ -41,6 +41,7 @@ export const PC_RESULT_LABELS: Record<PcResult, string> = {
 
 export const PC_COPY_LABELS: Record<PcCopyEvent, string> = {
   copy_apa: "Copied: APA 7th list",
+  copy_mla: "Copied: MLA 9 list",
   copy_harvard: "Copied: Harvard list",
   copy_harvard_one: "Copied: one Harvard reference",
 };

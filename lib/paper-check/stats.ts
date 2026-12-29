@@ -21,7 +21,7 @@ export function summarizeStats(rows: StatRow[]): PaperCheckStats {
   const byResult = new Map<PcResult, ResultStats>(
     PC_RESULTS.map((r) => [r, { result: r, checks: 0, helpful: 0, notHelpful: 0, shares: 0 }]),
   );
-  const copies: Record<PcCopyEvent, number> = { copy_apa: 0, copy_harvard: 0, copy_harvard_one: 0 };
+  const copies: Record<PcCopyEvent, number> = { copy_apa: 0, copy_mla: 0, copy_harvard: 0, copy_harvard_one: 0 };
   const total = { checks: 0, helpful: 0, notHelpful: 0, shares: 0 };
 
   for (const row of rows) {
