@@ -34,13 +34,13 @@ export function StartPicker({
   return (
     <section className="box sp" aria-labelledby="sp-h">
       <h2 className="cm-title" id="sp-h">
-        {t("Where does your reference list start?", "Danh sách nguồn bắt đầu từ dòng nào?")}
+        {t("Where does your reference list start?", "Danh mục tài liệu tham khảo bắt đầu từ dòng nào?")}
       </h2>
       <p>
         {guess === null
           ? t(
               "We could not find a reference list, so nothing has been sent. Pick its first line below, or add a “References” heading above it and check again.",
-              "Web không thấy danh sách nguồn nên chưa gửi gì. Bạn chọn dòng đầu tiên của danh sách ở dưới, hoặc thêm tiêu đề “Tài liệu tham khảo” phía trên danh sách rồi kiểm tra lại.",
+              "Web không thấy danh mục tài liệu tham khảo nên chưa gửi gì. Bạn chọn dòng đầu tiên của danh mục ở dưới, hoặc thêm tiêu đề “Tài liệu tham khảo” phía trên danh mục rồi kiểm tra lại.",
             )
           : t(
               "We are not sure, so nothing has been sent. This is our best guess. Pick another line if it is wrong.",
@@ -70,8 +70,8 @@ export function StartPicker({
       ) : null}
       <button type="button" className="btn" disabled={!split || !n} onClick={() => onCheck(split!, new Set(odd))}>
         {n
-          ? t(`The list starts here: check ${n} ${n === 1 ? "source" : "sources"}`, `Danh sách bắt đầu từ đây: kiểm tra ${n} nguồn`)
-          : t("The list starts here", "Danh sách bắt đầu từ đây")}
+          ? t(`The list starts here: check ${n} ${n === 1 ? "source" : "sources"}`, `Danh mục bắt đầu từ đây: kiểm tra ${n} nguồn`)
+          : t("The list starts here", "Danh mục bắt đầu từ đây")}
       </button>
     </section>
   );

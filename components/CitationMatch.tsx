@@ -62,7 +62,7 @@ export function CitationMatch() {
       <div className="box rc-form">
         <div className="row rc-top">
           <label htmlFor="essay" className="lbl">
-            {t("Paste your whole text, with the reference list at the end", "Dán cả bài, gồm danh sách nguồn ở cuối")}
+            {t("Paste your whole text, with the reference list at the end", "Dán toàn bộ bài viết, kèm danh mục tài liệu tham khảo ở cuối")}
           </label>
           <button
             type="button"
@@ -97,7 +97,7 @@ export function CitationMatch() {
         {askList ? (
           <>
             <label htmlFor="own-list" className="lbl gap">
-              {t("Paste your reference list here", "Dán danh sách nguồn vào đây")}
+              {t("Paste your reference list here", "Dán danh mục tài liệu tham khảo vào đây")}
             </label>
             <textarea
               id="own-list"
@@ -114,10 +114,10 @@ export function CitationMatch() {
         <div className="row">
           <span className="meta">
             <strong>{t("Your text never leaves this browser.", "Bài viết của bạn không rời khỏi trình duyệt này.")}</strong>{" "}
-            {t("It is compared on your own device and not sent to this site or anyone else.", "Việc so được làm ngay trên máy bạn, không gửi tới web này hay bất kỳ đâu.")}
+            {t("It is compared on your own device and not sent to this site or anyone else.", "Việc đối chiếu được làm ngay trên máy bạn, không gửi tới web này hay bất kỳ đâu.")}
           </span>
           <button type="button" className="btn" disabled={text.trim().length < 30} onClick={() => compare(text, ownList)}>
-            {t("Compare citations", "So trích dẫn")}
+            {t("Compare citations", "Đối chiếu trích dẫn")}
           </button>
         </div>
       </div>
@@ -127,9 +127,9 @@ export function CitationMatch() {
             {state.need === "list"
               ? t(
                   "No reference list was found under a heading such as “References” or “Bibliography”. Paste the list in the second box, then compare again.",
-                  "Không thấy danh sách nguồn dưới tiêu đề như “References”, “Bibliography” hay “Tài liệu tham khảo”. Bạn dán danh sách vào ô thứ hai rồi bấm so lại nhé.",
+                  "Không thấy danh mục tài liệu tham khảo dưới tiêu đề như “References”, “Bibliography” hay “Tài liệu tham khảo”. Bạn dán danh mục vào ô thứ hai rồi đối chiếu lại nhé.",
                 )
-              : t("Only a reference list was found. Paste the text that cites these sources too.", "Mới chỉ thấy danh sách nguồn. Bạn dán thêm phần bài viết có trích dẫn nhé.")}
+              : t("Only a reference list was found. Paste the text that cites these sources too.", "Mới chỉ thấy danh mục tài liệu tham khảo. Bạn dán thêm phần bài viết có trích dẫn nhé.")}
           </p>
         ) : state ? (
           <Report report={state.report} list={state.list} example={example} />
@@ -155,7 +155,7 @@ function Report({ report, list, example }: { report: CitationReport; list: strin
           <p>
             {t(
               "This tool looks for citations such as (Smith, 2020), Smith (2020), [1] or (Smith 45). It cannot read styles that cite only in footnotes, or raised numbers, because copying turns those into ordinary digits.",
-              "Công cụ tìm các dạng như (Smith, 2020), Smith (2020), [1] hoặc (Smith 45). Nó chưa đọc được kiểu chỉ ghi nguồn ở chú thích cuối trang, hay dùng số nhỏ phía trên, vì khi chép sang đây các số đó thành chữ số thường.",
+              "Công cụ tìm các dạng như (Smith, 2020), Smith (2020), [1] hoặc (Smith 45). Nó chưa đọc được kiểu chỉ ghi nguồn ở chú thích cuối trang, hay dùng số nhỏ phía trên, vì khi sao chép sang đây các số đó thành chữ số thường.",
             )}
           </p>
         </div>
@@ -165,9 +165,9 @@ function Report({ report, list, example }: { report: CitationReport; list: strin
 
   const level = missing.length ? "red" : check.length || uncited.length ? "caution" : "clear";
   const rows: [number, string][] = [
-    [missing.length, t("Not in your list", "Không có trong danh sách")],
+    [missing.length, t("Not in your list", "Không có trong danh mục")],
     [check.length, t("Details differ", "Có chi tiết không khớp")],
-    [uncited.length, t("In your list, never cited", "Có trong danh sách, không được nhắc tới")],
+    [uncited.length, t("In your list, never cited", "Có trong danh mục, không được nhắc tới")],
     [matched, t("Match", "Khớp")],
   ];
   // Chỉ những dòng đúng là trích dẫn mới được chuyển sang Reference Check
@@ -185,7 +185,7 @@ function Report({ report, list, example }: { report: CitationReport; list: strin
               ? t("Every citation has a source, and every source is cited", "Trích dẫn nào cũng có nguồn, nguồn nào cũng được nhắc tới")
               : t(
                   `${cited} ${cited === 1 ? "citation" : "citations"} compared with ${list.length} ${list.length === 1 ? "source" : "sources"}`,
-                  `Đã so ${cited} trích dẫn với ${list.length} nguồn`,
+                  `Đã đối chiếu ${cited} trích dẫn với ${list.length} nguồn`,
                 )}
           </h2>
           <ul>
@@ -198,7 +198,7 @@ function Report({ report, list, example }: { report: CitationReport; list: strin
         </div>
       </section>
 
-      <Group title={t("Cited, but not in your list", "Có trích dẫn, không có trong danh sách")}>
+      <Group title={t("Cited, but not in your list", "Có trích dẫn, không có trong danh mục")}>
         {missing.map((i) => (
           <IssueItem key={i.label} issue={i} level={i.sure ? "red" : "caution"} />
         ))}
@@ -208,7 +208,7 @@ function Report({ report, list, example }: { report: CitationReport; list: strin
           <IssueItem key={`${i.kind} ${i.label}`} issue={i} level="caution" showSources />
         ))}
       </Group>
-      <Group title={t("In your list, never cited", "Có trong danh sách, không được nhắc tới")}>
+      <Group title={t("In your list, never cited", "Có trong danh mục, không được nhắc tới")}>
         {uncited.map(({ entry, nameInText }) => (
           <li key={entry.index} className="pc-signal lv-caution">
             <Source entry={entry} />
@@ -218,7 +218,7 @@ function Report({ report, list, example }: { report: CitationReport; list: strin
                     "This name appears in your text, but not as a citation with this year.",
                     "Tên này có trong bài, nhưng không ở dạng trích dẫn có đúng năm.",
                   )
-                : t("Cite it where you used it, or take it off the list.", "Bạn trích dẫn ở chỗ đã dùng nguồn này, hoặc bỏ nó khỏi danh sách.")}
+                : t("Cite it where you used it, or take it off the list.", "Bạn trích dẫn ở chỗ đã dùng nguồn này, hoặc bỏ nó khỏi danh mục.")}
             </p>
           </li>
         ))}
@@ -271,11 +271,11 @@ function NextStep({ list }: { list: string[] }) {
   const t = translator(locale);
   return (
     <section className="box">
-      <h2 className="cm-title">{t("Next: are these sources real?", "Bước tiếp theo: các nguồn này có thật không?")}</h2>
+      <h2 className="cm-title">{t("Next: can these sources be found?", "Bước tiếp theo: có tìm thấy các nguồn này không?")}</h2>
       <p>
         {t(
           "This page only compared names, years and numbers inside your own text. Reference Check looks each source up in Crossref and OpenAlex.",
-          "Trang này chỉ so tên, năm và số thứ tự trong chính bài của bạn. Kiểm tra trích dẫn sẽ tra từng nguồn trong Crossref và OpenAlex.",
+          "Trang này chỉ đối chiếu tên, năm và số thứ tự trong chính bài của bạn. Kiểm tra trích dẫn sẽ tra từng nguồn trong Crossref và OpenAlex.",
         )}
       </p>
       <button
@@ -292,10 +292,10 @@ function NextStep({ list }: { list: string[] }) {
           });
         }}
       >
-        {t("Check that these sources are real", "Kiểm tra các nguồn này có thật không")}
+        {t("Look up these sources", "Tra cứu các nguồn này")}
       </button>
       <p className="meta">
-        {t("This sends only the reference list, not your text. It opens in a new tab.", "Chỉ danh sách nguồn được gửi đi, không có bài viết. Kết quả mở ở thẻ mới.")}
+        {t("This sends only the reference list, not your text. It opens in a new tab.", "Chỉ danh mục tài liệu tham khảo được gửi đi, không có bài viết. Kết quả mở ở thẻ mới.")}
       </p>
     </section>
   );

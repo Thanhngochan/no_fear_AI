@@ -62,9 +62,9 @@ export function CopyButton({
       </button>
       <span className="meta" role="status">
         {state === "copied"
-          ? (copied ?? t("Copied.", "Đã chép."))
+          ? (copied ?? t("Copied.", "Đã sao chép."))
           : state === "blocked"
-            ? t("Your browser blocked copying. Select the text and copy it.", "Trình duyệt không cho chép. Bạn bôi đen chữ rồi chép nhé.")
+            ? t("Your browser blocked copying. Select the text and copy it.", "Trình duyệt không cho sao chép. Bạn bôi đen chữ rồi sao chép nhé.")
             : ""}
       </span>
     </span>

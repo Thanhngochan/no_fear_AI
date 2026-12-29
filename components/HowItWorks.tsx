@@ -12,19 +12,19 @@ export function HowItWorks() {
         <li>
           {t(
             "Paste your whole essay, including the reference list at the end. Just the list works too.",
-            "Dán cả bài, gồm danh sách nguồn ở cuối. Chỉ có danh sách nguồn cũng được.",
+            "Dán toàn bộ bài viết, kèm danh mục tài liệu tham khảo ở cuối. Chỉ dán danh mục cũng được.",
           )}
         </li>
         <li>
           {t(
             "Click “Check”. Anything to fix shows at the top.",
-            "Bấm “Kiểm tra”. Các chỗ cần sửa sẽ hiện trên cùng.",
+            "Chọn “Kiểm tra”. Những chỗ cần xem lại sẽ hiện ở trên cùng.",
           )}
         </li>
         <li>
           {t(
             "Compare your sentence with the source's summary, fix it, then copy your list in APA 7th or Harvard.",
-            "So câu bạn viết với tóm tắt của nguồn, sửa lại, rồi chép danh sách APA 7th hoặc Harvard.",
+            "Đối chiếu câu bạn viết với tóm tắt của nguồn, sửa lại nếu cần, rồi sao chép danh mục theo APA 7th hoặc Harvard.",
           )}
         </li>
       </ol>
@@ -32,7 +32,7 @@ export function HowItWorks() {
       <p className="how-note">
         {t(
           "“Not found” doesn't always mean fake. Search the title on Google Scholar.",
-          "“Không tìm thấy” chưa chắc là nguồn giả. Hãy tìm lại tên bài trên Google Scholar.",
+          "“Không tìm thấy” chưa có nghĩa là nguồn không có thật. Hãy tìm lại tên bài trên Google Scholar.",
         )}
       </p>
     </section>

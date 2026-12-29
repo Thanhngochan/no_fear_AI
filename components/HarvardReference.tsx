@@ -21,7 +21,7 @@ export function HarvardReference({ citation, check, onCopied }: { citation: Harv
       ) : null}
       <CitationLine citation={citation} />
       <CopyButton
-        label={t("Copy reference", "Chép trích dẫn")}
+        label={t("Copy reference", "Sao chép trích dẫn")}
         text={citationText(citation)}
         html={citationsHtml([citation])}
         onCopied={onCopied}
@@ -29,7 +29,7 @@ export function HarvardReference({ citation, check, onCopied }: { citation: Harv
       <p className="cite-intext">
         {t("In your text", "Trong bài viết")}: <strong>{citation.inText}</strong>
       </p>
-      <CopyButton label={t("Copy in-text citation", "Chép trích dẫn trong bài")} text={citation.inText} />
+      <CopyButton label={t("Copy in-text citation", "Sao chép trích dẫn trong bài")} text={citation.inText} />
       {citation.notes.length ? (
         <ul className="cite-notes">
           {citation.notes.map((n) => (
@@ -47,10 +47,10 @@ export function HarvardCopyButton({ citations, label, onCopied }: { citations: H
   if (!list.length) return null;
   return (
     <CopyButton
-      label={label ?? t("Copy as Harvard", "Chép kiểu Harvard")}
+      label={label ?? t("Copy as Harvard", "Sao chép Harvard")}
       text={list.map(citationText).join("\n")}
       html={citationsHtml(list)}
-      copied={t(`Copied ${list.length} ${list.length === 1 ? "reference" : "references"}.`, `Đã chép ${list.length} trích dẫn.`)}
+      copied={t(`Copied ${list.length} ${list.length === 1 ? "reference" : "references"}.`, `Đã sao chép ${list.length} trích dẫn.`)}
       onCopied={onCopied}
     />
   );
@@ -77,7 +77,7 @@ export function HarvardList({ citations, books, onCopied }: { citations: Harvard
           <CitationLine key={c.doi} citation={c} />
         ))}
       </div>
-      <HarvardCopyButton citations={citations} label={t(`Copy all ${list.length} references`, `Chép cả ${list.length} trích dẫn`)} onCopied={onCopied} />
+      <HarvardCopyButton citations={citations} label={t(`Copy all ${list.length} references`, `Sao chép cả ${list.length} trích dẫn`)} onCopied={onCopied} />
       {same.length ? (
         <p className="pc-detail">
           {t(

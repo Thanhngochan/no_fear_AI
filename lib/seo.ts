@@ -9,7 +9,7 @@ export const siteTitle = (locale: Locale) =>
 export const siteDescription = (locale: Locale) =>
   translator(locale)(
     "For students and researchers. Paste a reference list from ChatGPT or any chatbot and see which sources were found, which were retracted and which can't be found.",
-    "Dành cho sinh viên và người làm nghiên cứu. Dán danh sách tài liệu tham khảo mà ChatGPT hay chatbot khác viết cho bạn để xem nguồn nào tìm thấy, nguồn nào đã bị rút lại, nguồn nào không tìm thấy.",
+    "Dành cho sinh viên và người làm nghiên cứu. Dán danh mục tài liệu tham khảo mà ChatGPT hay chatbot khác viết cho bạn để xem nguồn nào tìm thấy, bài nào đã bị rút lại, nguồn nào không tìm thấy.",
   );
 
 // canonical + hreflang: cho Google biết trang này có những bản ngôn ngữ nào.

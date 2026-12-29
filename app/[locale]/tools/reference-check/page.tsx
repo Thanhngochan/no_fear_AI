@@ -17,10 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = translator(locale);
   return pageMeta({
     locale,
-    title: t("Reference Check: are these references real?", "Kiểm tra trích dẫn: tài liệu tham khảo có thật không?"),
+    title: t("Reference Check: can your sources be found?", "Kiểm tra trích dẫn: có tìm thấy tài liệu tham khảo của bạn không?"),
     description: t(
-      "Paste your essay or a reference list. See which sources exist, which were retracted, which may be made up by an AI chatbot, and which citations have no source. Your essay stays in your browser.",
-      "Dán bài viết hoặc danh sách nguồn. Xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra, và trích dẫn nào còn thiếu nguồn. Bài viết ở lại trong trình duyệt của bạn.",
+      "Paste your essay or a reference list. See which sources were found, which were retracted, which can't be found, and which citations have no source. Your essay stays in your browser.",
+      "Dán bài viết hoặc danh mục tài liệu tham khảo. Xem nguồn nào tìm thấy, bài nào đã bị rút lại, nguồn nào không tìm thấy, và trích dẫn nào còn thiếu nguồn. Bài viết ở lại trong trình duyệt của bạn.",
     ),
     path: "/tools/reference-check",
   });
@@ -36,8 +36,8 @@ export default async function ReferenceCheckPage({ searchParams }: { searchParam
       <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
       <p className="lead">
         {t(
-          "Are your sources real, were any retracted, and does every citation have a source?",
-          "Nguồn có thật không, có bài nào bị rút lại không, và trích dẫn nào còn thiếu nguồn?",
+          "Can your sources be found, were any retracted, and does every citation have a source?",
+          "Có tìm thấy nguồn không, có bài nào bị rút lại không, và trích dẫn nào còn thiếu nguồn?",
         )}
       </p>
       {/* ?example=1: điền sẵn bài mẫu và chạy luôn */}
@@ -67,8 +67,9 @@ function GuideEn() {
             different paper. Compare the details yourself.
           </li>
           <li>
-            <strong>Not found</strong>: no matching paper in Crossref or OpenAlex. AI chatbots often invent references
-            like this.
+            <strong>Not found</strong>: no matching paper in Crossref or OpenAlex. This does not prove that the source is
+            made up, because these databases do not list everything. AI chatbots sometimes invent references like this,
+            so search the title on Google Scholar before you decide.
           </li>
           <li>
             <strong>We can&apos;t check this type here</strong>: it looks like a book, book chapter, report or web page
@@ -76,7 +77,10 @@ function GuideEn() {
             way to check it yourself. If we cannot tell what type a source is, it stays “Not found”.
           </li>
           <li>
-            <strong>Retracted</strong>: the paper was withdrawn by its journal. Do not cite it as evidence.
+            <strong>Retracted</strong>: the paper was withdrawn by its journal. Do not cite it as evidence. Open the
+            retraction notice to see why. We look for this in Crossref (which includes Retraction Watch data) and
+            OpenAlex. They can lag by weeks and do not cover every paper, so no warning here does not prove that a paper
+            was never retracted.
           </li>
         </ul>
         <h2>About the citations in your text</h2>
@@ -137,11 +141,12 @@ function GuideVi() {
         </li>
         <li>
           <strong>Cần xem lại</strong>: có chỗ không khớp, ví dụ năm, tác giả đầu, hoặc DOI (Digital Object Identifier, mã
-          định danh cố định của bài, ví dụ <code>10.1038/nature14539</code>) trỏ tới một bài khác. Bạn tự so lại từng chi tiết.
+          định danh cố định của bài, ví dụ <code>10.1038/nature14539</code>) trỏ tới một bài khác. Bạn tự đối chiếu từng chi tiết.
         </li>
         <li>
-          <strong>Không tìm thấy</strong>: không có bài nào khớp trong Crossref hay OpenAlex. Chatbot AI thường bịa ra
-          trích dẫn kiểu này.
+          <strong>Không tìm thấy</strong>: không có bài nào khớp trong Crossref hay OpenAlex. Điều đó chưa có nghĩa là
+          nguồn không có thật, vì các cơ sở dữ liệu này không có đủ mọi tài liệu. Chatbot AI đôi khi tạo ra trích dẫn kiểu
+          này, nên bạn hãy tìm tên bài trên Google Scholar trước khi kết luận.
         </li>
         <li>
           <strong>Loại này không kiểm tra được ở đây</strong>: nguồn có vẻ là sách, chương sách, báo cáo hoặc trang web,
@@ -149,13 +154,16 @@ function GuideVi() {
           kèm cách để bạn tự kiểm tra. Nguồn nào không rõ là loại gì thì vẫn báo “Không tìm thấy”.
         </li>
         <li>
-          <strong>Đã bị rút lại</strong>: tạp chí đã rút bài. Đừng trích dẫn làm bằng chứng.
+          <strong>Đã bị rút lại</strong>: tạp chí đã rút bài. Đừng trích dẫn làm bằng chứng. Bạn mở thông báo rút bài để
+          biết lý do. Công cụ tra việc này trong Crossref (gồm dữ liệu Retraction Watch) và OpenAlex. Hai nơi này có thể
+          cập nhật chậm vài tuần và không có đủ mọi bài, nên không thấy cảnh báo chưa có nghĩa là bài chưa từng bị rút.
         </li>
       </ul>
       <h2>Về trích dẫn trong bài</h2>
       <p>
-        Khi bạn dán cả bài, trình duyệt tự tìm chỗ danh sách nguồn bắt đầu, rồi so với các trích dẫn trong bài. Công cụ
-        đọc được kiểu tác giả và năm (APA, Harvard), số trong ngoặc (IEEE, và Vancouver khi danh sách có đánh số), và
+        Khi bạn dán toàn bộ bài viết, trình duyệt tự tìm chỗ danh mục tài liệu tham khảo bắt đầu, rồi đối chiếu với các
+        trích dẫn trong bài. Công cụ
+        đọc được kiểu tác giả và năm (APA, Harvard), số trong ngoặc (IEEE, và Vancouver khi danh mục có đánh số), và
         kiểu tác giả kèm số trang (MLA). Công cụ chưa đọc được chú thích cuối trang hay số nhỏ phía trên, và có thể sót
         trích dẫn viết theo cách lạ. “Hiệp định Paris (2015)” có thể chỉ là mốc thời gian: nếu không phải trích dẫn thì
         bạn bỏ qua.
@@ -185,12 +193,12 @@ function GuideVi() {
       <p>
         Trích dẫn theo <a href={UNSW_HARVARD_URL}>hướng dẫn Harvard công khai của UNSW</a> và được viết từ dữ liệu của
         bài trong cơ sở dữ liệu, không phải từ phần bạn dán vào. Harvard có nhiều phiên bản, nên bạn xem môn học của mình
-        dùng bản nào. So từng trích dẫn với bài gốc, vì dữ liệu có thể thiếu hoặc sai. Khi trích nguyên văn, diễn đạt lại
+        dùng bản nào. Bạn đối chiếu từng trích dẫn với bài gốc, vì dữ liệu có thể thiếu hoặc sai. Khi trích nguyên văn, diễn đạt lại
         hoặc tóm tắt, bạn thêm số trang vào trích dẫn trong bài, ví dụ (Karskens 1997, p. 23).
       </p>
       <p className="meta">
-        Chỉ danh sách nguồn được gửi đi: tới web này, rồi được tra trong Crossref và OpenAlex. Với sách, tên sách và tác
-        giả cũng được gửi tới Open Library. Web không lưu lại danh sách đó. Bài viết của bạn không được gửi đi đâu.
+        Chỉ danh mục tài liệu tham khảo được gửi đi: tới web này, rồi được tra trong Crossref và OpenAlex. Với sách, tên sách và tác
+        giả cũng được gửi tới Open Library. Web không lưu lại danh mục đó. Bài viết của bạn không được gửi đi đâu.
       </p>
     </>
   );

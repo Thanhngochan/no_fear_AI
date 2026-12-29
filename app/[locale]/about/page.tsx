@@ -9,7 +9,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { AboutEn } from "./content-en";
 import { AboutVi } from "./content-vi";
 
-const UPDATED = "2026-12-27T00:00:00Z";
+const UPDATED = "2026-12-29T00:00:00Z";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -18,8 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
     locale,
     title: t("About No Fear AI: for students and researchers", "Về No Fear AI: cho sinh viên và người làm nghiên cứu"),
     description: t(
-      "Why a student built No Fear AI, how Reference Check spots references an AI chatbot made up, and how every article is sourced and checked.",
-      "Vì sao một sinh viên làm ra No Fear AI, công cụ kiểm tra trích dẫn tìm ra nguồn do chatbot bịa thế nào, và mỗi bài viết được dẫn nguồn, kiểm chứng ra sao.",
+      "Why a student built No Fear AI, how Reference Check shows which references can't be found, and how every article is sourced and checked.",
+      "Vì sao một sinh viên làm ra No Fear AI, công cụ kiểm tra trích dẫn cho biết nguồn nào không tìm thấy ra sao, và mỗi bài viết được dẫn nguồn, kiểm chứng thế nào.",
     ),
     path: "/about",
   });

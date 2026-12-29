@@ -21,8 +21,8 @@ export function StartVi({ sources }: { sources: ReactNode }) {
           chúng viết nhanh và trôi chảy. Nhưng trôi chảy không có nghĩa là đúng.
         </p>
         <p>
-          Viện Tiêu chuẩn và Công nghệ Quốc gia Hoa Kỳ (NIST) coi &quot;confabulation&quot; (bịa chuyện) là một rủi ro
-          chính của AI tạo sinh: đưa ra nội dung sai hoặc bịa bằng giọng rất chắc chắn, thường được gọi là &quot;ảo
+          Viện Tiêu chuẩn và Công nghệ Quốc gia Hoa Kỳ (NIST) coi &quot;confabulation&quot; (tạo ra thông tin không có thật) là một rủi ro
+          chính của AI tạo sinh: đưa ra nội dung sai hoặc không có thật bằng giọng rất chắc chắn, thường được gọi là &quot;ảo
           giác&quot; (hallucination) <a href="#sources-h">[1]</a>. Câu sai nghe có thể chắc chắn y như câu đúng.
         </p>
 
@@ -68,7 +68,7 @@ export function StartVi({ sources }: { sources: ReactNode }) {
 
         <h2>Đọc gì tiếp theo</h2>
         <p>
-          Xem các <Link href="/guides">bài hướng dẫn</Link> thực tế về soát nguồn và dùng AI cho việc học, hoặc đặt câu hỏi{" "}
+          Xem các <Link href="/guides">bài hướng dẫn</Link> thực tế về kiểm tra nguồn và dùng AI cho việc học, hoặc đặt câu hỏi{" "}
           {env.forumOpen ? <>trên <Link href="/forum">diễn đàn</Link></> : <>ngay dưới bài</>}. Không có câu hỏi nào là quá cơ bản.
         </p>
 

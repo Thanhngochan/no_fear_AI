@@ -19,12 +19,12 @@ export function ApaCopyButton({ results, onCopied }: { results: RefResult[]; onC
   const citations = items.map((i) => i.citation);
   return (
     <CopyButton
-      label={t("Copy as APA 7th", "Chép kiểu APA 7th")}
+      label={t("Copy as APA 7th", "Sao chép APA 7th")}
       text={citations.map(citationText).join("\n")}
       html={citationsHtml(citations)}
       copied={t(
         `Copied ${n} ${n === 1 ? "reference" : "references"}.${out ? ` ${out} left out.` : ""}`,
-        `Đã chép ${n} trích dẫn.${out ? ` Bỏ ra ${out} nguồn.` : ""}`,
+        `Đã sao chép ${n} trích dẫn.${out ? ` Bỏ ra ${out} nguồn.` : ""}`,
       )}
       onCopied={onCopied}
     />
@@ -79,7 +79,7 @@ export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?
           </strong>{" "}
           {t(
             "Compare with the original paper before you use it, because some details differ from what you pasted.",
-            "Bạn so lại với bài gốc trước khi dùng, vì có chi tiết khác với phần bạn dán vào.",
+            "Bạn đối chiếu với bài gốc trước khi dùng, vì có chi tiết khác với phần bạn dán vào.",
           )}
         </p>
       ) : null}

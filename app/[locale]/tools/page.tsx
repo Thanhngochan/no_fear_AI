@@ -32,17 +32,17 @@ export default async function ToolsPage() {
       href: "/tools/reference-check",
       name: t("Reference Check", "Kiểm tra trích dẫn"),
       blurb: t(
-        "Paste your essay or just the reference list. See which sources exist, which were retracted, which may be made up by an AI chatbot, and which citations have no source. Copy the real ones in APA 7th or Harvard.",
-        "Dán cả bài, hoặc chỉ danh sách nguồn. Xem nguồn nào có thật, nguồn nào đã bị rút lại, nguồn nào có thể do chatbot AI bịa ra, và trích dẫn nào còn thiếu nguồn. Chép được các nguồn có thật theo kiểu APA 7th hoặc Harvard.",
+        "Paste your essay or just the reference list. See which sources were found, which were retracted, which can't be found, and which citations have no source. Copy the ones we found in APA 7th or Harvard.",
+        "Dán toàn bộ bài viết, hoặc chỉ danh mục tài liệu tham khảo. Xem nguồn nào tìm thấy, bài nào đã bị rút lại, nguồn nào không tìm thấy, và trích dẫn nào còn thiếu nguồn. Sao chép được các nguồn tìm thấy theo APA 7th hoặc Harvard.",
       ),
       spine: "s-ai-learning",
     },
     {
       href: "/tools/citation-match",
-      name: t("Citation Match", "So trích dẫn với danh sách nguồn"),
+      name: t("Citation Match", "Đối chiếu trích dẫn với danh mục"),
       blurb: t(
         "Paste your essay or paper. Find citations that are missing from the reference list, and sources you never cite. Your text stays in your browser.",
-        "Dán bài viết của bạn. Tìm trích dẫn không có trong danh sách nguồn và nguồn không được nhắc tới. Bài viết không rời khỏi trình duyệt.",
+        "Dán bài viết của bạn. Tìm trích dẫn không có trong danh mục tài liệu tham khảo và nguồn không được nhắc tới. Bài viết không rời khỏi trình duyệt.",
       ),
       spine: "s-ai-learning",
     },

@@ -34,21 +34,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   const features = [
     {
       href: "/tools/reference-check",
-      title: t("Can the source be found?", "Có tìm thấy nguồn không?"),
-      text: t("Looked up in Crossref, OpenAlex and Open Library.", "Tra trong Crossref, OpenAlex và Open Library."),
+      title: t("Can the source be found?", "Tra cứu tài liệu tham khảo"),
+      text: t("Looked up in Crossref, OpenAlex and Open Library.", "Đối chiếu từng nguồn với Crossref, OpenAlex và Open Library."),
       action: t("Check my sources", "Kiểm tra nguồn"),
     },
     {
       // Cùng một ô dán với tính năng 1: dán cả bài là web so luôn trích dẫn
       href: "/tools/reference-check",
-      title: t("Do citations match the list?", "Trích dẫn có khớp danh sách không?"),
-      text: t("Shows missing sources and sources you never cite.", "Chỉ ra nguồn thiếu và nguồn chưa được trích."),
-      action: t("Match my citations", "So trích dẫn"),
+      title: t("Do citations match the list?", "Đối chiếu trích dẫn với danh mục"),
+      text: t("Shows missing sources and sources you never cite.", "Chỉ ra trích dẫn chưa có trong danh mục và nguồn chưa được trích dẫn trong bài."),
+      action: t("Match my citations", "Đối chiếu trích dẫn"),
     },
     {
       href: "/tools/reference-check?example=1",
-      title: t("Then just copy it", "Xong thì chép luôn"),
-      text: t("APA 7th, Harvard, or a file for Zotero.", "APA 7th, Harvard, hoặc file cho Zotero."),
+      title: t("Then just copy it", "Xuất danh mục tài liệu tham khảo"),
+      text: t("APA 7th, Harvard, or a file for Zotero.", "Theo APA 7th, Harvard, hoặc file .bib cho Zotero."),
       action: t("See an example", "Xem ví dụ"),
     },
   ];
@@ -56,11 +56,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   return (
     <>
       <section className="hero home-hero">
-        <h1>{t("Check your sources before you hand it in", "Soát nguồn trước khi nộp bài")}</h1>
+        <h1>{t("Check your sources before you hand it in", "Kiểm tra nguồn trước khi nộp bài")}</h1>
         <p className="hero-lead">
           {t(
             "See which sources can't be found, which were retracted, and which citations are missing.",
-            "Biết nguồn nào không tìm thấy, nguồn nào bị rút lại, trích dẫn nào còn thiếu.",
+            "Xem nguồn nào không tìm thấy, bài nào đã bị rút lại, trích dẫn nào còn thiếu nguồn.",
           )}{" "}
           <span>{t("Free, no sign-in needed.", "Miễn phí, không cần đăng nhập.")}</span>
         </p>
@@ -108,10 +108,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             <p>
               {t(
                 "I'm a student. A paid chatbot once gave me wrong answers in maths and accounting in the same confident tone as the right ones, and it can make up a reference the same way. So I'm building tools that show you which sources can be found.",
-                "Mình là sinh viên. Mình từng thấy một chatbot trả phí đưa đáp án sai môn toán và kế toán bằng đúng cái giọng tự tin như lúc nó trả lời đúng, và nó cũng có thể bịa ra một trích dẫn y như vậy. Nên mình làm công cụ để bạn biết nguồn nào tìm thấy được.",
+                "Mình là sinh viên. Mình từng thấy một chatbot trả phí trả lời sai nhưng giọng vẫn rất tự tin, và nó cũng có thể đưa ra một trích dẫn không có thật theo đúng cách đó. Vì vậy mình làm công cụ này, để bạn biết nguồn nào tìm thấy được trước khi dùng.",
               )}
             </p>
-            <Link href="/about#why">{t("Why I built this", "Vì sao mình làm trang này")} →</Link>
+            <Link href="/about#why">{t("Why I built this", "Vì sao No Fear AI ra đời")} →</Link>
           </div>
         </section>
       </div>

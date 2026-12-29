@@ -692,8 +692,8 @@ export function explainIssue(issue: Issue, locale: Locale): string {
         );
       }
       return issue.sure
-        ? t("No source in your list matches this. Add it to the list, or remove the citation.", "Không có nguồn nào trong danh sách khớp với trích dẫn này. Bạn thêm nguồn vào danh sách, hoặc bỏ trích dẫn.")
-        : t("No source in your list matches this. If it is only a date and not a citation, ignore it.", "Không có nguồn nào trong danh sách khớp. Nếu đây chỉ là một mốc thời gian, không phải trích dẫn, bạn bỏ qua nhé.");
+        ? t("No source in your list matches this. Add it to the list, or remove the citation.", "Không có nguồn nào trong danh mục khớp với trích dẫn này. Bạn thêm nguồn vào danh mục, hoặc bỏ trích dẫn.")
+        : t("No source in your list matches this. If it is only a date and not a citation, ignore it.", "Không có nguồn nào trong danh mục khớp. Nếu đây chỉ là một mốc thời gian, không phải trích dẫn, bạn bỏ qua nhé.");
     case "year":
       return t(`The year is different. Your list has ${names}.`, `Khác năm. Danh sách ghi ${names}.`);
     case "letter":
@@ -703,11 +703,11 @@ export function explainIssue(issue: Issue, locale: Locale): string {
     case "coauthor":
       return t(`The first author and year match ${names}, but the other authors do not.`, `Tác giả đầu và năm khớp với ${names}, nhưng các tác giả còn lại thì không.`);
     case "order":
-      return t(`This name is in your list, but not as the first author. Your list has ${names}.`, `Tên này có trong danh sách nhưng không phải tác giả đầu. Danh sách ghi ${names}.`);
+      return t(`This name is in your list, but not as the first author. Your list has ${names}.`, `Tên này có trong danh mục nhưng không phải tác giả đầu. Danh mục ghi ${names}.`);
     case "ambiguous":
       return t(
         `${issue.entries.length} sources in your list fit this citation. Make clear which one you mean, for example 2020a and 2020b.`,
-        `Có ${issue.entries.length} nguồn trong danh sách cùng khớp với trích dẫn này. Bạn ghi rõ là nguồn nào, ví dụ 2020a và 2020b.`,
+        `Có ${issue.entries.length} nguồn trong danh mục cùng khớp với trích dẫn này. Bạn ghi rõ là nguồn nào, ví dụ 2020a và 2020b.`,
       );
   }
 }
