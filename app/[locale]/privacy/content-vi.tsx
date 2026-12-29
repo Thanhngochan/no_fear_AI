@@ -32,6 +32,14 @@ export function PrivacyVi() {
           khoản của bạn không được lưu kèm. Nhờ vậy mình biết công cụ được dùng nhiều đến đâu và kết quả nào chưa giúp
           được mọi người.
         </p>
+        <h2 id="return-visits">Đếm số lần quay lại</h2>
+        <p>
+          Để biết mọi người có quay lại không, trình duyệt giữ hai thứ ngay trên máy bạn: số ngày khác nhau bạn đã bấm
+          &quot;Kiểm tra&quot; ở trang Kiểm tra trích dẫn, và ngày gần nhất. Mỗi ngày, ở lần bấm đầu tiên, web chỉ được báo
+          một trong ba nhóm: lần 1, lần 2, hoặc lần 3 trở lên, rồi cộng thêm một vào tổng của nhóm đó trong ngày. Nội dung
+          bạn gõ, tài khoản hay bất kỳ mã nhận dạng nào đều không được gửi kèm, và địa chỉ IP của bạn không được lưu. &quot;Thử một ví
+          dụ&quot; không được đếm. Muốn xoá hai thứ lưu trên máy, bạn xoá dữ liệu của trang này trong trình duyệt.
+        </p>
         <h2 id="google-docs">Kiểm tra trích dẫn trong Google Docs</h2>
         <p>
           Bản dùng trong Google Docs đọc tài liệu bạn đang mở và chỉ gửi danh sách nguồn tới web này để tra trong Crossref
@@ -65,7 +73,7 @@ export function PrivacyVi() {
         </ul>
         <h2>Dữ liệu được lưu ở đâu</h2>
         <p>
-          Tài khoản, bình luận, email đăng ký và thống kê của công cụ kiểm tra được lưu ở Supabase, nơi cung cấp cơ sở dữ
+          Tài khoản, bình luận, email đăng ký, thống kê của công cụ kiểm tra và tổng số lần quay lại được lưu ở Supabase, nơi cung cấp cơ sở dữ
           liệu và đăng nhập cho web này.
         </p>
         <h2>Quyền của bạn</h2>

@@ -1,13 +1,14 @@
 // Số liệu Paper Check (lượt kiểm tra, loại kết quả, 👍👎, chia sẻ) và email đăng ký nhận tin.
 // Gói Hobby của Vercel không có sự kiện tuỳ chỉnh, nên số liệu này lưu trong Supabase.
 import { requireAdmin } from "@/lib/admin";
+import { VISIT_GROUPS, type VisitGroup } from "@/lib/check-visits";
 import { formatDate } from "@/lib/format";
 import { PC_COPY_EVENTS, PC_COPY_LABELS, PC_KIND_LABELS, PC_RESULT_LABELS } from "@/lib/paper-check/outcome";
 import { summarizeStats, type PaperCheckStats, type StatRow } from "@/lib/paper-check/stats";
 
 export default async function Stats() {
   const supabase = await requireAdmin();
-  const [week, month, subs, recent] = await Promise.all([
+  const [week, month, subs, recent, runs] = await Promise.all([
     supabase.rpc("paper_check_stats", { p_days: 7 }),
     supabase.rpc("paper_check_stats", { p_days: 30 }),
     supabase.from("subscribers").select("id", { count: "exact", head: true }).is("unsubscribed_at", null),
@@ -17,6 +18,7 @@ export default async function Stats() {
       .is("unsubscribed_at", null)
       .order("created_at", { ascending: false })
       .limit(50),
+    supabase.from("check_run_counts").select("day, visit_group, n").gte("day", dayAgo(29)),
   ]);
 
   if (week.error || month.error) {
@@ -64,6 +66,15 @@ export default async function Stats() {
         </tbody>
       </table>
 
+      <h2 className="sub">Returning visitors</h2>
+      {runs.error ? (
+        <div className="empty">
+          Not counted yet. Run <code>supabase/migrations/010_check_run_counts.sql</code> in the Supabase SQL Editor.
+        </div>
+      ) : (
+        <ReturnTable rows={(runs.data ?? []) as RunRow[]} />
+      )}
+
       <h2 className="sub">Results, last 30 days</h2>
       <ResultTable stats={m} />
 
@@ -94,6 +105,43 @@ export default async function Stats() {
       ) : (
         <div className="empty">No sign-ups yet.</div>
       )}
+    </>
+  );
+}
+
+type RunRow = { day: string; visit_group: VisitGroup; n: number };
+
+// Ngày theo UTC, giống cột "day" trong check_run_counts
+function dayAgo(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+}
+
+const GROUP_LABELS: Record<VisitGroup, string> = { "1": "1st day", "2": "2nd day", "3+": "3rd day or later" };
+
+function ReturnTable({ rows }: { rows: RunRow[] }) {
+  const weekStart = dayAgo(6);
+  const sum = (group: VisitGroup, from = "") =>
+    rows.reduce((total, r) => (r.visit_group === group && r.day >= from ? total + r.n : total), 0);
+  return (
+    <>
+      <table className="stats">
+        <thead>
+          <tr>
+            <th scope="col">Pressed Check on their</th>
+            <th scope="col">Last 7 days</th>
+            <th scope="col">Last 30 days</th>
+          </tr>
+        </thead>
+        <tbody>
+          {VISIT_GROUPS.map((g) => (
+            <Row key={g} label={GROUP_LABELS[g]} a={sum(g, weekStart)} b={sum(g)} />
+          ))}
+        </tbody>
+      </table>
+      <p className="meta">
+        Each browser counts at most once a day. Examples are left out. To leave out your own browser, open{" "}
+        <a href="/?me=1">the homepage with ?me=1</a> once in it.
+      </p>
     </>
   );
 }
