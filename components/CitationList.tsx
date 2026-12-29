@@ -1,39 +1,48 @@
 "use client";
-// Danh mục tài liệu kiểu APA 7th dưới bảng kết quả, với nút "Copy as APA 7th".
+// Danh mục tài liệu theo kiểu đang chọn, với nút "Copy as APA 7th" (hoặc MLA 9, Harvard).
 import { BooksLeftOut } from "@/components/BooksLeftOut";
+import { useCitationStyle } from "@/components/CitationStyle";
 import { CitationLine, CopyButton } from "@/components/CopyCitation";
 import { useT } from "@/components/LocaleProvider";
-import { apaList, type ApaListResult } from "@/lib/paper-check/cite-apa";
+import { citationList, countLeftOut, sameInText } from "@/lib/paper-check/cite-list";
 import { citationsHtml, citationText } from "@/lib/paper-check/cite-parts";
-import { sameInText } from "@/lib/paper-check/cite-harvard";
+import { STYLES } from "@/lib/paper-check/cite-styles";
+import type { PcEvent } from "@/lib/paper-check/outcome";
 import type { RefResult } from "@/lib/paper-check/reference-lookup";
 
-const countOut = (o: ApaListResult["leftOut"]) => Object.values(o).reduce((a, b) => a + b, 0);
+type Props = { results: RefResult[]; record: (event: PcEvent) => () => void };
 
-export function ApaCopyButton({ results, onCopied }: { results: RefResult[]; onCopied?: () => void }) {
+export function CopyListButton({ results, record }: Props) {
   const t = useT();
-  const { items, leftOut } = apaList(results);
+  const { style } = useCitationStyle();
+  const { name, heading, copyListEvent } = STYLES[style];
+  const { items, leftOut } = citationList(results, style);
   if (!items.length) return null;
   const n = items.length;
-  const out = countOut(leftOut);
+  const out = countLeftOut(leftOut);
   const citations = items.map((i) => i.citation);
+  const title = heading(t, n);
+  const top = title.copy ? title.text : undefined;
   return (
     <CopyButton
-      label={t("Copy as APA 7th", "Sao chép APA 7th")}
-      text={citations.map(citationText).join("\n")}
-      html={citationsHtml(citations)}
+      key={style} // đổi kiểu thì câu "Đã sao chép" của kiểu cũ biến mất
+      label={t(`Copy as ${name}`, `Sao chép ${name}`)}
+      text={[...(top ? [top] : []), ...citations.map(citationText)].join("\n")}
+      html={citationsHtml(citations, top)}
       copied={t(
         `Copied ${n} ${n === 1 ? "reference" : "references"}.${out ? ` ${out} left out.` : ""}`,
         `Đã sao chép ${n} trích dẫn.${out ? ` Bỏ ra ${out} nguồn.` : ""}`,
       )}
-      onCopied={onCopied}
+      onCopied={record(copyListEvent)}
     />
   );
 }
 
-export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?: () => void }) {
+export function CitationList({ results, record }: Props) {
   const t = useT();
-  const { items, duplicates, leftOut } = apaList(results);
+  const { style } = useCitationStyle();
+  const { heading, remind, sameInText: sameNote } = STYLES[style];
+  const { items, duplicates, leftOut } = citationList(results, style);
   if (!items.length) return null;
 
   const toCheck = items.filter((i) => i.check).length;
@@ -49,12 +58,13 @@ export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?
       ),
     leftOut.unsafe &&
       t(`${leftOut.unsafe} without a clear match or enough data`, `${leftOut.unsafe} chưa rõ là bài nào hoặc thiếu dữ liệu`),
+    leftOut.toCheck && t(`${leftOut.toCheck} marked “Check this”`, `${leftOut.toCheck} cần xem lại`),
     leftOut.error && t(`${leftOut.error} could not be checked`, `${leftOut.error} chưa kiểm tra được`),
   ].filter(Boolean);
 
   return (
     <section className="box cite-all">
-      <h3>{t("Your APA 7th reference list", "Danh mục tài liệu tham khảo kiểu APA 7th")}</h3>
+      <h3>{heading(t, items.length).text}</h3>
       {why.length ? (
         <p className="pc-detail">
           {t("Left out", "Đã bỏ ra")}: {why.join(", ")}.
@@ -85,7 +95,7 @@ export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?
       ) : null}
       <div className="cite-list">
         {items.map(({ citation, check }) => (
-          <div key={citation.doi} className="cite-item">
+          <div key={citation.doi || citation.sort} className="cite-item">
             <CitationLine citation={citation} />
             {check || citation.notes.length ? (
               <ul className="cite-notes">
@@ -102,17 +112,10 @@ export function ApaList({ results, onCopied }: { results: RefResult[]; onCopied?
           </div>
         ))}
       </div>
-      <ApaCopyButton results={results} onCopied={onCopied} />
-      <p className="pc-detail cite-remind">
-        {t("Check capital letters and italics before you submit.", "Bạn kiểm tra lại chữ hoa và chữ in nghiêng trước khi nộp bài.")}
-      </p>
+      <CopyListButton results={results} record={record} />
+      {remind ? <p className="pc-detail cite-remind">{remind(t)}</p> : null}
       {same.length ? (
-        <p className="pc-detail">
-          {t(
-            `More than one reference would be cited as ${same.join(" and ")}. If the authors are the same, add a, b, c after the year.`,
-            `Có nhiều nguồn cùng được trích là ${same.join(" và ")}. Nếu cùng tác giả, bạn thêm a, b, c sau năm.`,
-          )}
-        </p>
+        <p className="pc-detail">{sameNote(t, same)}</p>
       ) : null}
     </section>
   );

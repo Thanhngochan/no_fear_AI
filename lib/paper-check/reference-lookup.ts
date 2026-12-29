@@ -5,9 +5,8 @@
 import { translator, type Locale } from "../i18n";
 import { paperAbstract, type PaperAbstract } from "./abstract";
 import { buildReport, type Report } from "./analyze";
-import { apaCitation, type ApaCitation } from "./cite-apa";
+import { citeAll, type Citations } from "./cite-all";
 import { bibtexEntry } from "./cite-bibtex";
-import { harvardCitation, type HarvardCitation } from "./cite-harvard";
 import { fullTitle } from "./cite-source";
 import { MATCH_THRESHOLD } from "./match";
 import { findBook, type BookResult } from "./open-library";
@@ -47,9 +46,8 @@ export type RefResult = {
   notes: string[];
   book?: boolean; // tìm thấy nhờ Open Library: chưa viết được trích dẫn, người dùng tự thêm vào danh mục
   links?: SelfCheck["links"]; // nơi để tự kiểm tra ("unsupported", "not_found"), hoặc trang của cuốn sách trên Open Library
-  citation?: HarvardCitation;
-  apa?: ApaCitation; // có trong cùng những trường hợp như `citation`
-  bibtex?: string; // một mục BibTeX cho Zotero, cũng cùng những trường hợp đó
+  citations?: Citations; // cùng một nguồn viết theo từng kiểu (cite-styles.ts)
+  bibtex?: string; // một mục BibTeX cho Zotero, có trong cùng những trường hợp như `citations`
   abstract?: PaperAbstract; // chỉ có khi status là "found" và nguồn cho phép hiện
 };
 
@@ -121,8 +119,7 @@ function withCitation(
   return {
     ...result,
     abstract: (result.status === "found" && paperAbstract(report.doi, cr, oa, locale)) || undefined,
-    citation: harvardCitation(report.doi, cr, oa, locale) ?? undefined,
-    apa: apaCitation(report.doi, cr, oa, locale) ?? undefined,
+    citations: citeAll(report.doi, cr, oa, locale) ?? undefined,
     bibtex: bibtexEntry(report.doi, cr, oa) ?? undefined,
   };
 }

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bibtexEntry, bibtexFile } from "./cite-bibtex";
-import { apaCitation } from "./cite-apa";
+import { cite } from "./cite-all";
 import type { CrossrefWork, OpenAlexWork } from "./sources";
 
 const none = { status: "missing" } as const;
@@ -90,7 +90,7 @@ test("BibTeX, loại tài liệu: chương sách, hội nghị, sách, báo cáo
 
 test("File BibTeX: cùng nguồn với danh mục APA, bỏ nguồn bịa và bài bị rút, đếm đúng số nguồn bị bỏ", () => {
   const cited = (doi: string, w: Partial<CrossrefWork>) => ({
-    apa: apaCitation(doi, ok(doi, w), none) ?? undefined,
+    citations: { apa: cite("apa", doi, ok(doi, w), none) ?? undefined },
     bibtex: bibtexEntry(doi, ok(doi, w), none) ?? undefined,
   });
   const file = bibtexFile([

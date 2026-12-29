@@ -23,8 +23,8 @@ export function HowItWorks() {
         </li>
         <li>
           {t(
-            "Compare your sentence with the source's summary, fix it, then copy your list in APA 7th or Harvard.",
-            "Đối chiếu câu bạn viết với tóm tắt của nguồn, sửa lại nếu cần, rồi sao chép danh mục theo APA 7th hoặc Harvard.",
+            "Compare your sentence with the source's summary, fix it, then copy your list in APA 7th, MLA 9 or Harvard.",
+            "Đối chiếu câu bạn viết với tóm tắt của nguồn, sửa lại nếu cần, rồi sao chép danh mục theo APA 7th, MLA 9 hoặc Harvard.",
           )}
         </li>
       </ol>

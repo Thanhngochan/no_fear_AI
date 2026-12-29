@@ -68,6 +68,7 @@ export type CrossrefWork = {
   "edition-number"?: string;
   "publisher-location"?: string;
   degree?: string[];
+  language?: string; // "en", "vi"... do nhà xuất bản gửi, có khi thiếu
   "is-referenced-by-count"?: number;
   "updated-by"?: CrossrefUpdate[];
   "update-to"?: CrossrefUpdate[];
@@ -101,6 +102,7 @@ export type OpenAlexWork = {
   doi?: string | null;
   display_name?: string | null;
   publication_year?: number | null;
+  language?: string | null;
   type?: string;
   is_retracted?: boolean;
   is_paratext?: boolean;

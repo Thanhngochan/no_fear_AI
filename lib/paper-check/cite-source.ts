@@ -1,14 +1,15 @@
 // Đọc bản ghi của Crossref/OpenAlex thành một dạng chung (Source) để viết trích dẫn.
-// Dùng chung cho Harvard (cite-harvard.ts), APA 7th (cite-apa.ts) và file cho Zotero (cite-bibtex.ts): luôn cùng một dữ liệu.
+// Dùng chung cho mọi kiểu trích dẫn (cite-all.ts) và file cho Zotero (cite-bibtex.ts): luôn cùng một dữ liệu.
 // Hàm thuần, không gọi mạng. Thiếu dữ liệu thì ghi vào `notes`, không tự đoán.
 import type { Translate } from "../i18n";
 import { cleanText, SMALL_WORDS, venueCase } from "./text";
-import { readVietnameseNames, type RawName, type VietnameseName } from "./vietnamese";
+import { isVietnameseText, readVietnameseNames, type RawName, type VietnameseName } from "./vietnamese";
 import { crossrefName, openAlexName } from "./first-author";
 import type { CrossrefPerson, CrossrefWork, DateParts, Fetched, OpenAlexWork } from "./sources";
 
-// tổ chức: chỉ có family; suffix = "Jr."; given = tên đầy đủ, chỉ dùng cho file Zotero (cite-bibtex.ts)
-export type Person = { family: string; initials: string; given?: string; suffix?: string };
+// tổ chức: chỉ có family; suffix = "Jr."; given = tên đầy đủ, dùng cho MLA và file Zotero
+// surnameFirst: bài tiếng Việt, tên in trên bài vốn đã để họ đứng trước (MLA không đảo và không thêm dấu phẩy)
+export type Person = { family: string; initials: string; given?: string; suffix?: string; surnameFirst?: true };
 
 export type Kind = "journal" | "chapter" | "conference" | "book" | "thesis" | "preprint";
 
@@ -19,6 +20,7 @@ export type Source = {
   editors: Person[];
   year?: number;
   title: string;
+  language?: string; // mã như "en", "fr": tên bài không phải tiếng Anh thì MLA giữ nguyên chữ hoa
   container?: string;
   volume?: string;
   issue?: string;
@@ -28,7 +30,7 @@ export type Source = {
   publisher?: string;
   place?: string;
   degree?: string;
-  doi: string;
+  doi: string; // "" = không có DOI
   notes: string[];
 };
 
@@ -66,6 +68,9 @@ const PARTICLES = new Set(["van", "von", "der", "den", "de", "da", "di", "du", "
 
 // OpenAlex chỉ có tên đầy đủ: lấy từ cuối làm họ, kèm các từ nối đứng trước ("van der Berg")
 export function splitFullName(name: string): Person | null {
+  // "Youmans, Elizabeth M": có nơi ghi họ trước, ngăn bằng dấu phẩy
+  const [, last, first] = cleanText(name).match(/^([^,]+),\s*([^,]+)$/) ?? [];
+  if (first && !/^(?:Jr|Sr|[IVX]+)\.?$/i.test(first)) return { family: last, initials: initialsOf(first), given: first };
   const words = cleanText(name).split(" ").filter(Boolean);
   if (!words.length) return null;
   let at = words.length - 1;
@@ -87,7 +92,8 @@ function readPeople<T>(list: T[], raw: (x: T) => RawName, plain: (x: T) => Perso
         `Cơ sở dữ liệu không cho biết rõ đâu là họ trong tên: ${unsure.join("; ")}. Bạn so lại tên với bài gốc nhé.`,
       ));
   }
-  return list.map((x, i) => (names[i]?.sure ? fromVietnamese(names[i]) : plain(x))).filter(present);
+  const surnameFirst = isVietnameseText(title) ? { surnameFirst: true as const } : {};
+  return list.map((x, i) => (names[i]?.sure ? { ...fromVietnamese(names[i]), ...surnameFirst } : plain(x))).filter(present);
 }
 
 const present = <T>(x: T | null | undefined): x is T => x !== null && x !== undefined;
@@ -166,6 +172,7 @@ function readCrossref(doi: string, c: CrossrefWork, t: Translate): Source | null
     editors: people(c.editor),
     year: print ?? online,
     title,
+    language: tidy(c.language),
     container: tidy(c["container-title"]?.[0]) ?? tidy(c.institution?.[0]?.name),
     volume: tidy(c.volume),
     issue: tidy(c.issue),
@@ -198,6 +205,7 @@ function readOpenAlex(doi: string, o: OpenAlexWork, t: Translate): Source | null
     authors: readPeople(o.authorships ?? [], openAlexName, (a) => splitFullName(a.author?.display_name ?? ""), title, notes, t),
     editors: [],
     title,
+    language: tidy(o.language),
     notes,
   };
   if (/^10\.48550\/arxiv\./i.test(doi)) {

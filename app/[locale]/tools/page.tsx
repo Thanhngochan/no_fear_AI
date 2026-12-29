@@ -32,8 +32,8 @@ export default async function ToolsPage() {
       href: "/tools/reference-check",
       name: t("Reference Check", "Kiểm tra trích dẫn"),
       blurb: t(
-        "Paste your essay or just the reference list. See which sources were found, which were retracted, which can't be found, and which citations have no source. Copy the ones we found in APA 7th or Harvard.",
-        "Dán toàn bộ bài viết, hoặc chỉ danh mục tài liệu tham khảo. Xem nguồn nào tìm thấy, bài nào đã bị rút lại, nguồn nào không tìm thấy, và trích dẫn nào còn thiếu nguồn. Sao chép được các nguồn tìm thấy theo APA 7th hoặc Harvard.",
+        "Paste your essay or just the reference list. See which sources were found, which were retracted, which can't be found, and which citations have no source. Copy the ones we found in APA 7th, MLA 9 or Harvard.",
+        "Dán toàn bộ bài viết, hoặc chỉ danh mục tài liệu tham khảo. Xem nguồn nào tìm thấy, bài nào đã bị rút lại, nguồn nào không tìm thấy, và trích dẫn nào còn thiếu nguồn. Sao chép được các nguồn tìm thấy theo APA 7th, MLA 9 hoặc Harvard.",
       ),
       spine: "s-ai-learning",
     },

@@ -24,10 +24,10 @@ const PHRASES =
   /\b(?:United (?:States|Kingdom|Nations|Arab Emirates)|New (?:Zealand|York|South Wales|Delhi|Guinea)|(?:North|South|Latin|Central) (?:America|Africa|Asia|Korea|Australia)n?|Hong Kong|Saudi Arabian?|Sri Lankan?|Viet Nam|Ho Chi Minh(?: City)?|Middle East(?:ern)?|Torres Strait(?: Islanders?)?|European Union|World Health Organization|World Bank|(?:First|Second) World War|World War|Cold War|Great (?:Britain|Depression|Barrier Reef)|Western Australian?|Los Angeles|San Francisco|Silicon Valley|Monte Carlo)\b/g;
 
 // Từ này mở đầu tên bài hoặc phụ đề? APA viết hoa sau dấu hai chấm, gạch ngang dài và dấu kết câu
-const STARTS = /(?:^|[:?!]\s+|—\s*|\s[–-]\s+)["'“”‘’([¿¡]*$/;
-const PLAIN = /^\p{Lu}\p{Ll}+(?:['’]\p{Ll}+)?$/u; // "Learning", "Children's", không phải "DNA" hay "McDonald"
+export const STARTS = /(?:^|[:?!]\s+|—\s*|\s[–-]\s+)["'“”‘’([¿¡]*$/;
+export const PLAIN = /^\p{Lu}\p{Ll}+(?:['’]\p{Ll}+)?$/u; // "Learning", "Children's", không phải "DNA" hay "McDonald"
 
-const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+export const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 // Tên bài tiếng Việt: tên riêng theo danh sách ở vietnamese-title.ts. Tên nước ngoài thì dùng chung NAMES,
 // trừ từ ngắn trùng với tiếng Việt ("thai nhi")
@@ -42,9 +42,11 @@ function vietnamese(title: string, shouting: boolean): string {
   return capitaliseVietnameseNames(lower).replace(/\p{L}[\p{L}\p{N}]*/gu, (w, at: number, all: string) => (STARTS.test(all.slice(0, at)) ? capital(w) : w));
 }
 
+// Cả tên viết hoa ("DEEP LEARNING IN SCHOOLS")
+export const isShouting = (title: string) => !/\p{Ll}/u.test(title) && (title.match(/\p{Lu}{4,}/gu)?.length ?? 0) >= 2;
+
 export function sentenceCase(title: string): { text: string; changed: boolean } {
-  // Cả tên viết hoa ("DEEP LEARNING IN SCHOOLS"): không còn phân biệt được chữ viết tắt
-  const shouting = !/\p{Ll}/u.test(title) && (title.match(/\p{Lu}{4,}/gu)?.length ?? 0) >= 2;
+  const shouting = isShouting(title); // không còn phân biệt được chữ viết tắt
   const source = shouting ? title.toLowerCase().replace(/\p{L}+/gu, (w) => capital(w)) : title;
   const lower = shouting || looksTitleCase(title);
   if (isVietnameseText(title)) {

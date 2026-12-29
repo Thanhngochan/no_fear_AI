@@ -5,20 +5,9 @@
 // Loại tài liệu mà hướng dẫn không nhắc tới (bài hội nghị đã in, preprint) thì dựa trên mẫu gần nhất,
 // như chính hướng dẫn khuyên trong phần FAQ.
 // Hàm thuần, không gọi mạng. Thiếu dữ liệu thì ghi vào `notes`, không tự đoán.
-import { translator, type Locale, type Translate } from "../i18n";
-import { citationText, mergeParts, type CitePart } from "./cite-parts";
-import { looksTitleCase, ordinal, readSource, type Person, type Source } from "./cite-source";
-import type { CrossrefWork, Fetched, OpenAlexWork } from "./sources";
-
-export const UNSW_HARVARD_URL =
-  "https://www.unsw.edu.au/student/managing-your-studies/academic-skills-support/toolkit/referencing/harvard";
-
-export type HarvardCitation = {
-  doi: string;
-  parts: CitePart[]; // dòng trong danh mục tài liệu (reference list)
-  inText: string; // trích dẫn trong bài, ví dụ "(LeCun, Bengio & Hinton 2015)"
-  notes: string[]; // điều người dùng cần tự xem lại
-};
+import type { Translate } from "../i18n";
+import { citationText, mergeParts, type Citation, type CitePart } from "./cite-parts";
+import { looksTitleCase, ordinal, type Person, type Source } from "./cite-source";
 
 function joinNames(names: string[], last: string): string {
   return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${last} ${names[names.length - 1]}`;
@@ -33,7 +22,7 @@ const editorNames = (people: Person[]) => joinNames(people.map((p) => `${p.initi
 
 // ---------- Viết trích dẫn ----------
 
-function write(s: Source, t: Translate): HarvardCitation {
+export function writeHarvard(s: Source, t: Translate): Citation {
   const notes = [...s.notes];
   const year = s.year ? String(s.year) : "n.d.";
   const edited = s.kind === "book" && !s.authors.length && s.editors.length > 0;
@@ -118,7 +107,7 @@ function write(s: Source, t: Translate): HarvardCitation {
       ));
       break;
   }
-  add(`DOI:${s.doi}`);
+  add(s.doi && `DOI:${s.doi}`);
 
   if (!people.length) notes.push(t(
         "No author in the database, so the title comes first. Add the author if the source names one.",
@@ -145,37 +134,10 @@ function write(s: Source, t: Translate): HarvardCitation {
   const head: CitePart[] = people.length
     ? [{ text: `${listNames(people)}${edited ? ` (${people.length > 1 ? "eds" : "ed."})` : ""} ${year}, ` }, title]
     : [title, { text: ` ${year}` }];
-  const parts = [...head, ...rest.flatMap((r) => [{ text: ", " }, ...r]), { text: "." }];
+  const parts = mergeParts([...head, ...rest.flatMap((r) => [{ text: ", " }, ...r]), { text: "." }]);
 
   const surnames = people.map((p) => p.family);
   const who = !people.length ? s.title : surnames.length > 3 ? `${surnames[0]} et al.` : joinNames(surnames, "&");
-  return { doi: s.doi, parts: mergeParts(parts), inText: `(${who} ${year})`, notes };
-}
-
-// null = loại tài liệu này chưa viết trích dẫn tự động được (ví dụ dataset)
-export function harvardCitation(
-  doi: string,
-  cr: Fetched<CrossrefWork>,
-  oa: Fetched<OpenAlexWork>,
-  locale: Locale = "en", // chỉ đổi ngôn ngữ của ghi chú; trích dẫn luôn theo mẫu tiếng Anh của UNSW
-): HarvardCitation | null {
-  const t = translator(locale);
-  const source = readSource(doi, cr, oa, t);
-  return source && write(source, t);
-}
-
-// ---------- Dùng khi copy ----------
-
-// Danh mục tài liệu: bỏ bài trùng, xếp theo ABC
-export function referenceList(list: HarvardCitation[]): HarvardCitation[] {
-  const byDoi = new Map(list.map((c) => [c.doi.toLowerCase(), c]));
-  const key = (c: HarvardCitation) => citationText(c).replace(/^['\s]+/, "");
-  return [...byDoi.values()].sort((a, b) => key(a).localeCompare(key(b), "en", { sensitivity: "base" }));
-}
-
-// Các trích dẫn trong bài bị trùng nhau (cùng tác giả, cùng năm): cần thêm a, b, c sau năm
-export function sameInText(list: { inText: string }[]): string[] {
-  const count = new Map<string, number>();
-  for (const c of list) count.set(c.inText, (count.get(c.inText) ?? 0) + 1);
-  return [...count].filter(([, n]) => n > 1).map(([t]) => t);
+  const sort = citationText({ parts }).replace(/^['\s]+/, "");
+  return { doi: s.doi, parts, sort, inText: `(${who} ${year})`, notes };
 }

@@ -1,7 +1,8 @@
 // Bộ test cố định cho trích dẫn Harvard. Mẫu đúng lấy từ hướng dẫn Harvard của UNSW. Chạy: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { harvardCitation, referenceList, sameInText } from "./cite-harvard";
+import { cite } from "./cite-all";
+import { citationList, sameInText } from "./cite-list";
 import { citationsHtml, citationText } from "./cite-parts";
 import { arxivYear, initialsOf, looksTitleCase, splitFullName } from "./cite-source";
 import type { CrossrefWork, Fetched, OpenAlexWork } from "./sources";
@@ -10,7 +11,7 @@ const none = { status: "missing" } as const;
 const date = (y: number) => ({ "date-parts": [[y]] });
 
 function fromCrossref(doi: string, w: Partial<CrossrefWork>) {
-  const c = harvardCitation(doi, { status: "ok", data: { DOI: doi, ...w } }, none);
+  const c = cite("harvard", doi, { status: "ok", data: { DOI: doi, ...w } }, none);
   assert.ok(c);
   return c;
 }
@@ -172,7 +173,7 @@ test("arXiv: năm lấy từ mã, ghi là preprint, không dùng năm của bả
       authorships: ["Ashish Vaswani", "Noam Shazeer", "Aidan N. Gomez", "Łukasz Kaiser"].map((n) => ({ author: { display_name: n } })),
     },
   };
-  const c = harvardCitation("10.48550/arxiv.1706.03762", none, oa);
+  const c = cite("harvard", "10.48550/arxiv.1706.03762", none, oa);
   assert.ok(c);
   assert.equal(
     citationText(c),
@@ -181,13 +182,13 @@ test("arXiv: năm lấy từ mã, ghi là preprint, không dùng năm của bả
   assert.equal(c.inText, "(Vaswani et al. 2017)");
   assert.ok(c.notes.some((n) => n.includes("sentence case")));
   // DOI thường mà bản ghi OpenAlex là của bài khác: không viết trích dẫn
-  assert.equal(harvardCitation("10.1/preprint", none, oa), null);
+  assert.equal(cite("harvard", "10.1/preprint", none, oa), null);
   assert.equal(arxivYear("10.48550/arxiv.hep-th/9901001"), 1999);
   assert.equal(arxivYear("10.48550/arxiv.cond-mat/0102536"), 2001);
 });
 
 test("Loại không hỗ trợ (dataset) thì không có trích dẫn", () => {
-  assert.equal(harvardCitation("10.1/d", { status: "ok", data: { DOI: "10.1/d", type: "dataset", title: ["Data"] } }, none), null);
+  assert.equal(cite("harvard", "10.1/d", { status: "ok", data: { DOI: "10.1/d", type: "dataset", title: ["Data"] } }, none), null);
 });
 
 test("Tên viết tắt và tách họ", () => {
@@ -197,6 +198,7 @@ test("Tên viết tắt và tách họ", () => {
   assert.equal(initialsOf("SR"), "SR");
   assert.equal(initialsOf(""), "");
   assert.deepEqual(splitFullName("Jan van der Berg"), { family: "van der Berg", initials: "J", given: "Jan" });
+  assert.deepEqual(splitFullName("Youmans, Elizabeth M"), { family: "Youmans", initials: "EM", given: "Elizabeth M" });
   assert.deepEqual(splitFullName("Plato"), { family: "Plato", initials: "" });
 });
 
@@ -209,7 +211,8 @@ test("Nhận ra tên bài viết hoa kiểu tiêu đề", () => {
 test("Danh mục: xếp ABC, bỏ trùng, giữ chữ nghiêng và không cho chèn HTML", () => {
   const make = (doi: string, family: string, title: string) =>
     fromCrossref(doi, { type: "journal-article", title: [title], author: [{ given: "A", family }], "container-title": ["J & K"], issued: date(2020) });
-  const list = referenceList([make("10.1/b", "Zhu", "Second"), make("10.1/a", "adams", "First &lt;script&gt;"), make("10.1/B", "Zhu", "Second")]);
+  const found = [make("10.1/b", "Zhu", "Second"), make("10.1/a", "adams", "First &lt;script&gt;"), make("10.1/B", "Zhu", "Second")];
+  const list = citationList(found.map((harvard) => ({ status: "found", citations: { harvard } })), "harvard").items.map((i) => i.citation);
   assert.deepEqual(list.map((c) => c.doi), ["10.1/a", "10.1/B"]);
   const html = citationsHtml(list);
   assert.ok(html.includes("<i>J &amp; K</i>"));

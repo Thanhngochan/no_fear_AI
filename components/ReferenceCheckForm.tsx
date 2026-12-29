@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { translator } from "@/lib/i18n";
 import { useLocale } from "@/components/LocaleProvider";
 import { CheckResults } from "@/components/CheckResults";
+import { CitationStyleProvider } from "@/components/CitationStyle";
 import { StartPicker } from "@/components/StartPicker";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { checkReferenceList } from "@/app/[locale]/tools/reference-check/actions";
@@ -266,12 +267,14 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
         ) : null}
         {picker ? <StartPicker key={picker.text} text={picker.text} guess={picker.guess} onCheck={(split, allowed) => void check(split, allowed)} /> : null}
         {run ? (
-          <CheckResults
-            {...run}
-            busy={pending}
-            onRetry={() => void check(run.split, run.allowed, run)}
-            onAllow={(more) => void check(run.split, new Set([...run.allowed, ...more]), run)}
-          />
+          <CitationStyleProvider>
+            <CheckResults
+              {...run}
+              busy={pending}
+              onRetry={() => void check(run.split, run.allowed, run)}
+              onAllow={(more) => void check(run.split, new Set([...run.allowed, ...more]), run)}
+            />
+          </CitationStyleProvider>
         ) : null}
       </div>
     </>

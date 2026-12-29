@@ -1,16 +1,18 @@
 // Bộ test cố định cho trích dẫn APA 7th. Mẫu đúng theo ví dụ trên apastyle.apa.org. Chạy: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apaAuthors, apaCitation, apaList, type ApaCitation } from "./cite-apa";
-import { citationsHtml, citationText } from "./cite-parts";
+import { cite as citeAs } from "./cite-all";
+import { apaAuthors } from "./cite-apa";
+import { citationList, type Listable } from "./cite-list";
+import { citationsHtml, citationText, type Citation } from "./cite-parts";
 import { sentenceCase } from "./sentence-case";
 import type { CrossrefWork, Fetched, OpenAlexWork } from "./sources";
 
 const none = { status: "missing" } as const;
 const date = (y: number) => ({ "date-parts": [[y]] });
 
-function cite(doi: string, w: Partial<CrossrefWork>): ApaCitation {
-  const c = apaCitation(doi, { status: "ok", data: { DOI: doi, ...w } }, none);
+function cite(doi: string, w: Partial<CrossrefWork>): Citation {
+  const c = citeAs("apa", doi, { status: "ok", data: { DOI: doi, ...w } }, none);
   assert.ok(c);
   return c;
 }
@@ -25,7 +27,9 @@ const article = (w: Partial<CrossrefWork>): Partial<CrossrefWork> => ({
   issued: date(2020),
   ...w,
 });
-const italics = (c: ApaCitation) => c.parts.filter((p) => p.italic).map((p) => p.text);
+const apaList = (list: { status: Listable["status"]; apa?: Citation; book?: boolean }[]) =>
+  citationList(list.map(({ apa, ...r }) => ({ ...r, citations: apa && { apa } })), "apa");
+const italics = (c: Citation) => c.parts.filter((p) => p.italic).map((p) => p.text);
 
 test("APA, một tác giả: tạp chí và số tập in nghiêng, trang nối bằng gạch ngang dài, link DOI không có dấu chấm cuối", () => {
   const c = cite("10.1/one", article({}));
@@ -141,11 +145,11 @@ test("APA, sách, chương sách, bài hội nghị, luận văn, arXiv", () => 
     status: "ok",
     data: { display_name: "Attention Is All You Need", publication_year: 2025, authorships: [{ author: { display_name: "Ashish Vaswani" } }, { author: { display_name: "Aidan N. Gomez" } }] },
   };
-  const arxiv = apaCitation("10.48550/arxiv.1706.03762", none, oa);
+  const arxiv = citeAs("apa", "10.48550/arxiv.1706.03762", none, oa);
   assert.ok(arxiv);
   assert.equal(citationText(arxiv), "Vaswani, A., & Gomez, A. N. (2017). Attention is all you need. arXiv. https://doi.org/10.48550/arXiv.1706.03762");
   assert.deepEqual(italics(arxiv), ["Attention is all you need."]);
-  assert.equal(apaCitation("10.1/d", { status: "ok", data: { DOI: "10.1/d", type: "dataset", title: ["Data"] } }, none), null);
+  assert.equal(citeAs("apa", "10.1/d", { status: "ok", data: { DOI: "10.1/d", type: "dataset", title: ["Data"] } }, none), null);
 });
 
 test("Danh mục APA: có Found và Check this, bỏ nguồn bịa và bài bị rút, đếm đúng số nguồn bị bỏ", () => {
@@ -164,7 +168,7 @@ test("Danh mục APA: có Found và Check this, bỏ nguồn bịa và bài bị
   ]);
   assert.deepEqual(list.items.map((i) => [i.citation.doi.toLowerCase(), i.check]), [["10.1/a", true], ["10.1/b", false]]);
   assert.equal(list.duplicates, 1);
-  assert.deepEqual(list.leftOut, { notFound: 1, retracted: 1, unsupported: 1, error: 1, books: 1, unsafe: 1 });
+  assert.deepEqual(list.leftOut, { notFound: 1, retracted: 1, unsupported: 1, error: 1, books: 1, unsafe: 1, toCheck: 0 });
 });
 
 test("Danh mục APA: xếp theo họ tác giả đầu, rồi một tác giả trước nhiều tác giả, rồi năm", () => {

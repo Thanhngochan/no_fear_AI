@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { translator } from "../i18n";
-import { apaCitation } from "./cite-apa";
+import { cite } from "./cite-all";
 import { citationText } from "./cite-parts";
 import { readSource } from "./cite-source";
 import { crossrefFirstAuthor, openAlexFirstAuthor } from "./first-author";
@@ -122,7 +122,7 @@ const missing = { status: "missing" } as const;
 
 test("Năm DOI thật: APA ra đúng họ, và cả bốn cách viết tên đều ra Found", () => {
   for (const x of REAL) {
-    const apa = apaCitation(x.doi, { status: "ok", data: work(x) }, missing)!;
+    const apa = cite("apa", x.doi, { status: "ok", data: work(x) }, missing)!;
     assert.ok(citationText(apa).startsWith(x.apa), citationText(apa));
     const c = { doi: x.doi, title: x.title, year: x.year, ...crossrefFirstAuthor(x.authors, x.title) };
     for (const who of x.cited) {

@@ -40,6 +40,11 @@ export function PrivacyVi() {
           bạn gõ, tài khoản hay bất kỳ mã nhận dạng nào đều không được gửi kèm, và địa chỉ IP của bạn không được lưu. &quot;Thử một ví
           dụ&quot; không được đếm. Muốn xoá hai thứ lưu trên máy, bạn xoá dữ liệu của trang này trong trình duyệt.
         </p>
+        <h2 id="citation-style">Kiểu trích dẫn bạn chọn</h2>
+        <p>
+          Khi bạn chọn kiểu trích dẫn ở trang Kiểm tra trích dẫn (APA, MLA hoặc Harvard), trình duyệt giữ lựa chọn đó ngay
+          trên máy bạn, để lần sau kiểu này được chọn sẵn. Lựa chọn đó không được gửi tới web.
+        </p>
         <h2 id="google-docs">Kiểm tra trích dẫn trong Google Docs</h2>
         <p>
           Bản dùng trong Google Docs đọc tài liệu bạn đang mở và chỉ gửi danh mục tài liệu tham khảo tới web này để tra trong Crossref

@@ -215,7 +215,7 @@ test("Thống kê: cộng đúng lượt kiểm tra, 👍👎, chia sẻ và cop
   assert.equal(s.helpful, 1);
   assert.equal(s.notHelpful, 4);
   assert.equal(s.shares, 1);
-  assert.deepEqual(s.copies, { copy_apa: 3, copy_harvard: 1, copy_harvard_one: 0 });
+  assert.deepEqual(s.copies, { copy_apa: 3, copy_mla: 0, copy_harvard: 1, copy_harvard_one: 0 });
   assert.deepEqual(s.byKind.find((k) => k.kind === "arxiv"), { kind: "arxiv", checks: 2 });
   assert.deepEqual(s.byResult.map((r) => r.result), ["red", "clear", "title_none"]);
 });
