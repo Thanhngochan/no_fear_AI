@@ -20,6 +20,7 @@ import { summarize } from "@/lib/paper-check/list-summary";
 import { isProse } from "@/lib/paper-check/only-references";
 import type { PcEvent, PcResult } from "@/lib/paper-check/outcome";
 import type { RefResult } from "@/lib/paper-check/reference-lookup";
+import type { Compared } from "@/lib/paper-check/references";
 import { MAX_SOURCES, pickSendable, type SplitEssay } from "@/lib/paper-check/split-essay";
 
 type Level = "red" | "caution" | "unknown" | "good";
@@ -122,14 +123,19 @@ export function CheckResults({
       <Group title={t("Not found", "Không tìm thấy")} count={report.notFound.length}>
         {report.notFound.map((r) => (
           <Source key={r.index} row={r} level="red" record={recordCopy}
-            todo={t("“Not found” doesn't always mean fake. Search the title on Google Scholar.", "“Không tìm thấy” chưa có nghĩa là nguồn không có thật. Hãy tìm lại tên bài trên Google Scholar.")} />
+            lead={t("“Not found” doesn't always mean fake.", "“Không tìm thấy” chưa chắc là nguồn giả.")} />
         ))}
       </Group>
       <Group title={t("Check this", "Cần xem lại")} count={report.check.length + report.details.length}>
         {[
           ...report.check.map((r) => (
             <Source key={r.index} row={r} level="caution" record={recordCopy}
-              todo={t("Compare it with the original paper, then correct your list.", "Bạn đối chiếu với bài gốc rồi sửa lại trong danh mục.")} />
+              todo={
+                // Lệch tên bài: bài tìm được có thể là bài khác, nên đừng bảo sửa danh mục theo nó
+                r.result?.compare?.some((c) => c.field === "title" && c.differs)
+                  ? t("If this is not your source, find the right one before you change your list.", "Nếu đây không phải nguồn của bạn, hãy tìm đúng nguồn trước khi sửa danh mục.")
+                  : t("Compare it with the original paper, then correct your list.", "Bạn đối chiếu với bài gốc rồi sửa lại trong danh mục.")
+              } />
           )),
           ...report.details.map((d) => <Citation key={`${d.issue.kind} ${d.issue.label}`} row={d} />),
         ]}
@@ -160,7 +166,7 @@ export function CheckResults({
       <Group title={t("Types we can't check here", "Loại không kiểm tra được")} count={report.unsupported.length}>
         {report.unsupported.map((r) => (
           <Source key={r.index} row={r} level="unknown" record={recordCopy}
-            todo={t("Open the source yourself to make sure it is real.", "Bạn tự mở nguồn này để chắc là có thật.")} />
+            lead={t("Open the source yourself to make sure it is real.", "Bạn tự mở nguồn này để chắc là có thật.")} />
         ))}
       </Group>
 
@@ -186,6 +192,14 @@ export function CheckResults({
         </section>
       ) : null}
 
+      {report.found.length ? (
+        <p className="rc-found-note">
+          {t(
+            "“Found” only means the source is real. It does not mean it is a good source, or that it says what you cite it for.",
+            "“Tìm thấy” chỉ có nghĩa là nguồn có thật, không có nghĩa là nguồn tốt hay bạn đã trích đúng ý.",
+          )}
+        </p>
+      ) : null}
       {report.found.length ? (
         <details className="rc-found">
           <summary>
@@ -298,18 +312,52 @@ function Facts({ row }: { row: SourceRow }) {
   const about = r.match ? [r.match.firstAuthor, r.match.journal, r.match.year].filter(Boolean).join(", ") : "";
   return (
     <>
-      {r.match ? (
+      {r.match && !r.compare ? (
         <p className="pc-detail">
           <strong>{r.status === "found" ? t("Matches:", "Khớp với:") : t("Closest paper found:", "Bài gần nhất tìm được:")}</strong> {r.match.title}
           {about ? ` · ${about}` : ""}
         </p>
       ) : null}
       {r.notes.map((n) => (
-        <p key={n} className="pc-detail">
+        <p key={n} className="pc-detail rc-note">
           {n}
         </p>
       ))}
+      {r.compare ? <Compare rows={r.compare} journal={r.match?.journal} /> : null}
     </>
+  );
+}
+
+// Phần người dùng dán đặt cạnh bài tìm được, đánh dấu đúng dòng bị lệch
+function Compare({ rows, journal }: { rows: Compared[]; journal?: string }) {
+  const t = useT();
+  const names = { title: t("Title", "Tên bài"), author: t("First author", "Tác giả đầu"), year: t("Year", "Năm") };
+  const none = <span className="rc-none">{t("not given", "không có")}</span>;
+  return (
+    <table className="rc-diff">
+      <thead>
+        <tr>
+          <td />
+          <th scope="col">{t("You pasted", "Bạn dán")}</th>
+          <th scope="col">{t("We found", "Tìm được")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.field} className={r.differs ? "off" : undefined}>
+            <th scope="row">
+              {names[r.field]}
+              {r.differs ? <span className="rc-off">{t("differs", "bị lệch")}</span> : null}
+            </th>
+            <td>{r.cited ?? none}</td>
+            <td>
+              {r.found ?? none}
+              {r.field === "title" && journal ? <span className="rc-none"> · {journal}</span> : null}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -333,14 +381,16 @@ function Links({ row }: { row: SourceRow }) {
   );
 }
 
-function Source({ row, level, todo, record }: { row: SourceRow; level: Level; todo: string; record: (event: PcEvent) => () => void }) {
+// lead: câu đứng trước phần giải thích; todo: việc phải làm, đứng sau lý do và bảng so sánh
+function Source({ row, level, lead, todo, record }: { row: SourceRow; level: Level; lead?: string; todo?: string; record: (event: PcEvent) => () => void }) {
   const t = useT();
   return (
     <li className={`pc-signal lv-${level}`}>
       <Raw row={row} />
-      <p className="rc-todo">{todo}</p>
-      {row.uncited ? <p className="pc-detail">{t("Your text never cites this source either.", "Bài viết cũng chưa trích nguồn này.")}</p> : null}
+      {lead ? <p className="rc-todo">{lead}</p> : null}
       <Facts row={row} />
+      {todo ? <p className="rc-todo">{todo}</p> : null}
+      {row.uncited ? <p className="pc-detail">{t("Your text never cites this source either.", "Bài viết cũng chưa trích nguồn này.")}</p> : null}
       <Sentences sentences={row.sentences} />
       <SourceCitation result={row.result!} record={record} />
       <Links row={row} />

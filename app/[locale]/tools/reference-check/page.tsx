@@ -58,18 +58,18 @@ function GuideEn() {
         <h2>How to read the results</h2>
         <ul>
           <li>
-            <strong>Found</strong>: a paper with this title, year and first author exists. It does not prove the paper
-            says what it is cited for. For books, it means Open Library or Crossref lists a book with this title, author
+            <strong>Found</strong>: a paper with this title, year and first author exists. It only means the source is
+            real. It does not mean it is a good source, or that it says what you cite it for. For books, it means Open Library or Crossref lists a book with this title, author
             and year.
           </li>
           <li>
             <strong>Check this</strong>: something differs, for example the year, the first author, or the DOI
             (Digital Object Identifier, a paper&apos;s permanent ID, like <code>10.1038/nature14539</code>) points to a
-            different paper. Compare the details yourself.
+            different paper. Each one shows what you pasted next to what we found, with the part that differs marked.
           </li>
           <li>
             <strong>Not found</strong>: no matching paper in Crossref or OpenAlex. This does not prove that the source is
-            made up, because these databases do not list everything. AI chatbots sometimes invent references like this,
+            made up: it may be a book, a report or a Vietnamese-language source that these databases do not list. AI chatbots sometimes invent references like this,
             so search the title on Google Scholar before you decide.
           </li>
           <li>
@@ -146,16 +146,17 @@ function GuideVi() {
       <h2>Cách đọc kết quả</h2>
       <ul>
         <li>
-          <strong>Tìm thấy</strong>: có một bài đúng tên, năm và tác giả đầu này. Điều đó chưa chứng minh bài nói đúng
-          điều được trích dẫn. Với sách, nghĩa là Open Library hoặc Crossref có cuốn đúng tên, tác giả và năm này.
+          <strong>Tìm thấy</strong>: có một bài đúng tên, năm và tác giả đầu này. Điều đó chỉ có nghĩa là
+          nguồn có thật, không có nghĩa là nguồn tốt hay bạn đã trích đúng ý. Với sách, nghĩa là Open Library hoặc Crossref có cuốn đúng tên, tác giả và năm này.
         </li>
         <li>
           <strong>Cần xem lại</strong>: có chỗ không khớp, ví dụ năm, tác giả đầu, hoặc DOI (Digital Object Identifier, mã
-          định danh cố định của bài, ví dụ <code>10.1038/nature14539</code>) trỏ tới một bài khác. Bạn tự đối chiếu từng chi tiết.
+          định danh cố định của bài, ví dụ <code>10.1038/nature14539</code>) trỏ tới một bài khác. Mỗi nguồn có bảng đặt phần bạn dán cạnh phần
+          tìm được, chỗ lệch được đánh dấu.
         </li>
         <li>
-          <strong>Không tìm thấy</strong>: không có bài nào khớp trong Crossref hay OpenAlex. Điều đó chưa có nghĩa là
-          nguồn không có thật, vì các cơ sở dữ liệu này không có đủ mọi tài liệu. Chatbot AI đôi khi tạo ra trích dẫn kiểu
+          <strong>Không tìm thấy</strong>: không có bài nào khớp trong Crossref hay OpenAlex. Điều đó chưa chắc là
+          nguồn giả: có thể là sách, báo cáo hoặc nguồn tiếng Việt mà các cơ sở dữ liệu này không có. Chatbot AI đôi khi tạo ra trích dẫn kiểu
           này, nên bạn hãy tìm tên bài trên Google Scholar trước khi kết luận.
         </li>
         <li>

@@ -30,7 +30,9 @@ import {
   judgeMatch,
   sameSource,
   scoreCandidate,
+  compareDetails,
   type Candidate,
+  type Compared,
   type MatchJudgement,
   type ParsedReference,
 } from "./references";
@@ -44,6 +46,7 @@ export type RefResult = {
   status: RefStatus;
   match?: Candidate;
   notes: string[];
+  compare?: Compared[]; // chỉ có khi status là "check" hoặc "retracted"
   book?: boolean; // tìm thấy nhờ Open Library: chưa viết được trích dẫn, người dùng tự thêm vào danh mục
   links?: SelfCheck["links"]; // nơi để tự kiểm tra ("unsupported", "not_found"), hoặc trang của cuốn sách trên Open Library
   citations?: Citations; // cùng một nguồn viết theo từng kiểu (cite-styles.ts)
@@ -80,11 +83,19 @@ function candidateFrom(doi: string, report: Report, cr: Fetched<CrossrefWork>, o
 // Bài bị rút (hoặc là thông báo rút bài): ghi rõ, vì đây là điều quan trọng nhất cần biết
 function withFlags(result: RefResult, report: Report, locale: Locale): RefResult {
   if (report.overall.level === "red" && !report.noticeFor) {
-    return { ...result, status: "retracted", notes: [report.overall.reasons[0] ?? translator(locale)("Retracted.", "Đã bị rút lại."), ...result.notes] };
+    // Câu có cả ngày rút bài: "This paper has a retraction notice (2 February 2010)."
+    const why = report.signals.find((s) => s.key === "retraction")?.title ?? report.overall.reasons[0];
+    return { ...result, status: "retracted", notes: [why ?? translator(locale)("Retracted.", "Đã bị rút lại."), ...result.notes] };
   }
   const concern = report.signals.find((s) => s.key === "retraction" && s.level === "caution");
   if (concern) return { ...result, notes: [concern.title, ...result.notes] };
   return result;
+}
+
+// Nguồn bị cảnh báo thì kèm bảng so phần dán vào với bài tìm được
+function withCompare(result: RefResult, ref: ParsedReference): RefResult {
+  if (!result.match || (result.status !== "check" && result.status !== "retracted")) return result;
+  return { ...result, compare: compareDetails(ref, result.match) };
 }
 
 // Crossref hay để phụ đề ở ô riêng, nên tên bài trong bản ghi có thể ngắn hơn tên người dùng dán vào.
@@ -239,8 +250,8 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
       status: "not_found",
       notes: [
         t(
-          `No paper with this title was found in ${listPlaces(papers, "or")}. It may not exist, or it may be a book, report or web page that is not covered there.`,
-          `Không có bài nào mang tên này trong ${listPlaces(papers, "hay")}. Có thể bài không tồn tại, hoặc đây là sách, báo cáo hay trang web mà ở đó không có.`,
+          `No paper with this title was found in ${listPlaces(papers, "or")}.`,
+          `Không có bài nào mang tên này trong ${listPlaces(papers, "hay")}.`,
         ),
         ...(silent
           ? [t(`${silent} did not answer in time, so it was not checked there.`, `${silent} không trả lời kịp, nên chưa tra được ở đó.`)]
@@ -261,7 +272,8 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
   };
 }
 
-// "Not found" có thể do trích dẫn thiếu DOI hoặc viết lệch định dạng, nên chỉ cho người dùng bước tiếp theo
+// "Not found" chưa chắc là nguồn giả: nói rõ có thể là loại nguồn nào, rồi chỉ cách tự tra.
+// Xuống dòng (\n) để web hiện từng bước một; thanh bên Google Docs gộp lại thành một đoạn.
 export function withNextStep(result: RefResult, ref: ParsedReference, locale: Locale): RefResult {
   const t = translator(locale);
   const name = ref.title ?? ref.shortName ?? ref.raw.slice(0, 200);
@@ -285,15 +297,24 @@ export function withNextStep(result: RefResult, ref: ParsedReference, locale: Lo
     ...result,
     notes: [
       ...result.notes,
-      ref.id
-        ? t(
-            "Next step: search the title on Google Scholar. If you can't find it anywhere, don't cite it.",
-            "Bước tiếp theo: tìm tên bài trên Google Scholar. Nếu tìm ở đâu cũng không thấy thì đừng trích dẫn.",
-          )
-        : t(
-            "Next step: try adding the DOI, or search the title on Google Scholar. If you can't find it anywhere, don't cite it.",
-            "Bước tiếp theo: thử thêm DOI, hoặc tìm tên bài trên Google Scholar. Nếu tìm ở đâu cũng không thấy thì đừng trích dẫn.",
-          ),
+      t(
+        "It may be a book, a report or a Vietnamese-language source that these databases do not list.",
+        "Có thể đây là sách, báo cáo hoặc nguồn tiếng Việt mà các cơ sở dữ liệu này không có.",
+      ),
+      [
+        t("How to look it up yourself:", "Cách tự tra:"),
+        t("1. Search the title on Google Scholar.", "1. Tìm tên bài trên Google Scholar."),
+        t(
+          "2. Book or report: search a library catalogue or the publisher's website.",
+          "2. Sách hoặc báo cáo: tìm trong danh mục thư viện hoặc trang của nơi xuất bản.",
+        ),
+        t(
+          "3. Vietnamese source: search the website of the journal or university.",
+          "3. Nguồn tiếng Việt: tìm trên trang của tạp chí hoặc trường đại học.",
+        ),
+        ...(ref.id ? [] : [t("4. If the source has a DOI, add it and check again.", "4. Nếu nguồn có DOI, thêm DOI rồi kiểm tra lại.")]),
+      ].join("\n"),
+      t("If you can't find it anywhere, don't cite it.", "Nếu tìm ở đâu cũng không thấy thì đừng trích dẫn."),
     ],
     links,
   };
@@ -319,7 +340,7 @@ export async function lookupReference(ref: ParsedReference, locale: Locale = "en
   try {
     const looked = ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale, askOpenLibrary, crossrefUntil);
     const result = await withOpenLibrary(looked, ref, askOpenLibrary);
-    return result.status === "not_found" ? withNextStep(result, ref, locale) : result;
+    return result.status === "not_found" ? withNextStep(result, ref, locale) : withCompare(result, ref);
   } catch {
     return { raw: ref.raw, status: "error", notes: [] };
   }

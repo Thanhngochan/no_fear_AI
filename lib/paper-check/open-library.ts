@@ -3,11 +3,11 @@
 // cũng thiếu nhiều sách: khi đó trả về null và kết quả vẫn là "We can't check this type here".
 import { translator, type Locale } from "../i18n";
 import { MATCH_THRESHOLD, normalizeTitle, titleSimilarity } from "./match";
-import { yearsMatch, type ParsedReference } from "./references";
+import { yearsMatch, type Compared, type ParsedReference } from "./references";
 import type { SelfCheck } from "./source-type";
 import { searchOpenLibrary, type OpenLibraryBook } from "./sources";
 
-export type BookResult = { status: "found" | "check"; notes: string[]; links: SelfCheck["links"] };
+export type BookResult = { status: "found" | "check"; notes: string[]; links: SelfCheck["links"]; compare?: Compared[] };
 
 const EDITION_IN_TITLE = /[,\s(]+(?:\w+|\d+(?:st|nd|rd|th)) edition\)?$/i;
 const mainPart = (title: string) => title.split(/\s*:\s+/)[0];
@@ -65,6 +65,13 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
   );
   const links = [{ label: t("See it on Open Library", "Xem trên Open Library"), url: `https://openlibrary.org${book.key}` }];
 
+  const range = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : years[0]?.toString();
+  const compare: Compared[] = [
+    { field: "title", cited, found: name, differs: title === "other_subtitle" },
+    { field: "author", cited: author, found: by, differs: false },
+    { field: "year", cited: ref.year?.toString(), found: range, differs: !yearOk },
+  ];
+
   const mainWords = normalizeTitle(mainPart(cited)).split(" ").length;
   // Trích dẫn không rõ là sách (nhà xuất bản lạ): chỉ nhận khi đúng cả tên, tác giả và năm, và tên không quá chung
   const sameBook = title === "same" && mainWords >= MIN_WORDS_WITHOUT_SUBTITLE && equal.some((x) => hasYear(x.book));
@@ -79,6 +86,7 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
         ),
       ],
       links,
+      compare,
     };
   }
   const notes = [listed];
@@ -88,7 +96,6 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
     notes.push(t("The subtitle differs from the one in your reference.", "Phụ đề khác với phụ đề trong trích dẫn của bạn."));
   }
   if (!yearOk) {
-    const range = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : `${years[0]}`;
     notes.push(
       t(
         `Open Library has no edition from ${ref.year} (it lists ${range}). Its records have gaps, so check the year in the book.`,
@@ -103,7 +110,7 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
     ),
   );
   const titleOk = title === "same" || (title === "no_subtitle" && mainWords >= MIN_WORDS_WITHOUT_SUBTITLE);
-  return { status: yearOk && titleOk ? "found" : "check", notes, links };
+  return yearOk && titleOk ? { status: "found", notes, links } : { status: "check", notes, links, compare };
 }
 
 // Họ tác giả đầu, hoặc cả tên khi tác giả là tổ chức hay tên viết liền ("Nguyễn Văn Tuấn")

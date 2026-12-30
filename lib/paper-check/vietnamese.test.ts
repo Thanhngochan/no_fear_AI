@@ -150,12 +150,12 @@ test("Không chắc đâu là họ: trích dẫn giữ tên cũ và nhắc kiể
   assert.match(s.notes[0], /đâu là họ trong tên: Hoàng Hà/);
 });
 
-test("Not found: nguồn tiếng Việt có câu nhắc riêng, nguồn tiếng Anh giữ như cũ", () => {
+test("Not found: nguồn tiếng Việt có câu nhắc riêng, nguồn khác có câu chung và cách tự tra", () => {
   const next = (raw: string, locale: "en" | "vi") => withNextStep({ raw, status: "not_found", notes: [] }, parseReference(raw), locale).notes.join(" ");
   const vi = "Nguyễn, V. A. (2021). Ảnh hưởng của mạng xã hội đến kết quả học tập. Luận văn thạc sĩ, Đại học Huế.";
   assert.match(next(vi, "vi"), /^Nhiều luận văn, giáo trình và tạp chí Việt Nam không có trong kho dữ liệu này, nên không tìm thấy chưa có nghĩa là bịa\. Hãy tìm tên bài trên Google Scholar hoặc trang của tạp chí\./);
   assert.match(next(vi, "en"), /^Many Vietnamese theses, textbooks and journals/);
   const en = "Nguyễn, V. A. (2021). Midnight prompting and essay originality in first-year cohorts. Journal of Essays, 3(1).";
-  assert.match(next(en, "vi"), /^Bước tiếp theo/);
-  assert.match(next(en, "en"), /^Next step/);
+  assert.match(next(en, "vi"), /^Có thể đây là sách, báo cáo hoặc nguồn tiếng Việt.*Cách tự tra:/);
+  assert.match(next(en, "en"), /^It may be a book.*How to look it up yourself:/);
 });

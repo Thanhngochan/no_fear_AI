@@ -123,7 +123,7 @@ test("Crossref không trả lời: vẫn dựa vào OpenAlex, nhưng nói rõ ch
   databases({ crossref: 500 });
   const r = await look(MADE_UP);
   assert.equal(r.status, "not_found");
-  assert.match(r.notes[0], /found in OpenAlex\. /);
+  assert.match(r.notes[0], /found in OpenAlex\.$/);
   assert.match(r.notes[1], /^Crossref did not answer in time/);
   databases({ crossref: 500, books: [] });
   assert.match((await look(SAPIENS_REF)).notes[0], /not found in OpenAlex or Open Library,/);
@@ -136,7 +136,7 @@ test("Hết giờ dành cho Crossref: không gọi nữa. Cả hai nơi đều t
   assert.deepEqual(calls, ["api.openalex.org/works"]);
   calls = databases({});
   const both = await look(MADE_UP);
-  assert.match(both.notes[0], /found in Crossref or OpenAlex\. /);
+  assert.match(both.notes[0], /found in Crossref or OpenAlex\.$/);
   assert.ok(!both.notes.some((n) => /did not answer/.test(n)));
 });
 
@@ -170,6 +170,11 @@ test("Nhà xuất bản lạ: đúng cả tên, tác giả, năm mới là Found
   const r = await look(ref.replace("2000", "2012"));
   assert.equal(r.status, "check");
   assert.match(r.notes[1], /If you meant a journal article, we did not find one/);
+  assert.deepEqual(r.compare?.map((c) => [c.field, c.cited, c.found, c.differs]), [
+    ["title", "Pedagogy of the oppressed", "Pedagogy of the Oppressed", false],
+    ["author", "Freire", "Paulo Freire", false],
+    ["year", "2012", "1967–2000", true],
+  ]);
   databases({ books: [] });
   assert.equal((await look(ref)).status, "not_found");
 });
