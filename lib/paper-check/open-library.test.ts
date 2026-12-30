@@ -203,3 +203,31 @@ test("OpenAlex đã chắc chắn thì không tìm trong Crossref nữa", async 
   assert.equal((await look("LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521(7553), 436–444.")).status, "found");
   assert.ok(!calls.includes("api.crossref.org/works"));
 });
+
+const FAKE_DOI = "Smith, J. (2020). A paper with a bad code. Journal of X, 1(2). https://doi.org/10.1234/nope.99999";
+
+test("Lỗi 2026-12-30: DOI không có thật vẫn là Not found khi Crossref không trả lời", async () => {
+  databases({ crossref: 500 });
+  const r = await look(FAKE_DOI);
+  assert.equal(r.status, "not_found");
+  assert.match(r.notes[0], /^This DOI was not found in OpenAlex\. /);
+  assert.match(r.notes[1], /^Crossref did not answer in time/);
+  databases({});
+  const both = await look(FAKE_DOI);
+  assert.match(both.notes[0], /not found in Crossref or OpenAlex\. /);
+  assert.ok(!both.notes.some((n) => /did not answer/.test(n)));
+});
+
+test("OpenAlex không trả lời: chưa kết luận, vì DOI của arXiv hay Zenodo không có trong Crossref", async () => {
+  globalThis.fetch = (async (input: unknown) => new Response(null, { status: String(input).includes("openalex") ? 500 : 404 })) as typeof fetch;
+  assert.equal((await look(FAKE_DOI)).status, "error");
+});
+
+test("Crossref báo gọi quá nhanh hai lần rồi mới trả lời: vẫn tra được", async () => {
+  let asked = 0;
+  globalThis.fetch = (async (input: unknown) =>
+    String(input).includes("crossref") ? new Response(null, { status: ++asked < 3 ? 429 : 404 }) : new Response(null, { status: 404 })) as typeof fetch;
+  const r = await look(FAKE_DOI);
+  assert.equal(asked, 3);
+  assert.match(r.notes[0], /not found in Crossref or OpenAlex/);
+});
