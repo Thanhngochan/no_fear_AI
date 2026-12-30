@@ -170,11 +170,11 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Chữ gợi ý tự gõ ra một lần khi mở trang. Sửa thẳng trên ô, không qua state, để cả form không phải vẽ lại theo từng chữ
+  // Chữ gợi ý tự gõ ra một lần khi mở trang /tools/reference-check. Ở trang chủ thì hiện đủ ngay để luôn đọc được. Sửa thẳng trên ô, không qua state, để cả form không phải vẽ lại theo từng chữ
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = box.current;
-    if (!el || el.value || autoExample || window.location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || el.value || el.closest(".hero-check") || autoExample || window.location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const full = el.placeholder;
     const stop = () => {
       clearInterval(timer);

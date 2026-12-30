@@ -24,7 +24,8 @@ export function AboutVi({ updated }: { updated: string }) {
             width={600}
             height={800}
             sizes="(max-width: 560px) 160px, 200px"
-            priority
+            loading="eager"
+            fetchPriority="high"
           />
           <figcaption>Hân, người sáng lập No Fear AI</figcaption>
         </figure>

@@ -42,7 +42,7 @@ export async function CompareTable() {
         </thead>
         <tbody role="rowgroup">
           {rows.map(([chatbot, noFear]) => (
-            <tr role="row" key={noFear} data-anim="">
+            <tr role="row" key={noFear}>
               <td role="cell" data-label={ai}>{chatbot}</td>
               <td role="cell" data-label="No Fear">{noFear}</td>
             </tr>

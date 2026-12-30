@@ -68,7 +68,6 @@ export function CheckResults({
     [report.missing.length, t("Citations without a source", "Trích dẫn thiếu nguồn")],
     [report.uncited.length, t("Sources never cited", "Nguồn chưa được trích")],
     [report.unsupported.length, t("Types we can't check here", "Loại không kiểm tra được")],
-    [report.found.length, t("Found", "Tìm thấy")],
   ];
 
   return (
@@ -79,15 +78,23 @@ export function CheckResults({
         </span>
         <div>
           <h2>{summary.headline}</h2>
-          <ul>
-            {counts.filter(([n]) => n).map(([n, name]) => (
-              <li key={name}>
-                {name}: {n}
-              </li>
-            ))}
-          </ul>
+          {counts.some(([n]) => n) ? (
+            <ul>
+              {counts.filter(([n]) => n).map(([n, name]) => (
+                <li key={name}>
+                  {name}: {n}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </section>
+      {/* "Tìm thấy" không phải lỗi, nên đứng thành nhãn riêng ngoài khung kết luận */}
+      {report.found.length ? (
+        <p className="rc-found-tag">
+          <span aria-hidden="true">✓</span> {t("Found", "Tìm thấy")}: {report.found.length}
+        </p>
+      ) : null}
 
       {report.unchecked.length ? (
         <section className="box rc-retry" role="status">
