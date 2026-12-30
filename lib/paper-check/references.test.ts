@@ -185,3 +185,82 @@ test("Bảng so sánh: lệch 1 năm không bị đánh dấu, chỉ dán DOI th
   assert.ok(compareDetails(near, deepLearning)!.every((r) => !r.differs));
   assert.equal(compareDetails(parseReference("https://doi.org/10.1038/nature14539"), deepLearning), undefined);
 });
+
+// ---------- Ngoặc kép trong tên bài ----------
+
+// Mỗi trích dẫn được thử với cả ngoặc thẳng "..." và ngoặc cong “...”
+const curly = (s: string) => s.replace(/(^|[\s'(])"(?=\S)/g, "$1“").replace(/"/g, "”");
+function titles(cases: [reference: string, title: string][], quoted: boolean) {
+  for (const [reference, title] of cases) {
+    for (const [r, t] of [[reference, title], [curly(reference), curly(title)]]) {
+      const ref = parseReference(r);
+      assert.equal(ref.title, t, r);
+      assert.equal(ref.quoted, quoted, r);
+    }
+  }
+}
+
+test("Ngoặc kép chỉ bao một phần tên bài: lấy cả tên, ngoặc ở đầu, giữa hay cuối", () => {
+  const journal = "Journal of Applied Behavior Analysis, 7(3), 497.";
+  const upper = 'The unsuccessful self-treatment of a case of "writer\'s block"';
+  titles(
+    [
+      [`Upper, D. (1974). ${upper}. ${journal}`, upper],
+      // Kiểu Mỹ: dấu chấm nằm trong ngoặc
+      [`Upper, D. (1974). The unsuccessful self-treatment of a case of "writer's block." ${journal}`, upper],
+      [`Upper, D. (1974). "Writer's block" and its self-treatment. ${journal}`, '"Writer\'s block" and its self-treatment'],
+      [`Upper, D. (1974). "Writer's block": A case of self-treatment. ${journal}`, '"Writer\'s block": A case of self-treatment'],
+      [`Upper, D. (1974). The case of "writer's block" in one patient. ${journal}`, 'The case of "writer\'s block" in one patient'],
+      [`Upper, D. (1974). The "block" effect and the "boost" effect. ${journal}`, 'The "block" effect and the "boost" effect'],
+      [`Upper, D. (1974). "Black lives matter", "me too" and hashtag activism. ${journal}`, '"Black lives matter", "me too" and hashtag activism'],
+      [`Upper, D. (1974). "Fake news" in Vietnam. ${journal}`, '"Fake news" in Vietnam'],
+      ['Shu, K. (2017). "Fake News" Detection on Social Media. SIGKDD Explorations, 19(1), 22-36.', '"Fake News" Detection on Social Media'],
+      [`Upper, D. (1974). "I can't write. Help me": A qualitative study. ${journal}`, '"I can\'t write. Help me": A qualitative study'],
+      [`Upper, D. (1974). What is "writer's block?" ${journal}`, 'What is "writer\'s block?"'],
+      // Vancouver, và khi chỉ dán tên bài
+      [`Upper D. ${upper}. J Appl Behav Anal. 1974;7(3):497.`, upper],
+      ['Upper D. "Writer\'s block" in students: a review. J Appl Behav Anal. 1974;7(3):497.', '"Writer\'s block" in students: a review'],
+      [upper, upper],
+    ],
+    false,
+  );
+});
+
+test("Ngoặc bao trọn tên bài, bên trong còn ngoặc kép nữa", () => {
+  const upper = 'The unsuccessful self-treatment of a case of "writer\'s block"';
+  titles(
+    [
+      [`Upper, D 1974, '${upper}', Journal of Applied Behavior Analysis, vol. 7, no. 3, p. 497.`, upper],
+      [`Upper, Dennis. "${upper}." Journal of Applied Behavior Analysis, vol. 7, no. 3, 1974, p. 497.`, upper],
+      ['D. Upper, "The case of "writer\'s block" in one patient," J. Appl. Behav. Anal., vol. 7, no. 3, p. 497, 1974.', 'The case of "writer\'s block" in one patient'],
+    ],
+    true,
+  );
+});
+
+test("Ngoặc bao trọn tên bài (MLA, Harvard, IEEE, Chicago): vẫn chỉ lấy phần trong ngoặc", () => {
+  const t = "Attention is all you need";
+  titles(
+    [
+      `Smith, John. "${t}." Nature, vol. 521, no. 3, 2020, pp. 1-9.`,
+      `Smith, John. 2020. "${t}." Nature 521 (3): 1-9.`,
+      `Smith, John "Jack". "${t}." Nature, vol. 521, 2020.`,
+      `J. Smith, Jr., "${t}," Nature, vol. 3, 2020.`,
+      `A. Smith and N. Lee, "${t}," in Proc. NeurIPS, 2020, pp. 5998-6008.`,
+      `Smith, J. (2020). "${t}." Nature, 521(3), 1-9.`,
+      `Smith, J. (2020) "${t}", Nature, 521(3), pp. 1-9.`,
+      `Smith, J. (2020) "${t}" Nature, 521(3), pp. 1-9.`,
+      `Smith, J. (2020) "${t}", eLife, 9, e123.`,
+      `Smith, J. (2020) "${t}", in Lee, K. (ed.) Handbook of Attention. London: Sage, pp. 1-9.`,
+      `Smith, J. (2020) "${t}", The Guardian, 3 May. Available at: https://example.com (Accessed: 3 May 2020).`,
+      `Smith, J. (2020) "${t}", unpublished thesis. University of Sydney.`,
+      `Smith, J 2020, "${t}", Nature, vol. 521, no. 3, pp. 1-9.`,
+      `Smith, J 2020, '${t}', Nature, vol. 521, no. 3, pp. 1-9.`,
+      `World Health Organization. "${t}." WHO, 2020.`,
+      `Bộ Giáo dục và Đào tạo. "${t}." Hà Nội, 2020.`,
+      `"${t}." Nature, vol. 521, 2020.`,
+      `Smith, J. (2020). [Review of the book "${t}", by D. Lee]. Journal of Books, 3(1), 2.`,
+    ].map((r): [string, string] => [r, t]),
+    true,
+  );
+});

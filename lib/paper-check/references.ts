@@ -72,7 +72,7 @@ const AUTHOR_INITIALS_FIRST = new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*(${NAM
 // Vancouver: "Vaswani A, Shazeer N" hoặc "Zhu N, Zhang D"
 // Cả danh sách tác giả đứng đầu, kiểu Vancouver ("Russell S, Norvig P. ") hoặc IEEE ("S. Russell and P. Norvig, ")
 const LEADING_AUTHORS = new RegExp(
-  String.raw`^(?:(?:${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}, )*${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}\. (?=\p{L}{2})|(?:(?:\p{Lu}\.[\s-]?)+${NAME}(?:, and |, | and ))+(?=\p{L}{2}))`,
+  String.raw`^(?:(?:${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}, )*${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}\. (?=["“]?\p{L}{2})|(?:(?:\p{Lu}\.[\s-]?)+${NAME}(?:, and |, | and ))+(?=["“]?\p{L}{2}))`,
   "u",
 );
 const AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
@@ -98,10 +98,34 @@ function stripLinks(s: string) {
 const TITLE_EXTRA =
   /\s*\((?:(?:\d{1,2}(?:st|nd|rd|th)(?: \p{L}+)?|rev(?:ised)?\.?|international|global) (?:ed|edn|edition)\b|vols?\. ?\d|(?:[\p{L}/]+ ){0,3}(?:report|publication|document|catalogue|cat\.|paper) no\.|[^()]*, trans\.)[^()]*\)[\s.,;:]*$|,\s*\d{1,2}(?:st|nd|rd|th) edn?\.?$/iu;
 
+// Các cặp ngoặc kép, thẳng hay cong, kể cả cặp nằm trong cặp khác: "On "writer's block"".
+// Ngoặc thẳng là ngoặc mở khi đứng sau khoảng trắng và ngay trước chữ
+function quotePairs(s: string): { open: number; close: number }[] {
+  const pairs: { open: number; close: number }[] = [];
+  const stack: number[] = [];
+  for (let i = 0; i < s.length; i++) {
+    if (!/["“”„]/.test(s[i])) continue;
+    const afterGap = i === 0 || /[\s([*_'‘/—–-]/.test(s[i - 1]) || stack.at(-1) === i - 1;
+    const opens = s[i] !== "”" && afterGap && /[^\s,.;:!?)\]”]/.test(s[i + 1] ?? " ");
+    if (opens || (!stack.length && afterGap)) stack.push(i);
+    else if (stack.length) pairs.push({ open: stack.pop()!, close: i });
+  }
+  return pairs.sort((a, b) => a.open - b.open);
+}
+
+// Bỏ dấu câu và ngoặc bao quanh tên, nhưng giữ dấu ngoặc kép có nửa kia nằm trong tên: 'a case of "writer's block"'
+function trimTitle(t: string): string {
+  let start = t.match(/^[\s"“”„'‘’*_]*/)![0].length;
+  let end = t.length - t.slice(start).match(/[\s"“”'‘’*_,.;:]*$/)![0].length;
+  for (const { open, close } of quotePairs(t)) {
+    if (open >= start && open < end && close === end) end++;
+    if (close >= start && close < end && open === start - 1) start--;
+  }
+  return t.slice(start, end);
+}
+
 function cleanTitle(t: string | undefined): string | undefined {
-  const s = t
-    ?.replace(TITLE_EXTRA, "")
-    .replace(/^[\s"“”'‘’*_]+|[\s"“”'‘’*_,.;:]+$/g, "")
+  const s = trimTitle(t?.replace(TITLE_EXTRA, "") ?? "")
     .replace(/\s*\[[^\]]*\]\s*$/, "") // [Preprint], [Conference presentation]
     .trim();
   return s && s.split(" ").length >= 2 && s.length >= 8 ? s : undefined;
@@ -110,8 +134,15 @@ function cleanTitle(t: string | undefined): string | undefined {
 // Câu đầu tiên của chuỗi: hết ở "?", "!" hoặc ". " (không dừng ở chữ viết tắt một chữ cái như "J. ").
 // "(5th ed.)." cũng là hết câu, dù trước dấu ngoặc đã có dấu chấm
 function firstSentence(s: string): string {
-  const m = s.match(/^.+?(?:[?!](?=[\s"“”'‘’*_]|$)|(?:[^\s.]{2}|\.\))(?=\.(?:\s|$)))/);
-  const first = m ? m[0] : s;
+  // Dấu chấm ở giữa câu trích thì chưa hết câu: “I can’t write. Help”: A study of...
+  let masked = s;
+  for (const { open, close } of quotePairs(s)) {
+    masked = masked.slice(0, open) + masked.slice(open, close).replace(/[.?!](?=\s)/g, "x") + masked.slice(close);
+  }
+  const m = masked.match(/^.+?(?:[?!](?=[\s"“”'‘’*_]|$)|(?:[^\s.]{2}|\.\))(?=\.(?:\s|$)))/);
+  let first = m ? s.slice(0, m[0].length) : s;
+  // 'What is "writer's block?" Journal...': dấu ngoặc đóng thuộc về câu vừa hết
+  if (/[?!]$/.test(first) && quotePairs(s).some((q) => q.close === first.length)) first = s.slice(0, first.length + 1);
   // Dấu chấm nằm trong ngoặc chưa đóng thì chưa hết câu: "Life after treatment (NIH Publication No. 18-2424)."
   if (first.lastIndexOf("(") > first.lastIndexOf(")")) {
     const close = s.indexOf(")", first.length);
@@ -129,7 +160,7 @@ const CONTAINER = /^In:?\s+(?:the\s+)?\p{Lu}|\b(?:Journal|Proceedings|Annals|Tra
 function readTitle(s: string): { title?: string; shortTitle?: string } {
   const short = firstSentence(s);
   let end = short.length;
-  while (/[?!]$/.test(s.slice(0, end))) {
+  while (/[?!]["”]?$/.test(s.slice(0, end))) {
     const rest = s.slice(end);
     const gap = rest.length - rest.trimStart().length;
     const next = firstSentence(rest);
@@ -149,10 +180,78 @@ export function isAuthorList(s: string): boolean {
   return initials / words.length >= 0.35;
 }
 
+// Chữ thường hay gặp trong danh sách tác giả hay tên tổ chức, nên không cho biết đó là tên bài
+const NAME_WORDS = /^(?:and|et|al|of|the|for|in|on|de|van|von|der|den|da|di|du|le|la|y|eds?|editors?|by|và|của)$/;
+// Sau tên bài mà gặp những chữ này thì đã sang phần nơi đăng, không còn là tên bài
+const AFTER_TITLE =
+  /^(?:vol|no|pp?|eds?|edited|available|retrieved|accessed|viewed|published|presented|paper|unpublished|working|master['’]?s|doctoral|phd|thesis|dissertation|preprint|blog|video|truy cập|luận [vá]n|tạp chí|số|tập|tr)(?![\p{L}\p{N}])|^\p{Ll}+\p{Lu}/u;
+
+// Chữ đứng ngay trước ngoặc kép có thuộc về tên bài không? "authors" = đã thấy tác giả hoặc năm, nên phần sau ngoặc chắc hơn
+function textBeforeQuote(before: string): { inTitle: boolean; authors: boolean; review?: boolean } {
+  const paren = before.match(APA_YEAR) ?? before.match(NO_YEAR);
+  const year = paren ?? before.match(ANY_YEAR);
+  const endsClean = /[.,;]\s*[*_'‘]*$/.test(before) || !before.trim();
+  if (year?.index !== undefined) {
+    const lead = before.slice(year.index + year[0].length).replace(/^[\s.,:;)*_]+/, "");
+    // [Review of the book "..."]: tên cần tìm nằm trong ngoặc kép
+    if (lead.startsWith("[")) return { inTitle: false, authors: true, review: true };
+    // "2020, May 3." là ngày, không phải tên bài
+    const words = lead.replace(/^(?:\d{1,2} )?\p{Lu}\p{Ll}{2,8}\.?(?: \d{1,2})?[.,)\s]*$/u, (d) => (/\d/.test(d) ? "" : d));
+    return { inTitle: /\p{L}/u.test(words) && Boolean(paren || !endsClean), authors: true };
+  }
+  if (endsClean) return { inTitle: false, authors: LEADING_AUTHORS.test(`${before}Aa`) };
+  const lead = before.replace(LEADING_AUTHORS, "");
+  if (lead !== before) return { inTitle: /\p{L}/u.test(lead), authors: true };
+  // Không nhận ra tác giả: tên người và tổ chức gần như chỉ có chữ hoa, tên bài thì có chữ thường
+  const chunks = before.trim().split(/\.\s+/);
+  const last = chunks.at(-1)!;
+  const lower = last.split(/\s+/).filter((w) => /^\p{Ll}/u.test(w) && !NAME_WORDS.test(w)).length;
+  const inTitle = chunks.length > 1 ? lower >= 1 || /^(?:The|An?|On|How|Why|What|Is|Are)\b/.test(last) : lower >= 3;
+  return { inTitle, authors: chunks.length > 1 };
+}
+
+// Sau ngoặc kép, tên bài có còn tiếp không: '"Writer's block" in students: A review. Journal...'
+function continuesAfterQuote(inner: string, after: string, authors: boolean): boolean {
+  const rest = after.trim();
+  if (/\.$/.test(inner)) return false;
+  if (/^,?\s*(?:["“]|(?:and|or|but|và|hoặc|hay)\s)/.test(rest)) return true;
+  if (/^:/.test(rest)) return true;
+  const text = rest.replace(/^(?:,|[—–-])\s*/, "");
+  if (/,$/.test(inner) || !/^\p{L}/u.test(text) || AFTER_TITLE.test(text)) return false;
+  // Phần còn lại của tên bài phải có một câu nữa theo sau, là nơi đăng
+  const sentence = firstSentence(text);
+  const next = text.slice(sentence.length).replace(/^[\s.]+/, "");
+  const goesOn = /^[*_]?\p{L}/u.test(next) && !AFTER_TITLE.test(next.toLowerCase());
+  if (/^\p{Ll}/u.test(text)) {
+    // "in students" là tên bài, còn "in Smith, J. (ed.) Handbook of..." là nơi đăng
+    if (/^(?:in|at|from|by|trong|tại)\s+[*_]?\p{Lu}/u.test(text)) return goesOn && !CONTAINER.test(sentence) && !/\beds?\b|\bconference\b|\bhandbook\b/i.test(sentence);
+    return text === rest || goesOn;
+  }
+  // '"Fake News" Detection on Social Media. SIGKDD Explorations': chỉ tin khi phần trong ngoặc là một cụm ngắn
+  return authors && goesOn && !/[?!]$/.test(inner) && inner.split(/\s+/).length <= 5 && !CONTAINER.test(sentence);
+}
+
+/**
+ * Tên bài trong ngoặc kép, chỉ khi ngoặc bao trọn tên (MLA, IEEE, Chicago, Harvard).
+ * partial = ngoặc chỉ bao một phần của tên: Upper, D. (1974). The unsuccessful self-treatment of a case of "writer's block".
+ */
+function readQuotedTitle(plain: string): { title?: string; partial?: boolean } {
+  let end = -1;
+  for (const { open, close } of quotePairs(plain)) {
+    if (open < end) continue; // nằm trong cặp vừa xem
+    end = close;
+    const inner = plain.slice(open + 1, close).trim();
+    const { inTitle, authors, review } = textBeforeQuote(plain.slice(0, open));
+    if (inTitle || (!review && continuesAfterQuote(inner, plain.slice(close + 1), authors))) return { partial: true };
+    if (inner.length >= 8) return { title: cleanTitle(inner) };
+  }
+  return {};
+}
+
 export function parseReference(raw: string): ParsedReference {
   const text = raw.trim().normalize("NFC"); // chữ dán từ PDF hay máy Mac có khi tách rời dấu
   const id = parsePaperId(text);
-  const plain = stripLinks(text);
+  let plain = stripLinks(text);
 
   const firstAuthor = (plain.match(AUTHOR_COMMA) ?? plain.match(AUTHOR_INITIALS_FIRST) ?? plain.match(AUTHOR_VANCOUVER))?.[1];
 
@@ -162,11 +261,17 @@ export function parseReference(raw: string): ParsedReference {
   let before: string | undefined;
   let tail: string | undefined;
   let italicYear: number | undefined;
-  // 1. Tên trong ngoặc kép (IEEE, MLA, Chicago)
-  const quoted = plain.match(/[“"]([^”"]{8,}?)[,.]?[”"]/);
-  if (quoted) title = cleanTitle(quoted[1]);
-  // Harvard, tên trong ngoặc đơn ngay sau năm: "Kozulin, A 1993, 'Literature as a psychological tool', ..."
-  if (!title) title = cleanTitle(plain.match(/\b\d{4}[a-z]?\)?[.,:]?\s*['‘](.{8,}?)['’](?=[,.]|$)/)?.[1]);
+  // 1. Harvard, tên trong ngoặc đơn ngay sau năm: "Kozulin, A 1993, 'Literature as a psychological tool', ..."
+  const single = plain.match(/\b\d{4}[a-z]?\)?[.,:]?\s*['‘](.{8,}?)['’](?=[,.]|$)/);
+  // Tên trong ngoặc kép (IEEE, MLA, Chicago), trừ khi ngoặc kép nằm bên trong ngoặc đơn đó
+  const quote = plain.search(/["“„]/);
+  if (!single || (quote >= 0 && quote < single.index!)) {
+    const quoted = readQuotedTitle(plain);
+    title = quoted.title;
+    // Kiểu Mỹ đặt dấu câu trong ngoặc ('... "writer's block." Journal'): đưa ra ngoài để thấy chỗ hết câu
+    if (quoted.partial) plain = plain.replace(/([.,])(["”])(?=\s|$)/g, "$2$1");
+  }
+  if (!title) title = cleanTitle(single?.[1]);
   const inQuotes = Boolean(title);
   const apa = plain.match(APA_YEAR) ?? plain.match(NO_YEAR);
   if (apa?.index !== undefined) before = plain.slice(0, apa.index);
@@ -183,7 +288,7 @@ export function parseReference(raw: string): ParsedReference {
   }
   // Harvard, tên sách in nghiêng: "Kahneman, D 2011, Thinking, fast and slow, Penguin, London"
   if (!title && !shortName) {
-    const m = plain.match(/^([^()“"‘]{2,300}?) ((?:19|20)\d\d)[a-z]?, (?=[\p{Lu}\d*_])/u);
+    const m = plain.match(/^([^()“"‘]{2,300}?) ((?:19|20)\d\d)[a-z]?, (?=[\p{Lu}\d*_"“])/u);
     title = m ? cleanTitle(harvardItalicTitle(plain.slice(m[0].length))) : undefined;
     if (title) {
       before = m![1];
