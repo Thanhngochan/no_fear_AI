@@ -202,7 +202,7 @@ var NoFear = (() => {
   var AUTHOR_COMMA = new RegExp(String.raw`^((?:(?:van|von|de|der|den|da|di|du|le|la)\s+)*${NAME}(?:[\s-]${NAME})?)\s*,\s*\p{Lu}`, "u");
   var AUTHOR_INITIALS_FIRST = new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*(${NAME})`, "u");
   var LEADING_AUTHORS = new RegExp(
-    String.raw`^(?:(?:${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}, )*${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}\. (?=\p{L}{2})|(?:(?:\p{Lu}\.[\s-]?)+${NAME}(?:, and |, | and ))+(?=\p{L}{2}))`,
+    String.raw`^(?:(?:${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}, )*${NAME}(?:[\s-]${NAME})? \p{Lu}{1,3}\. (?=["“]?\p{L}{2})|(?:(?:\p{Lu}\.[\s-]?)+${NAME}(?:, and |, | and ))+(?=["“]?\p{L}{2}))`,
     "u"
   );
   var AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
