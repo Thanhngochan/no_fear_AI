@@ -24,7 +24,8 @@ export function AboutEn({ updated }: { updated: string }) {
             width={600}
             height={800}
             sizes="(max-width: 560px) 160px, 200px"
-            priority
+            loading="eager"
+            fetchPriority="high"
           />
           <figcaption>Lucy, founder of No Fear AI</figcaption>
         </figure>

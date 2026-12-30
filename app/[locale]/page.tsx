@@ -80,7 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                   <span className="feature-tick" aria-hidden="true">✓</span> {f.title}
                 </h2>
                 <p>{f.text}</p>
-                <span className="feature-go">{f.action} <span className="go-arrow">→</span></span>
+                <span className="feature-go">{f.action} →</span>
               </Link>
             </li>
           ))}

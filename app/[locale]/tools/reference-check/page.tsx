@@ -30,8 +30,8 @@ export default async function ReferenceCheckPage({ searchParams }: { searchParam
   const [t, { example }] = await Promise.all([getT(), searchParams]);
   return (
     <div className="band wide pc box-first">
-      <Link className="back" href="/tools/paper-check">
-        ← {t("Paper Check", "Kiểm tra bài nghiên cứu")}
+      <Link className="back" href="/">
+        ← {t("Home", "Trang chủ")}
       </Link>
       <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
       <p className="lead">

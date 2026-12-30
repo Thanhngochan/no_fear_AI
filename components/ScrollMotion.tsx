@@ -1,10 +1,10 @@
 "use client";
 // Chuyển động của trang chủ và Reference Check. Kiểu chuyển động nằm ở public/motion.css, chỉ tải sau khi trang đã hiện nên không làm chậm trang.
-// Phần tử nào có data-anim thì chạy một lần lúc cuộn tới. HTML gốc luôn hiện đủ nội dung: chỉ phần còn nằm dưới màn hình mới được ẩn tạm,
+// Phần tử nào có data-anim thì hiện rõ dần một lần lúc cuộn tới. HTML gốc luôn hiện đủ nội dung: chỉ phần còn nằm dưới màn hình mới được làm mờ nhẹ,
 // và chỉ khi motion.css đã tải xong. Tắt JavaScript hay bật "giảm chuyển động" thì trang vẫn đầy đủ, chỉ là đứng yên.
 import { useEffect } from "react";
 
-const MOTION_CSS = "/motion.css?v=1";
+const MOTION_CSS = "/motion.css?v=2";
 
 export function ScrollMotion() {
   useEffect(() => {
@@ -18,11 +18,10 @@ export function ScrollMotion() {
           io.unobserve(e.target);
         }
       },
-      { rootMargin: "0px 0px -8% 0px" },
     );
     const begin = () => {
       for (const el of items) {
-        // Phần đang nhìn thấy thì không ẩn đi rồi hiện lại, để trang không nháy
+        // Phần đang nhìn thấy thì không làm mờ rồi hiện lại, để trang không nháy
         if (el.getBoundingClientRect().top < window.innerHeight) {
           el.dataset.anim = "now";
           continue;
