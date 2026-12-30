@@ -14,7 +14,9 @@ const OPEN_LIBRARY = "https://openlibrary.org";
 const TIMEOUT_MS = 8000;
 // Tìm theo tên trong Crossref thường mất 3-8 giây, có lúc hơn 12 giây
 const CROSSREF_SEARCH_TIMEOUT_MS = 12_000;
-const RETRY_AFTER_MS = 1500;
+// Tra một DOI thì nhanh nên chờ thêm được một lần nữa; tìm theo tên thì chậm, chỉ thử lại một lần
+const RETRY_AFTER_MS = [1500];
+const WORK_RETRY_AFTER_MS = [1500, 3000];
 // Kết quả của cùng một DOI được giữ 1 ngày để đỡ gọi API lặp lại
 const REVALIDATE_SECONDS = 60 * 60 * 24;
 
@@ -147,7 +149,7 @@ function openAlexHeaders(): HeadersInit {
   return key ? { Authorization: `Bearer ${key}` } : {};
 }
 
-async function getJson<T>(url: string, headers: HeadersInit, pace?: { by: Pace; gap: number; timeout?: number }): Promise<Fetched<T>> {
+async function getJson<T>(url: string, headers: HeadersInit, pace?: { by: Pace; gap: number; timeout?: number; retryAfter?: number[] }): Promise<Fetched<T>> {
   // Thời gian chờ chỉ tính từ lúc thật sự gọi, không tính lúc xếp hàng
   const call = () =>
     fetch(url, {
@@ -158,9 +160,10 @@ async function getJson<T>(url: string, headers: HeadersInit, pace?: { by: Pace; 
   const send = () => (pace ? pace.by(pace.gap, call) : call());
   try {
     let res = await send();
-    // 429 = gọi quá nhanh (một server khác của web cũng đang gọi): nghỉ một nhịp rồi thử lại đúng một lần
-    if (res.status === 429 && pace) {
-      await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+    // 429 = gọi quá nhanh (một server khác của web cũng đang gọi): nghỉ một nhịp rồi thử lại
+    for (const wait of pace ? (pace.retryAfter ?? RETRY_AFTER_MS) : []) {
+      if (res.status !== 429) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
       res = await send();
     }
     if (res.status === 404) return { status: "missing" };
@@ -176,6 +179,7 @@ export async function fetchCrossrefWork(doi: string): Promise<Fetched<CrossrefWo
   const r = await getJson<{ message?: CrossrefWork }>(`${CROSSREF}/works/${doiPath(doi)}`, crossrefHeaders(), {
     by: crossrefPace,
     gap: CROSSREF_WORK_GAP,
+    retryAfter: WORK_RETRY_AFTER_MS,
   });
   if (r.status !== "ok") return r;
   return r.data.message ? { status: "ok", data: r.data.message } : { status: "missing" };

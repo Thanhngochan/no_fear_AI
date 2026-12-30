@@ -135,6 +135,9 @@ function withCitation(
   };
 }
 
+const notAsked = (place: string, locale: Locale) =>
+  translator(locale)(`${place} did not answer in time, so it was not checked there.`, `${place} không trả lời kịp, nên chưa tra được ở đó.`);
+
 async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResult> {
   const t = translator(locale);
   const id = ref.id!;
@@ -162,15 +165,20 @@ async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResu
   const [cr, oaData] = await Promise.all([fetchCrossrefWork(doi), oa ?? fetchOpenAlexWork(doi)]);
   const report = buildReport(doi, cr, oaData, { locale });
   if (!report) {
-    if (cr.status === "error" || oaData.status === "error") return { raw: ref.raw, status: "error", notes: [] };
+    // OpenAlex gom DOI từ cả Crossref lẫn DataCite, nên OpenAlex trả lời là không có thì đã đủ để báo "Not found" (kèm ghi chú
+    // là Crossref chưa trả lời). Ngược lại thì chưa đủ: DOI của arXiv, Zenodo... không bao giờ có trong Crossref.
+    if (oaData.status === "error") return { raw: ref.raw, status: "error", notes: [] };
+    const silent = cr.status === "error";
+    const places = listPlaces(silent ? ["OpenAlex"] : ["Crossref", "OpenAlex"], t("or", "hay"));
     return {
       raw: ref.raw,
       status: "not_found",
       notes: [
         t(
-          `${id.kind === "doi" ? "This DOI" : id.kind === "arxiv" ? "This arXiv ID" : "This ID"} was not found in Crossref or OpenAlex. Check it for typos. If the reference came from an AI chatbot, it may be made up.`,
-          `${id.kind === "doi" ? "DOI này" : id.kind === "arxiv" ? "Mã arXiv này" : "Mã này"} không có trong Crossref hay OpenAlex. Bạn xem có gõ nhầm không. Nếu trích dẫn do chatbot AI viết, mã này có thể không có thật.`,
+          `${id.kind === "doi" ? "This DOI" : id.kind === "arxiv" ? "This arXiv ID" : "This ID"} was not found in ${places}. Check it for typos. If the reference came from an AI chatbot, it may be made up.`,
+          `${id.kind === "doi" ? "DOI này" : id.kind === "arxiv" ? "Mã arXiv này" : "Mã này"} không có trong ${places}. Bạn xem có gõ nhầm không. Nếu trích dẫn do chatbot AI viết, mã này có thể không có thật.`,
         ),
+        ...(silent ? [notAsked("Crossref", locale)] : []),
       ],
     };
   }
@@ -253,9 +261,7 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
           `No paper with this title was found in ${listPlaces(papers, "or")}.`,
           `Không có bài nào mang tên này trong ${listPlaces(papers, "hay")}.`,
         ),
-        ...(silent
-          ? [t(`${silent} did not answer in time, so it was not checked there.`, `${silent} không trả lời kịp, nên chưa tra được ở đó.`)]
-          : []),
+        ...(silent ? [notAsked(silent, locale)] : []),
       ],
     };
   }
