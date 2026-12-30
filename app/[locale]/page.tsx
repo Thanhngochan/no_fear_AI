@@ -14,6 +14,7 @@ import { CompareTable } from "@/components/CompareTable";
 import { WhatItDoes } from "@/components/WhatItDoes";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
+import { ScrollMotion } from "@/components/ScrollMotion";
 
 // Ô kiểm tra chạy ngay trên trang chủ: một danh sách 25 trích dẫn cần tới 60 giây (giống /tools/reference-check)
 export const maxDuration = 60;
@@ -68,24 +69,25 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
           <ReferenceCheckForm />
         </div>
       </section>
+      <ScrollMotion />
       <div className="band">
         <ul className="features" aria-label={t("What it does", "Tính năng")}>
           {features.map((f) => (
-            <li key={f.title}>
+            <li key={f.title} data-anim="">
               {/* Cả ô là một link, bấm chỗ nào cũng được */}
               <Link className="card feature" href={f.href}>
                 <h2>
                   <span className="feature-tick" aria-hidden="true">✓</span> {f.title}
                 </h2>
                 <p>{f.text}</p>
-                <span className="feature-go">{f.action} →</span>
+                <span className="feature-go">{f.action} <span className="go-arrow">→</span></span>
               </Link>
             </li>
           ))}
         </ul>
         <WhatItDoes />
         <CompareTable />
-        <div className="home-how">
+        <div className="home-how" data-anim="">
           <HowItWorks />
         </div>
         {guides.length ? (
@@ -94,14 +96,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
               <h2 className="sub" id="guides-h">{t("Guides", "Hướng dẫn")}</h2>
               <Link href="/guides">{t("All guides", "Xem tất cả bài")} →</Link>
             </div>
-            <div className="grid">
+            <div className="grid" data-anim="">
               {guides.map((p) => (
                 <PostCard key={p.id} post={p} />
               ))}
             </div>
           </section>
         ) : null}
-        <section className="box home-about" aria-labelledby="lucy-h">
+        <section className="box home-about" data-anim="" aria-labelledby="lucy-h">
           <Image src="/images/lucy.webp" alt={t("Lucy, the student who built No Fear AI", "Hân, sinh viên làm ra No Fear AI")} width={96} height={96} />
           <div>
             <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Hân")}</h2>

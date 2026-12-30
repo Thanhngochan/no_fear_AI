@@ -57,5 +57,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Bỏ qua file tĩnh và ảnh để web nhanh hơn
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|motion.css|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
