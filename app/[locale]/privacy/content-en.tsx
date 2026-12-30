@@ -30,7 +30,7 @@ export function PrivacyEn() {
         <p>
           When you run a check, the site records only what kind of input it was (DOI, arXiv ID, PubMed ID or title)
           and what kind of result came back (for example &quot;red flag&quot; or &quot;not found&quot;). If you press
-          👍, 👎, &quot;Share this result&quot; or a button that copies references, that click is recorded the same way. The text you typed, your IP
+          👍, 👎, &quot;Share this result&quot;, &quot;Send to your group&quot; or a button that copies references, that click is recorded the same way. The text you typed, your IP
           address and your account are not stored with it. This tells me how often the tool is used and which results
           people find unhelpful.
         </p>

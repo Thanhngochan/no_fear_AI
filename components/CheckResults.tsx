@@ -231,7 +231,7 @@ export function CheckResults({
           outcome={{ kind: "list", result: outcome }}
           shareUrl={shareUrl}
           shareTitle={t("Reference Check results · No Fear AI", "Kết quả kiểm tra trích dẫn · No Fear AI")}
-          shareLabel={t("Share these results", "Chia sẻ kết quả này")}
+          shareLabel={t("Send to your group", "Gửi cho bạn cùng nhóm")}
           shareNote={t(
             "The link contains only your reference list, not your essay. Anyone who opens it sees the list and gets the same check.",
             "Link chỉ chứa danh mục tài liệu tham khảo, không có bài viết. Ai mở link cũng thấy danh mục này và được kiểm tra lại giống như bạn.",
