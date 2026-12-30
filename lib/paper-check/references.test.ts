@@ -1,7 +1,7 @@
 // Bộ test cố định cho tính năng kiểm tra cả danh sách tài liệu tham khảo. Chạy: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { judgeIdMatch, judgeMatch, parseReference, splitReferences } from "./references";
+import { compareDetails, judgeIdMatch, judgeMatch, parseReference, splitReferences } from "./references";
 
 test("Tách danh sách: mỗi dòng một trích dẫn, bỏ tiêu đề và số thứ tự", () => {
   const list = `References
@@ -97,6 +97,10 @@ test("So khớp: đúng tên bài nhưng sai năm và tác giả thì cần ki�
   const j = judgeMatch(ref, deepLearning);
   assert.equal(j.status, "check");
   assert.equal(j.notes.length, 2);
+  assert.deepEqual(compareDetails(ref, deepLearning)!.filter((r) => r.differs).map((r) => [r.field, r.cited, r.found]), [
+    ["author", "Smith", "LeCun"],
+    ["year", "2010", "2015"],
+  ]);
 });
 
 test("So khớp mã: DOI có thật nhưng tên bài trong trích dẫn là bài khác", () => {
@@ -105,7 +109,13 @@ test("So khớp mã: DOI có thật nhưng tên bài trong trích dẫn là bài
   );
   const j = judgeIdMatch(ref, deepLearning);
   assert.equal(j.status, "check");
-  assert.match(j.notes[0], /different paper/);
+  assert.match(j.notes[0], /^DOI leads to a different paper/);
+  assert.match(judgeIdMatch(ref, deepLearning, "vi").notes[0], /^DOI dẫn tới bài khác/);
+  assert.deepEqual(compareDetails(ref, deepLearning), [
+    { field: "title", cited: "Neural networks predict student exam results with 99% accuracy", found: "Deep learning", differs: true },
+    { field: "author", cited: "LeCun", found: "LeCun", differs: false },
+    { field: "year", cited: "2015", found: "2015", differs: false },
+  ]);
 });
 
 test("So khớp mã: DOI và tên bài khớp nhau", () => {
@@ -168,4 +178,10 @@ test("mapLimit giữ đúng thứ tự và không chạy quá giới hạn", asy
   });
   assert.deepEqual(out, [50, 10, 40, 20, 30]);
   assert.ok(peak <= 2);
+});
+
+test("Bảng so sánh: lệch 1 năm không bị đánh dấu, chỉ dán DOI thì không có bảng", () => {
+  const near = parseReference("LeCun, Y., Bengio, Y., & Hinton, G. (2016). Deep learning. Nature, 521(7553), 436–444.");
+  assert.ok(compareDetails(near, deepLearning)!.every((r) => !r.differs));
+  assert.equal(compareDetails(parseReference("https://doi.org/10.1038/nature14539"), deepLearning), undefined);
 });

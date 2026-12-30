@@ -183,12 +183,15 @@ test("Bài báo bịa vẫn là Not found, kèm bước tiếp theo", async () =
   databases([]);
   const r = await lookupReference(parseReference(ARTICLES[1]));
   assert.equal(r.status, "not_found");
-  assert.match(r.notes.at(-1)!, /try adding the DOI, or search the title on Google Scholar/);
+  const said = r.notes.join("\n");
+  assert.match(said, /may be a book, a report or a Vietnamese-language source/);
+  assert.match(said, /1\. Search the title on Google Scholar\.\n2\. .*\n3\. .*\n4\. If the source has a DOI, add it/);
   assert.match(r.links![0].url, /^https:\/\/scholar\.google\.com\/scholar\?q=Blue%20light/);
   // Đã có DOI mà DOI không tồn tại thì không bảo thêm DOI nữa
   const bad = await lookupReference(parseReference(ARTICLES[26]));
   assert.equal(bad.status, "not_found");
-  assert.doesNotMatch(bad.notes.at(-1)!, /adding the DOI/);
+  assert.match(bad.notes.join("\n"), /may be a book, a report or a Vietnamese-language source/);
+  assert.doesNotMatch(bad.notes.join("\n"), /add it and check again/);
 });
 
 test("Cơ sở dữ liệu không trả lời thì sách cũng là Could not check", async () => {

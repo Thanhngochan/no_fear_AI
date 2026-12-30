@@ -217,6 +217,9 @@ export function parseReference(raw: string): ParsedReference {
 
 export type Candidate = FirstAuthor & { doi: string; title: string; year?: number; journal?: string; type?: string };
 
+// Thông tin người dùng dán đặt cạnh thông tin tìm được. differs = đúng chỗ làm nguồn bị cảnh báo
+export type Compared = { field: "title" | "author" | "year"; cited?: string; found?: string; differs: boolean };
+
 export type MatchJudgement = {
   status: "found" | "check" | "not_found";
   score: number;
@@ -251,6 +254,19 @@ export function yearsMatch(cited: number | undefined, found: number | undefined)
 function refSimilarity(ref: ParsedReference, title: string): number {
   const main = titleSimilarity(ref.title ?? ref.raw, title);
   return ref.shortTitle ? Math.max(main, titleSimilarity(ref.shortTitle, title)) : main;
+}
+
+/** Bảng so sánh cho nguồn bị cảnh báo. undefined khi phần dán vào không đọc được gì để so (ví dụ chỉ dán DOI). */
+export function compareDetails(ref: ParsedReference, c: Candidate): Compared[] | undefined {
+  const title = ref.title ?? ref.shortName;
+  const similarity = ref.title ? refSimilarity(ref, c.title) : title ? titleSimilarity(title, c.title) : 1;
+  const names = authorNames(ref, c);
+  const rows: Compared[] = [
+    { field: "title", cited: title, found: c.title, differs: similarity < MATCH_THRESHOLD },
+    { field: "author", ...names, differs: authorsMatch(ref, c) === false },
+    { field: "year", cited: ref.year?.toString(), found: c.year?.toString(), differs: yearsMatch(ref.year, c.year) === false },
+  ];
+  return rows.some((r) => r.cited) ? rows.filter((r) => r.cited || r.found) : undefined;
 }
 
 // Điểm của một kết quả tìm kiếm cho trích dẫn này: độ giống tên bài, cộng thêm khi năm và tác giả khớp
@@ -306,7 +322,7 @@ export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, local
   const titleOk = score >= MATCH_THRESHOLD || (score >= 0.75 && year === true && author === true);
   if (titleOk && year !== false && author !== false) return { status: "found", score, notes };
   if (score >= CLOSE_THRESHOLD) {
-    if (!titleOk) notes.unshift(t("Only a similar title was found. Compare the details before you rely on it.", "Chỉ tìm thấy một bài có tên gần giống. Bạn so lại từng chi tiết trước khi dùng nhé."));
+    if (!titleOk) notes.unshift(t("Title differs: only a paper with a similar title was found. It may not be your source.", "Khác tên bài: chỉ tìm thấy một bài có tên gần giống. Đây có thể không phải nguồn của bạn."));
     return { status: "check", score, notes };
   }
   return { status: "not_found", score, notes: [] };
@@ -320,6 +336,7 @@ export function judgeIdMatch(ref: ParsedReference, c: Candidate, locale: Locale 
   const year = yearsMatch(ref.year, c.year);
   const author = authorsMatch(ref, c);
   const names = authorNames(ref, c);
+  const code = ref.id?.kind === "arxiv" ? t("arXiv ID", "Mã arXiv") : ref.id?.kind === "pmid" ? t("PubMed ID", "Mã PubMed") : "DOI";
   if (ref.title) {
     const score = refSimilarity(ref, c.title);
     if (score < CLOSE_THRESHOLD) {
@@ -328,13 +345,13 @@ export function judgeIdMatch(ref: ParsedReference, c: Candidate, locale: Locale 
         score,
         notes: [
           t(
-            "The DOI or ID belongs to a different paper than the title in the reference. AI chatbots sometimes pair a real DOI with a made-up title.",
-            "DOI hoặc mã này là của một bài khác, không phải bài có tên trong trích dẫn. Chatbot AI đôi khi ghép một DOI có thật với một tên bài không có thật.",
+            `${code} leads to a different paper, not the one named in the reference. AI chatbots sometimes pair a real DOI with a made-up title.`,
+            `${code} dẫn tới bài khác, không phải bài có tên trong trích dẫn. Chatbot AI đôi khi ghép một DOI có thật với một tên bài không có thật.`,
           ),
         ],
       };
     }
-    if (score < MATCH_THRESHOLD) notes.push(t("The title in the reference is only similar to the paper this ID points to.", "Tên trong trích dẫn chỉ gần giống tên bài mà mã này trỏ tới."));
+    if (score < MATCH_THRESHOLD) notes.push(t(`Title differs: it is only similar to the paper this ${code} leads to.`, `Khác tên bài: chỉ gần giống tên bài mà ${code === "DOI" ? code : code.replace("Mã", "mã")} này dẫn tới.`));
   }
   if (year === false) {
     notes.push(
