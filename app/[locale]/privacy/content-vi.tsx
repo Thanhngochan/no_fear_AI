@@ -28,7 +28,7 @@ export function PrivacyVi() {
         <p>
           Khi bạn chạy một lượt kiểm tra, web chỉ ghi lại loại nội dung bạn nhập (DOI, mã arXiv, mã PubMed hay tên bài) và
           loại kết quả trả về (ví dụ &quot;cảnh báo đỏ&quot; hoặc &quot;không tìm thấy&quot;). Nếu bạn nhấn 👍, 👎,
-          &quot;Chia sẻ kết quả này&quot; hoặc nút sao chép trích dẫn, lượt nhấn đó cũng được ghi theo cách tương tự. Nội dung bạn gõ, địa chỉ IP và tài
+          &quot;Chia sẻ kết quả này&quot;, &quot;Gửi cho bạn cùng nhóm&quot; hoặc nút sao chép trích dẫn, lượt nhấn đó cũng được ghi theo cách tương tự. Nội dung bạn gõ, địa chỉ IP và tài
           khoản của bạn không được lưu kèm. Nhờ vậy mình biết công cụ được dùng nhiều đến đâu và kết quả nào chưa giúp
           được mọi người.
         </p>
