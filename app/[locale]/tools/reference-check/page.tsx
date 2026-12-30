@@ -6,6 +6,7 @@ import { translator } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n-server";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
 import { HowItWorks } from "@/components/HowItWorks";
+import { ScrollMotion } from "@/components/ScrollMotion";
 import { STYLES } from "@/lib/paper-check/cite-styles";
 
 // Một danh sách 25 trích dẫn cần vài chục lượt gọi API: cho phép tối đa 60 giây
@@ -41,6 +42,7 @@ export default async function ReferenceCheckPage({ searchParams }: { searchParam
       </p>
       {/* ?example=1: điền sẵn bài mẫu và chạy luôn */}
       <ReferenceCheckForm autoExample={example === "1"} />
+      <ScrollMotion />
       <HowItWorks />
       <details className="box guard pc-limits">
         <summary>{t("How to read the results, and what this tool cannot see", "Cách đọc kết quả, và những gì công cụ chưa thấy được")}</summary>
