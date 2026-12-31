@@ -10,7 +10,7 @@ import { SourceCitation } from "@/components/SourceCitation";
 import { BibButton, ZoteroExport } from "@/components/ZoteroExport";
 import { PaperAbstract } from "@/components/PaperAbstract";
 import { WritingHints } from "@/components/WritingHints";
-import { PaperCheckActions } from "@/components/PaperCheckActions";
+import { HelpfulVote, PaperCheckActions } from "@/components/PaperCheckActions";
 import { ShareButton } from "@/components/ShareButton";
 import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
 import { explainIssue, type IssueKind } from "@/lib/paper-check/citations";
@@ -122,6 +122,8 @@ export function CheckResults({
       ) : null}
 
       <Exports results={checked} record={recordCopy} />
+      {/* Hỏi ở đây vì danh sách bên dưới có thể rất dài, ít người kéo tới cuối */}
+      {checked.length ? <HelpfulVote outcome={{ kind: "list", result: outcome }} /> : null}
 
       <Group title={t("Retracted", "Đã bị rút lại")} count={report.retracted.length}>
         {report.retracted.map((r) => (
@@ -230,6 +232,7 @@ export function CheckResults({
 
       {checked.length ? (
         <PaperCheckActions
+          showVote={false}
           outcome={{ kind: "list", result: outcome }}
           shareUrl={shareUrl}
           shareTitle={t("Reference Check results · No Fear AI", "Kết quả kiểm tra trích dẫn · No Fear AI")}
