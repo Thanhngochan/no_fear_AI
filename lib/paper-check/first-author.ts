@@ -1,10 +1,11 @@
 // Tác giả đầu của một bản ghi Crossref/OpenAlex, để so với tác giả trong trích dẫn (references.ts).
 import type { CrossrefPerson, OpenAlexWork } from "./sources";
 import { cleanText } from "./text";
-import { readVietnameseNames, type RawName } from "./vietnamese";
+import { plainVietnameseName, readVietnameseNames, type RawName } from "./vietnamese";
 
 // vietnameseAuthor = tên đầy đủ, chỉ có khi là tên người Việt: khi đó so cả tên, không chỉ so họ
-export type FirstAuthor = { firstAuthor?: string; vietnameseAuthor?: string };
+// plainVietnamese = cả tên, khi có thể là tên người Việt viết không dấu: chỉ dùng khi so họ không khớp
+export type FirstAuthor = { firstAuthor?: string; vietnameseAuthor?: string; plainVietnamese?: string };
 
 type Authorship = NonNullable<OpenAlexWork["authorships"]>[number];
 
@@ -14,7 +15,10 @@ export const openAlexName = (a: Authorship): RawName => ({ family: cleanText(a.a
 
 function read(names: RawName[], title: string | null | undefined, plain: string | undefined): FirstAuthor {
   const name = readVietnameseNames(names, cleanText(title))[0];
-  if (!name) return { firstAuthor: plain };
+  if (!name) {
+    const plainVietnamese = plainVietnameseName(names[0]);
+    return plainVietnamese ? { firstAuthor: plain, plainVietnamese } : { firstAuthor: plain };
+  }
   return { firstAuthor: name.sure ? name.family : plain, vietnameseAuthor: name.full };
 }
 

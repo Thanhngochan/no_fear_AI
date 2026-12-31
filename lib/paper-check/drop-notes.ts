@@ -1,4 +1,5 @@
 // Bỏ các gạch đầu dòng ghi chú dưới mỗi nguồn ("- Phân tích các nghiên cứu về..."): đó không phải là nguồn.
+// Tiêu đề nhóm và bảng nằm giữa danh sách cũng vậy.
 // Danh sách mà chính các nguồn được gạch đầu dòng thì giữ nguyên.
 import { looksLikeReference } from "./only-references";
 import { NUMBERING } from "./references";
@@ -7,6 +8,8 @@ const BULLET = /^(\s*)(?:[-•●○◦▪‣·]|[–—](?=\s+\p{L}))\s+(?=\S)/
 // Gạch đầu dòng chỉ có đường link hay DOI của nguồn phía trên: "- DOI: 10.1000/xyz"
 const ONLY_LINK = /^(?:(?:doi|link|url)\s*:?\s*)?((?:https?:\/\/|doi\.org\/|10\.\d{4,9}\/)\S+)$/i;
 const HAS_LINK = /https?:\/\/|\b10\.\d{4,9}\//i;
+// Tiêu đề nhóm ("## Nhóm 2. ...") và hàng của bảng trong câu trả lời của chatbot
+const NOT_IN_LIST = /^(?:#{1,6}\s|\|.*\|$)/;
 const CONTINUES = /^\p{Ll}/u;
 
 /** Số dòng không đổi: ghi chú thành dòng trống. */
@@ -17,6 +20,11 @@ export function dropNotes(lines: string[]): string[] {
   lines.forEach((line, i) => {
     const t = line.trim();
     if (!t) return;
+    if (NOT_IN_LIST.test(t)) {
+      out[i] = "";
+      inNote = false;
+      return;
+    }
     const bullet = line.match(BULLET);
     if (!bullet) {
       if (inNote && CONTINUES.test(t)) {

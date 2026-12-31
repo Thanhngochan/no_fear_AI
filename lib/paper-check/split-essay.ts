@@ -1,7 +1,7 @@
 // Tách phần dán vào thành bài viết và danh sách nguồn. Chạy trong trình duyệt, không gọi mạng.
 // Chỉ `references` mới được gửi đi kiểm tra. `body` không bao giờ rời khỏi máy người dùng, nên khi không chắc
 // danh sách bắt đầu từ đâu thì trả về confidence "low", và trang phải hỏi người dùng trước khi gửi.
-import { APPENDIX, isCutLink, joinLines, LIST_HEADING, readBody, splitListAt, toLines, type BodyPart } from "./citations";
+import { APPENDIX, isCutLink, joinLines, LIST_HEADING, matchCitations, readBody, splitListAt, toLines, type BodyPart } from "./citations";
 import { dropNotes } from "./drop-notes";
 import { isProse, looksLikeReference } from "./only-references";
 import { cleanReference, MAX_LIST_LENGTH, MAX_REFERENCES, NUMBERING } from "./references";
@@ -55,6 +55,40 @@ function cut(all: string[], bodyEnd: number, start: number, confidence: "high" |
   };
 }
 
+// ---------- Cả câu trả lời của chatbot ----------
+
+const FROM_CHATBOT = /utm_source=(?:chatgpt|openai)|\]\(https?:\/\/|:contentReference\[|\/favicons\?/i;
+// Lời dẫn trước danh sách. Dài hơn thì có thể là bài viết của người dùng, nên vẫn phải hỏi
+const MAX_INTRO = 1500;
+const numberOf = (text: string) => Number(text.match(/^\s*[[(]?(\d{1,3})[\].)]\s/)?.[1]);
+
+/**
+ * Dán cả câu trả lời của ChatGPT: lời dẫn, tiêu đề nhóm, danh sách đánh số 1, 2, 3..., rồi bảng và lời khuyên.
+ * Chỉ các mục đánh số liên tục từ 1 là nguồn. null = không chắc là trường hợp này.
+ */
+function readChatAnswer(text: string, all: string[]): SplitEssay | null {
+  if (!FROM_CHATBOT.test(text)) return null;
+  const items = listItems(all, 0, all.length);
+  // Lời khuyên ở cuối cũng hay đánh số từ 1, nên lấy dãy số có nhiều nguồn nhất
+  let run: typeof items = [];
+  let good = 0;
+  items.forEach((first, i) => {
+    if (numberOf(first.text) !== 1 || !looksLikeReference(first.text)) return;
+    const found = [first];
+    for (const item of items.slice(i + 1)) if (numberOf(item.text) === found.length + 1) found.push(item);
+    while (!looksLikeReference(found[found.length - 1].text)) found.pop();
+    const n = found.filter((r) => looksLikeReference(r.text)).length;
+    if (n > good) [run, good] = [found, n];
+  });
+  if (good < 2 || good * 5 < run.length * 4) return null;
+
+  const start = run[0].line;
+  const intro = readBody(all.slice(0, start));
+  const references = items.filter((i) => run.includes(i) || (i.line > start && looksLikeReference(i.text))).map((i) => i.text);
+  const essay = intro.reduce((n, p) => n + p.text.length, 0) > MAX_INTRO || matchCitations(intro, references).cited > 0;
+  return essay ? null : { body: [], references, confidence: "high", start };
+}
+
 /** startLine: dòng đầu tiên của danh sách do người dùng tự chọn. */
 export function splitEssay(text: string, startLine?: number): SplitEssay {
   const all = toLines(text);
@@ -71,6 +105,9 @@ export function splitEssay(text: string, startLine?: number): SplitEssay {
     const starts = good > 0 && (looksLikeReference(items[0].text) || (!isProse(items[0].text) && good * 2 >= items.length));
     if (starts) return cut(all, h, h + 1, "high");
   }
+
+  const chat = readChatAnswer(text, all);
+  if (chat) return chat;
 
   // 2. Không có tiêu đề: cả ô là danh sách nguồn, hay danh sách nằm liền sau bài viết?
   const items = listItems(all, 0, endOfList(all, -1)).filter((i, n) => n > 0 || !isLeadIn(i.text));

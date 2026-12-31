@@ -158,6 +158,26 @@ export function sameVietnameseName(cited: string, found: string): boolean {
   return !extra || !left.length;
 }
 
+/**
+ * Tên người Việt viết không dấu, trong bài viết bằng tiếng Anh: given "Vu", family "Thi Thuy Dung". Ở đây không đủ căn cứ để
+ * viết lại tên cho trích dẫn, nên chỉ trả về cả tên để so tác giả không phụ thuộc vào thứ tự họ tên.
+ */
+export function plainVietnameseName(p: RawName | undefined): string | undefined {
+  const given = words(p?.given);
+  const family = words(p?.family);
+  const all = [...given, ...family];
+  if (all.length < 2 || all.length > 7 || !syllables(all).every((w) => SYLLABLE.test(fold(w)))) return undefined;
+  return [all[0], family[0], all[all.length - 1]].some((w) => PLAIN_RANK.has(fold(w))) ? all.join(" ") : undefined;
+}
+
+/** Tên như trên mà có vẻ bị đảo: từ đầu là một họ Việt, còn từ đang nằm ở chỗ của họ thì không phải ("Duc, Tran Minh"). */
+export function looksSwapped(p: RawName): boolean {
+  const name = plainVietnameseName(p);
+  const family = words(p.family);
+  const surname = words(p.given).length ? family[0] : family[family.length - 1];
+  return name !== undefined && PLAIN_RANK.has(fold(name.split(" ")[0])) && !PLAIN_RANK.has(fold(surname));
+}
+
 const ONLY_INITIALS = /^(?:\p{Lu}\.?[\s-]?){1,5}$/u;
 
 /** Tên đầy đủ của tác giả đầu trong một trích dẫn: "Trần, H. L., & Nguyễn, T." -> "Trần, H. L."; "Trần Hoàng Long (2023)" -> "Trần Hoàng Long" */

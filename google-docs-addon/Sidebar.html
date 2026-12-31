@@ -142,9 +142,10 @@ var NoFear = (() => {
   var LINK_LABEL = /^(?:https?:\/\/|www\.|doi:|(?:dx\.)?doi\.org\/|10\.\d{4,9}\/)/i;
   var HAS_LINK = /https?:\/\/|\b10\.\d{4,9}\//i;
   var LOGO = /\/favicons?\b|favicon\./i;
-  var SITE = String.raw`\p{Lu}[^+\d,;:()\n]{1,40}\+\d{1,2}`;
+  var DOMAIN = String.raw`[a-z0-9-]+(?:\.[a-z0-9-]+)+`;
+  var SITE = String.raw`(?:\p{Lu}[^+\d,;:()\n]{1,40}|${DOMAIN})\+\d{1,2}`;
   var SITE_LINE = new RegExp(String.raw`^(?:${SITE})+(?:\p{Lu}[^+\d,;:()\n]{1,40})?$`, "u");
-  var SITE_AT_END = /(?<=\S)\s+(?:\p{Lu}\p{L}+(?: Central)?\+\d{1,2}\s*)+$/u;
+  var SITE_AT_END = new RegExp(String.raw`(?<=\S)\s+(?:(?:\p{Lu}\p{L}+(?: Central)?|${DOMAIN})\+\d{1,2}\s*)+$`, "u");
   function cleanOne(line) {
     let logo = false;
     let s = decodeEntities(line).replace(/:contentReference\[oaicite:\d+\](?:\{index=\d+\})?|【[^】\n]*†[^】\n]*】/g, "").replace(/^\s*(?:>\s?)+/, "");
