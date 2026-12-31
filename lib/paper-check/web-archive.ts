@@ -10,6 +10,7 @@ import { firstUrl, type SelfCheck } from "./source-type";
 import { cleanText } from "./text";
 
 const ARCHIVE = "https://web.archive.org";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.no-fear.dev";
 const TIMEOUT_MS = 7000;
 // Tên trang nằm ở đầu file HTML, không cần tải hết
 const MAX_BYTES = 300_000;
@@ -79,13 +80,23 @@ async function readStart(res: Response): Promise<string> {
 export async function fetchArchived(url: string): Promise<ArchivedPage | null | undefined> {
   try {
     // "2id_": chuyển tới bản sao mới nhất, "id_" là file gốc, không có thanh công cụ của kho
-    const res = await fetch(`${ARCHIVE}/web/2id_/${url}`, { signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+    const res = await fetch(`${ARCHIVE}/web/2id_/${url}`, {
+      headers: { "User-Agent": `NoFearAI-ReferenceCheck/1.0 (${SITE}/tools/reference-check)` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: "no-store",
+    });
     if (res.status === 404) return null;
-    if (!res.ok || (res.url && new URL(res.url).origin !== ARCHIVE)) return undefined;
+    if (!res.ok || (res.url && new URL(res.url).hostname !== new URL(ARCHIVE).hostname)) {
+      // Chỉ ghi mã lỗi, không ghi link của người dùng
+      console.warn(`web archive: HTTP ${res.status}`);
+      return undefined;
+    }
     const isHtml = /html/i.test(res.headers.get("content-type") ?? "");
     if (!isHtml) void res.body?.cancel().catch(() => {});
     return { titles: isHtml ? pageTitles(await readStart(res)) : [], url: `${ARCHIVE}/web/2/${url}` };
-  } catch {
+  } catch (e) {
+    const cause = e instanceof Error ? (e.cause as { code?: string } | undefined)?.code : undefined;
+    console.warn(`web archive: ${e instanceof Error ? e.name : "error"} ${cause ?? ""}`);
     return undefined;
   }
 }

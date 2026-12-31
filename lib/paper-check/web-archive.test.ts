@@ -47,6 +47,26 @@ test("Tên khác, không có bản sao, kho lỗi, hoặc không phải HTML: kh
   assert.match(r.notes[0], /looks like a web page/);
 });
 
+test("Bản ghi gần giống ở nơi khác không che mất trang có thật", async () => {
+  const chapter = {
+    doi: "https://doi.org/10.1/x", display_name: "Depressive disorder (depression)", publication_year: 2011, type: "book-chapter",
+    authorships: [{ author: { display_name: "World Health Organization" } }],
+  };
+  const reply = (title: string) => {
+    globalThis.fetch = (async (input: unknown) => {
+      const url = String(input);
+      if (url.startsWith("https://web.archive.org/")) return html(title)();
+      return url.includes("/works?") ? Response.json({ results: [chapter] }) : new Response(null, { status: 404 });
+    }) as typeof fetch;
+  };
+  reply("Page not found");
+  assert.equal((await look()).status, "check");
+  reply("Depressive disorder (depression)");
+  const r = await look();
+  assert.equal(r.status, "found");
+  assert.equal(r.match, undefined);
+});
+
 test("Thanh bên Google Docs chưa bật: không gọi Internet Archive", async () => {
   const calls = archive(html("Depressive disorder (depression)"));
   assert.equal((await look(REF, false)).status, "unsupported");

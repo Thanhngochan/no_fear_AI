@@ -375,9 +375,10 @@ async function withOpenLibrary(result: RefResult, ref: ParsedReference, askOpenL
 }
 
 // Trang web và báo cáo có link: xem Internet Archive có bản sao cùng tên không
+// "check" = chỉ thấy một bài gần giống ở nơi khác, nên trang có thật ở đúng link thì đáng tin hơn
 function withPage(result: RefResult, page: PageResult | undefined): RefResult {
-  if (!page || result.status !== "unsupported") return result;
-  const links = [...(result.links ?? []), ...(page.link ? [page.link] : [])];
+  if (!page || (result.status === "check" && !page.found)) return result;
+  const links = [...(result.status === "check" ? [] : (result.links ?? [])), ...(page.link ? [page.link] : [])];
   if (page.found) return { raw: result.raw, status: "found", page: true, notes: [page.note], links };
   return { ...result, notes: [page.note, ...result.notes], links };
 }
@@ -397,8 +398,8 @@ export async function lookupReference(ref: ParsedReference, locale: Locale = "en
   try {
     const looked = ref.id ? await lookupById(ref, locale, askOpenLibrary, crossrefUntil) : await lookupBySearch(ref, locale, askOpenLibrary, crossrefUntil);
     const result = await withOpenLibrary(looked, ref, askOpenLibrary);
-    if (result.status === "unsupported" && page) return withPage(result, await page);
-    return result.status === "not_found" ? withNextStep(result, ref, locale) : withCompare(result, ref);
+    const known = page && (result.status === "unsupported" || result.status === "check") ? withPage(result, await page) : result;
+    return known.status === "not_found" ? withNextStep(known, ref, locale) : withCompare(known, ref);
   } catch {
     return { raw: ref.raw, status: "error", notes: [] };
   }
