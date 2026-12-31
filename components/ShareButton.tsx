@@ -6,12 +6,15 @@ import { useT } from "@/components/LocaleProvider";
 export function ShareButton({
   url,
   title,
+  text,
   label,
   note,
   onShared,
 }: {
   url: string;
   title?: string;
+  // Lời nhắn đi kèm link, ví dụ điểm câu đố
+  text?: string;
   label: string;
   // Dòng nhỏ dưới nút, ví dụ báo rằng link chứa cả danh sách tài liệu
   note?: string;
@@ -35,7 +38,7 @@ export function ShareButton({
 
   async function copy(): Promise<boolean> {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(text ? `${text} ${url}` : url);
       return true;
     } catch {
       return false;
@@ -47,7 +50,7 @@ export function ShareButton({
     // Điện thoại: mở bảng chia sẻ của máy. Máy tính (hoặc khi bảng chia sẻ lỗi): copy link.
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title, url });
+        await navigator.share({ title, text, url });
         shared = true;
       } catch (e) {
         // Người dùng tự đóng bảng chia sẻ: không làm gì thêm
@@ -56,7 +59,7 @@ export function ShareButton({
     }
     if (!shared) {
       if (await copy()) {
-        setShareMsg(t("Link copied.", "Đã sao chép link."));
+        setShareMsg(text ? t("Copied. Paste it to a friend.", "Đã sao chép. Dán gửi bạn mình nha.") : t("Link copied.", "Đã sao chép link."));
         setShowLink(false);
         shared = true;
       } else {
