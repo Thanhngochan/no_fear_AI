@@ -226,7 +226,8 @@ test("OpenAlex không trả lời: chưa kết luận, vì DOI của arXiv hay Z
 test("Crossref báo gọi quá nhanh hai lần rồi mới trả lời: vẫn tra được", async () => {
   let asked = 0;
   globalThis.fetch = (async (input: unknown) =>
-    String(input).includes("crossref") ? new Response(null, { status: ++asked < 3 ? 429 : 404 }) : new Response(null, { status: 404 })) as typeof fetch;
+    // Chỉ đếm lượt tra DOI, không đếm lượt tìm theo tên bài sau đó
+    String(input).includes("api.crossref.org/works/") ? new Response(null, { status: ++asked < 3 ? 429 : 404 }) : new Response(null, { status: 404 })) as typeof fetch;
   const r = await look(FAKE_DOI);
   assert.equal(asked, 3);
   assert.match(r.notes[0], /not found in Crossref or OpenAlex/);

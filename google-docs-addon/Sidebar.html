@@ -86,6 +86,97 @@ var NoFear = (() => {
   function translator(locale) {
     return (en, vi) => locale === "vi" ? vi : en;
   }
+  var DOI_PATTERN = /10\.\d{4,9}\/[^\s"']+/i;
+  var MAX_DOI_LENGTH = 500;
+  function parseDoi(input) {
+    const text = input.trim().replace(/(?:%[0-9a-f]{2})+/gi, (code) => {
+      try {
+        return decodeURIComponent(code);
+      } catch {
+        return code;
+      }
+    });
+    const match = text.match(DOI_PATTERN);
+    if (!match) return null;
+    let doi = match[0].slice(0, MAX_DOI_LENGTH).replace(/\]\(.*$/, "").replace(/[?#].*$/, "").replace(/&utm_.*$/i, "");
+    for (let before = ""; before !== doi; ) {
+      before = doi;
+      doi = doi.replace(/(?<!;2-)\*+$|[.,;:}]+$/, "");
+      if (doi.endsWith(")") && count(doi, "(") < count(doi, ")") || doi.endsWith("]") && count(doi, "[") < count(doi, "]")) doi = doi.slice(0, -1);
+    }
+    return doi.toLowerCase();
+  }
+  function count(text, ch) {
+    return text.split(ch).length - 1;
+  }
+  var ENTITIES = {
+    amp: "&",
+    lt: "<",
+    gt: ">",
+    quot: '"',
+    apos: "'",
+    nbsp: " ",
+    ndash: "–",
+    mdash: "—",
+    lsquo: "‘",
+    rsquo: "’",
+    ldquo: "“",
+    rdquo: "”",
+    hellip: "…"
+  };
+  function decodeEntities(s) {
+    const once = (x) => x.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]{2,6}));/gi, (all, hex, dec, name) => {
+      if (name) return ENTITIES[name.toLowerCase()] ?? all;
+      const code = hex ? parseInt(hex, 16) : Number(dec);
+      if (code < 32 || code === 160) return " ";
+      return code <= 1114111 ? String.fromCodePoint(code) : all;
+    });
+    return s.includes("&") ? once(once(s)) : s;
+  }
+  var dropTracking = (url) => url.replace(/([?&])(?:utm_[a-z]+=[^&#\s]*&?)+/gi, "$1").replace(/[?&]+(?=#|$)/, "");
+  var unescapeMarkdown = (s) => s.replace(/\\([\\`*_{}[\]()#+\-.!&<>~|])/g, "$1");
+  var LABEL = String.raw`\[((?:\\.|[^[\]\\\n]|\[[^[\]\n]*\])*)\]`;
+  var TARGET = String.raw`((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))+)(?:\s+"[^"\n]*")?`;
+  var LINK = new RegExp(String.raw`(\()?(!?)${LABEL}\(\s*${TARGET}\s*\)(\))?`, "g");
+  var URL_LIKE = /^(?:https?:\/\/|www\.|(?:dx\.)?doi\.org\/)/i;
+  var LINK_LABEL = /^(?:https?:\/\/|www\.|doi:|(?:dx\.)?doi\.org\/|10\.\d{4,9}\/)/i;
+  var HAS_LINK = /https?:\/\/|\b10\.\d{4,9}\//i;
+  var LOGO = /\/favicons?\b|favicon\./i;
+  var SITE = String.raw`\p{Lu}[^+\d,;:()\n]{1,40}\+\d{1,2}`;
+  var SITE_LINE = new RegExp(String.raw`^(?:${SITE})+(?:\p{Lu}[^+\d,;:()\n]{1,40})?$`, "u");
+  var SITE_AT_END = /(?<=\S)\s+(?:\p{Lu}\p{L}+(?: Central)?\+\d{1,2}\s*)+$/u;
+  function cleanOne(line) {
+    let logo = false;
+    let s = decodeEntities(line).replace(/:contentReference\[oaicite:\d+\](?:\{index=\d+\})?|【[^】\n]*†[^】\n]*】/g, "").replace(/^\s*(?:>\s?)+/, "");
+    if (s.includes("](")) {
+      const links = [];
+      s = s.replace(LINK, (all, open, image, label, target, close) => {
+        const url = dropTracking(unescapeMarkdown(target));
+        const wrapped = Boolean(open && close);
+        const keep = (inner) => `${open ?? ""}${inner}${close ?? ""}`;
+        const text = unescapeMarkdown(label).replace(/\*+/g, "").trim();
+        if (image || LOGO.test(url) || /^image$/i.test(text)) {
+          logo = true;
+          return wrapped ? "" : keep("");
+        }
+        if (!URL_LIKE.test(url)) return all;
+        if (LINK_LABEL.test(text)) return keep(parseDoi(text) && !/…|\.\.\.$/.test(text) ? dropTracking(text) : url);
+        if (SITE_LINE.test(text)) return wrapped ? "" : keep("");
+        if (wrapped && !/\d/.test(text)) {
+          if (parseDoi(url)) links.push(url);
+          return "";
+        }
+        links.push(url);
+        return keep(text);
+      });
+      const link = links.find((u) => parseDoi(u)) ?? links[0];
+      if (link && !HAS_LINK.test(s)) s = `${s.trimEnd()} ${link}`;
+    }
+    s = unescapeMarkdown(s).replace(/<((?:https?:\/\/|www\.)[^\s<>]+)>/gi, "$1").replace(/https?:\/\/\S+/gi, dropTracking).replace(/^(\s*)\*\s+/, "$1- ").replace(/\*\*/g, "").replace(/(?<![\p{L}\p{N}*])\*([^\s*](?:[^*\n]*[^\s*])?)\*/gu, "$1").replace(/(?<!;2-)(?:(?<![\p{L}\p{N}\s])\*|\*(?![\p{L}\p{N}\s])|(?<=^|\s)\*(?=\S)|(?<=\S)\*(?=\s|$))/gu, "").replace(/(?<![\p{L}\p{N}/_])_{1,2}(?=[^\s_])([^_\n]*[^\s_])_{1,2}(?![\p{L}\p{N}/_])/gu, "$1").replace(/^(\s*)#{1,6}\s+(?=\d{1,3}[.)]\s)/, "$1").replace(/\\$/, "").trimEnd();
+    if (/^\s*(?:[-_]\s*){3,}$/.test(s) || SITE_LINE.test(s.trim())) s = "";
+    return { text: s.replace(SITE_AT_END, ""), logo };
+  }
+  var cleanLine = (s) => cleanOne(s).text;
   function normalizeTitle(s) {
     return s.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/đ/g, "d").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   }
@@ -197,7 +288,7 @@ var NoFear = (() => {
   var RANK = new Map([...ALSO_GIVEN_NAMES.map((w) => [w, 1]), ...SURNAMES.map((w) => [w, 2])]);
   var PLAIN_RANK = new Map([...RANK].sort((a, b) => a[1] - b[1]).map(([w, rank]) => [fold(w), rank]));
   var NUMBERING = /^\s*(?:\[\d{1,3}\]|\(\d{1,3}\)|\d{1,3}[.)])\s+/;
-  var cleanReference = (s) => s.replace(NUMBERING, "").replace(/\s+/g, " ").trim();
+  var cleanReference = (s) => cleanLine(s).replace(/^\s*[-•●○◦▪‣·]\s+/, "").replace(NUMBERING, "").replace(/\s+/g, " ").trim();
   var NAME = String.raw`\p{Lu}[\p{L}'’\-]+`;
   var AUTHOR_COMMA = new RegExp(String.raw`^((?:(?:van|von|de|der|den|da|di|du|le|la)\s+)*${NAME}(?:[\s-]${NAME})?)\s*,\s*\p{Lu}`, "u");
   var AUTHOR_INITIALS_FIRST = new RegExp(String.raw`^(?:\p{Lu}\.\s*-?)+\s*(${NAME})`, "u");
@@ -683,18 +774,18 @@ var NoFear = (() => {
     // "Tên bài." Trang web, 2020
   ];
   var HAS_DATE = new RegExp(String.raw`(?<!\d)(?:${DATE2})(?!\d)`, "i");
-  var HAS_LINK = /https?:\/\/|www\.|\b10\.\d{4,9}\/|\barxiv:/i;
+  var HAS_LINK2 = /https?:\/\/|www\.|\b10\.\d{4,9}\/|\barxiv:/i;
   var SENTENCE = new RegExp(String.raw`\((?:${DATE2})[^)]{0,40}\)(?:['’]s)?,?\s+(?!pp?\b|no\b|vol\b|doi\b|https?\b|in\b|edn?\b|eds?\b|arxiv\b|trang\b|tr\b)\p{Ll}{2,}`, "u");
   var PROSE = /(?<![\p{L}'’])(?:is|are|was|were|be|been|has|have|had|this|these|those|that|which|we|our|i|my|it|they|their|he|she|his|her|because|however|therefore|although|also|may|might|would|could|should|will|cannot|not|argues?|argued|shows?|showed|suggests?|suggested|found|claims?|là|được|này|rằng|những|nhưng|mình|tôi|chúng|vì|nên|đã|sẽ|cũng|không|thì|mà)(?![\p{L}'’])/giu;
   function looksLikeReference(raw, inList = true) {
     const text = cleanReference(raw).replace(/^[-–•*_\s]+/, "");
     if (text.length < 15 || text.length > 1500 || SENTENCE.test(text)) return false;
-    const count = text.split(/\s+/).length;
+    const count2 = text.split(/\s+/).length;
     const prose = text.match(PROSE)?.length ?? 0;
-    if (prose >= 3 && prose / count > (inList ? 0.3 : 0.1)) return false;
-    if (PERSON.some((r) => r.test(text))) return HAS_DATE.test(text) || HAS_LINK.test(text);
+    if (prose >= 3 && prose / count2 > (inList ? 0.3 : 0.1)) return false;
+    if (PERSON.some((r) => r.test(text))) return HAS_DATE.test(text) || HAS_LINK2.test(text);
     if (!inList || prose >= 6) return false;
-    if (HAS_LINK.test(text) && count <= 40) return true;
+    if (HAS_LINK2.test(text) && count2 <= 40) return true;
     return HAS_DATE.test(text) && TITLE.some((r) => r.test(text));
   }
   function onlyReferences(items) {

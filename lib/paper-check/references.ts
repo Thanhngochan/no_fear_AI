@@ -2,6 +2,7 @@
 // đoán tên bài / năm / tác giả đầu, rồi so với bài tìm được.
 // File này chỉ có hàm thuần (không gọi mạng) để test được; phần gọi API nằm ở reference-lookup.ts.
 import { translator, type Locale } from "../i18n";
+import { cleanLine, cleanLines } from "./clean-paste";
 import { parsePaperId, type PaperId } from "./ids";
 import { normalizeTitle, titleSimilarity, CLOSE_THRESHOLD, MATCH_THRESHOLD } from "./match";
 import { harvardItalicTitle } from "./source-type";
@@ -18,11 +19,12 @@ const HEADING = /^(?:references?|bibliography|works cited|reference list|sources
 // Dòng nối tiếp của trích dẫn trước (khi dán từ PDF, một trích dẫn bị ngắt thành nhiều dòng)
 const CONTINUATION = /^(?:\p{Ll}|https?:|doi:|10\.\d{4,9}\/|&|\(|\d{1,4}[-–(:,])/u;
 
-// Bỏ số thứ tự ở đầu ("1.", "[3]") và gộp khoảng trắng của một trích dẫn
-export const cleanReference = (s: string) => s.replace(NUMBERING, "").replace(/\s+/g, " ").trim();
+// Bỏ markdown, gạch đầu dòng và số thứ tự ở đầu ("- ", "1.", "[3]"), rồi gộp khoảng trắng của một trích dẫn
+export const cleanReference = (s: string) =>
+  cleanLine(s).replace(/^\s*[-•●○◦▪‣·]\s+/, "").replace(NUMBERING, "").replace(/\s+/g, " ").trim();
 
 export function splitReferences(text: string): string[] {
-  const clean = text.replace(/\r\n?/g, "\n").slice(0, MAX_LIST_LENGTH);
+  const clean = cleanLines(text.replace(/\r\n?/g, "\n").split("\n")).join("\n").slice(0, MAX_LIST_LENGTH);
   let items: string[];
   if (/\n[ \t]*\n/.test(clean)) {
     // Có dòng trống: mỗi khối là một trích dẫn
@@ -323,7 +325,7 @@ export function parseReference(raw: string): ParsedReference {
 export type Candidate = FirstAuthor & { doi: string; title: string; year?: number; journal?: string; type?: string };
 
 // Thông tin người dùng dán đặt cạnh thông tin tìm được. differs = đúng chỗ làm nguồn bị cảnh báo
-export type Compared = { field: "title" | "author" | "year"; cited?: string; found?: string; differs: boolean };
+export type Compared = { field: "title" | "author" | "year" | "doi"; cited?: string; found?: string; differs: boolean };
 
 export type MatchJudgement = {
   status: "found" | "check" | "not_found";
@@ -372,6 +374,11 @@ export function compareDetails(ref: ParsedReference, c: Candidate): Compared[] |
     { field: "year", cited: ref.year?.toString(), found: c.year?.toString(), differs: yearsMatch(ref.year, c.year) === false },
   ];
   return rows.some((r) => r.cited) ? rows.filter((r) => r.cited || r.found) : undefined;
+}
+
+// Tên bài, tác giả đầu và năm đều đọc được và đều khớp. Thiếu một trong ba thì chưa đủ để nói là đúng bài
+export function sameDetails(ref: ParsedReference, c: Candidate): boolean {
+  return Boolean(ref.title) && refSimilarity(ref, c.title) >= MATCH_THRESHOLD && authorsMatch(ref, c) === true && yearsMatch(ref.year, c.year) === true;
 }
 
 // Điểm của một kết quả tìm kiếm cho trích dẫn này: độ giống tên bài, cộng thêm khi năm và tác giả khớp
