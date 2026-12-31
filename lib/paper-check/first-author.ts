@@ -27,8 +27,15 @@ export function crossrefFirstAuthor(authors: CrossrefPerson[] | undefined, title
   return read((authors ?? []).map(crossrefName), title, a ? cleanText(a.family ?? a.name) || undefined : undefined);
 }
 
+// Chỉ lấy họ cho gọn, giống kết quả Crossref. Thường là từ cuối, nhưng có bản ghi viết họ trước: "Brown, Tom B.", "Brown T B"
+function surname(name: string | undefined): string | undefined {
+  if (!name) return undefined;
+  const words = (name.includes(",") && name.split(",")[0].trim() ? name.split(",")[0] : name).trim().split(/\s+/);
+  while (words.length > 1 && /^(?:\p{Lu}\.?){1,2}$/u.test(words[words.length - 1])) words.pop();
+  return words.at(-1) || undefined;
+}
+
 export function openAlexFirstAuthor(authorships: Authorship[] | undefined, title: string | null | undefined): FirstAuthor {
   const names = (authorships ?? []).map(openAlexName);
-  // Chỉ lấy họ (từ cuối) cho gọn, giống kết quả Crossref
-  return read(names, title, names[0]?.family.split(" ").pop() || undefined);
+  return read(names, title, surname(names[0]?.family));
 }

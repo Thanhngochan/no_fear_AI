@@ -16,6 +16,7 @@ export function normalizeTitle(s: string): string {
     .replace(/\p{M}+/gu, "")
     .toLowerCase()
     .replace(/đ/g, "d") // "đ" không phải chữ d thêm dấu nên phải đổi riêng
+    .replace(/ı/g, "i") // chữ i không chấm của tiếng Thổ Nhĩ Kỳ, có trong vài bản ghi ("Bourdıeu")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
