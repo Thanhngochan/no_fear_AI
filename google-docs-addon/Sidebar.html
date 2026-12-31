@@ -209,7 +209,7 @@ var NoFear = (() => {
     "Houghton Mifflin(?: Harcourt)?",
     "John Wiley(?: (?:&|and) Sons)?",
     "Jossey[- ]Bass",
-    "Knopf",
+    "(?:Alfred A\\. ?)?Knopf",
     "Kogan Page",
     "Lippincott Williams (?:&|and) Wilkins",
     "Little,? Brown(?: and Company)?",
@@ -300,7 +300,7 @@ var NoFear = (() => {
   );
   var AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
   var MLA_BOOK = new RegExp(
-    String.raw`^${NAME}(?:[\s-]${NAME})?, ${NAME}(?: ${NAME}| \p{Lu}\.)*(?:,? and ${NAME}(?: ${NAME}| \p{Lu}\.)*|, et al)?\.? ([*_]?\p{Lu}[^.?!"“”]{2,150})\. ((?:\d{1,2}(?:st|nd|rd|th) ed\., )?\p{Lu}[^.\d"“”]{2,60}, (?:1[5-9]|20)\d\d)\.?$`,
+    String.raw`^${NAME}(?:[\s-]${NAME})?, ${NAME}(?: ${NAME}| \p{Lu}\.)*(?:,? and ${NAME}(?: ${NAME}| \p{Lu}\.)*|, et al)?\.? ([*_]?\p{Lu}[^.?!"“”]{2,150})\. ((?:\d{1,2}(?:st|nd|rd|th) ed\., )?\p{Lu}(?:[^.\d"“”]|(?<=(?:^|[\s.])\p{Lu})\.){2,60}, (?:1[5-9]|20)\d\d)\.?$`,
     "u"
   );
   function isAuthorList(s) {

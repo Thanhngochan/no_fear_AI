@@ -17,7 +17,7 @@ const KNOWN_PUBLISHERS = [
   "Academic Press", "Addison[- ]Wesley", "Allen (?:& Unwin|Lane)", "American Psychiatric (?:Association|Publishing)",
   "American Psychological Association", "Bantam", "Blackwell", "Bloomsbury(?: Academic)?", "Cengage(?: Learning)?", "Crown", "Doubleday",
   "Edward Elgar", "Elsevier", "Farrar,? Straus,? (?:and|&) Giroux", "Hachette", "Harper(?:Collins| & Row| Perennial| Business)?",
-  "Harvill Secker", "Heinemann", "Houghton Mifflin(?: Harcourt)?", "John Wiley(?: (?:&|and) Sons)?", "Jossey[- ]Bass", "Knopf",
+  "Harvill Secker", "Heinemann", "Houghton Mifflin(?: Harcourt)?", "John Wiley(?: (?:&|and) Sons)?", "Jossey[- ]Bass", "(?:Alfred A\\. ?)?Knopf",
   "Kogan Page", "Lippincott Williams (?:&|and) Wilkins", "Little,? Brown(?: and Company)?", "Macmillan(?: Education| Learning)?",
   "McGraw[- ]Hill(?: Education)?", "O[’']Reilly(?: Media)?", "Palgrave(?: Macmillan)?", "Pearson(?: Education| Australia)?",
   "Pelican", "Penguin(?: Books| Random House| Classics| Press)?", "Picador", "Prentice[- ]Hall", "Random House", "Riverhead",

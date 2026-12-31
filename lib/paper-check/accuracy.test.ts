@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { openAlexFirstAuthor } from "./first-author";
-import { judgeIdMatch, judgeMatch, parseReference } from "./references";
+import { judgeIdMatch, judgeMatch, parseReference, sameSource } from "./references";
 import { sourceType } from "./source-type";
 import { splitEssay } from "./split-essay";
 
@@ -26,6 +26,9 @@ test("Vancouver có et al.: họ không dính chữ viết tắt, số kỳ khô
 
 test("Sách kiểu MLA, sách tái bản, mục Wikipedia: đọc đúng tên", () => {
   assert.equal(find("Orwell").title, "Nineteen Eighty-Four");
+  const beloved = parseReference("Morrison, Toni. Beloved. Alfred A. Knopf, 1987.");
+  assert.equal(beloved.shortName, "Beloved");
+  assert.equal(sourceType(beloved), "book");
   assert.equal(find("Norman").title, "The design of everyday things");
   assert.equal(find("Plagiarism").shortName, "Plagiarism");
 });
@@ -59,4 +62,9 @@ test("Chương sách được in lại: nói rõ năm trong trích dẫn có th�
   assert.equal(j.status, "check");
   assert.ok(j.notes.some((n) => /later reprint/.test(n)));
   assert.ok(!j.notes.some((n) => /First author differs/.test(n)));
+});
+
+test("Chương viết về cuốn sách không được nhận là chính cuốn sách", () => {
+  const about = { doi: "10.1/x", title: "Nineteen Eighty-Four", year: 1982, firstAuthor: "Hammond", type: "book-chapter" };
+  assert.equal(sameSource(find("Orwell"), about, "check"), false);
 });

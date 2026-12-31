@@ -84,7 +84,7 @@ const AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u")
 const APA_YEAR = /\(((?:1[5-9]|20)\d\d)[a-z]?(?:,[^)]{0,30})?\)/;
 // Sách kiểu MLA: tên đầy đủ của tác giả, tên sách, rồi nhà xuất bản và năm ở cuối. Không có số tập, số trang
 const MLA_BOOK = new RegExp(
-  String.raw`^${NAME}(?:[\s-]${NAME})?, ${NAME}(?: ${NAME}| \p{Lu}\.)*(?:,? and ${NAME}(?: ${NAME}| \p{Lu}\.)*|, et al)?\.? ([*_]?\p{Lu}[^.?!"“”]{2,150})\. ((?:\d{1,2}(?:st|nd|rd|th) ed\., )?\p{Lu}[^.\d"“”]{2,60}, (?:1[5-9]|20)\d\d)\.?$`,
+  String.raw`^${NAME}(?:[\s-]${NAME})?, ${NAME}(?: ${NAME}| \p{Lu}\.)*(?:,? and ${NAME}(?: ${NAME}| \p{Lu}\.)*|, et al)?\.? ([*_]?\p{Lu}[^.?!"“”]{2,150})\. ((?:\d{1,2}(?:st|nd|rd|th) ed\., )?\p{Lu}(?:[^.\d"“”]|(?<=(?:^|[\s.])\p{Lu})\.){2,60}, (?:1[5-9]|20)\d\d)\.?$`,
   "u",
 );
 // Trang web không ghi ngày: (n.d.)
@@ -425,6 +425,8 @@ export function sameSource(ref: ParsedReference, c: Candidate, status: MatchJudg
   if (status === "not_found") return false;
   if (authorsMatch(ref, c)) return true;
   if (isWebsite) return false;
+  // Khác cả tác giả lẫn năm: hay là chương viết VỀ cuốn sách, mang đúng tên cuốn sách ("Nineteen Eighty-Four")
+  if (authorsMatch(ref, c) === false && yearsMatch(ref.year, c.year) === false) return false;
   // Không so được tác giả: bản ghi phải là sách hay báo cáo, không phải một bài trên tạp chí
   if (!WHOLE_WORK.test(c.type ?? "") || refSimilarity(ref, c.title) < MATCH_THRESHOLD) return false;
   return status === "check" || yearsMatch(ref.year, c.year) === true;
