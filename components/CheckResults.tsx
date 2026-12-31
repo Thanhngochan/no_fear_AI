@@ -338,7 +338,7 @@ function Facts({ row }: { row: SourceRow }) {
 // Phần người dùng dán đặt cạnh bài tìm được, đánh dấu đúng dòng bị lệch
 function Compare({ rows, journal }: { rows: Compared[]; journal?: string }) {
   const t = useT();
-  const names = { title: t("Title", "Tên bài"), author: t("First author", "Tác giả đầu"), year: t("Year", "Năm") };
+  const names = { title: t("Title", "Tên bài"), author: t("First author", "Tác giả đầu"), year: t("Year", "Năm"), doi: "DOI" };
   const none = <span className="rc-none">{t("not given", "không có")}</span>;
   return (
     <table className="rc-diff">

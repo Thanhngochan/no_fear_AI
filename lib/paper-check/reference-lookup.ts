@@ -1,5 +1,5 @@
 // Tra từng trích dẫn trong danh sách tài liệu tham khảo (chỉ chạy trên server).
-// Có DOI/arXiv/PMID: tra mã đó rồi xem tên bài có khớp không.
+// Có DOI/arXiv/PMID: tra mã đó rồi xem tên bài có khớp không. Mã không có ở đâu thì tìm tiếp theo tên bài.
 // Không có mã: tìm theo tên bài (OpenAlex) và theo cả trích dẫn (Crossref), chọn kết quả giống nhất.
 // Bài tìm được còn được kiểm tra rút bài như Paper Check thường.
 import { translator, type Locale } from "../i18n";
@@ -28,6 +28,7 @@ import {
   judgeIdMatch,
   isCertain,
   judgeMatch,
+  sameDetails,
   sameSource,
   scoreCandidate,
   compareDetails,
@@ -94,7 +95,7 @@ function withFlags(result: RefResult, report: Report, locale: Locale): RefResult
 
 // Nguồn bị cảnh báo thì kèm bảng so phần dán vào với bài tìm được
 function withCompare(result: RefResult, ref: ParsedReference): RefResult {
-  if (!result.match || (result.status !== "check" && result.status !== "retracted")) return result;
+  if (result.compare || !result.match || (result.status !== "check" && result.status !== "retracted")) return result;
   return { ...result, compare: compareDetails(ref, result.match) };
 }
 
@@ -138,7 +139,37 @@ function withCitation(
 const notAsked = (place: string, locale: Locale) =>
   translator(locale)(`${place} did not answer in time, so it was not checked there.`, `${place} không trả lời kịp, nên chưa tra được ở đó.`);
 
-async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResult> {
+// Mã trong trích dẫn không có ở đâu cả. Chatbot và người gõ tay hay chép sai DOI của một bài có thật, nên tìm tiếp theo tên bài.
+// Chỉ nhận khi tên bài, tác giả đầu và năm đều khớp; còn lại thì vẫn là "Not found".
+async function lookupByTitle(ref: ParsedReference, missing: RefResult, places: string, locale: Locale, askOpenLibrary: AskOpenLibrary, crossrefUntil: number): Promise<RefResult> {
+  const t = translator(locale);
+  const id = ref.id!;
+  if (!ref.title) return missing;
+  const r = await lookupBySearch({ ...ref, id: null }, locale, askOpenLibrary, crossrefUntil);
+  if (r.status === "error") {
+    const again = t(
+      "We also tried to search by title, but the databases did not answer. Check again later.",
+      "Mình đã thử tìm theo tên bài nhưng các cơ sở dữ liệu không trả lời. Bạn kiểm tra lại sau nhé.",
+    );
+    return { ...missing, notes: [...missing.notes, again] };
+  }
+  if (r.status !== "found" && r.status !== "retracted") return missing;
+  // Cơ sở dữ liệu lúc nãy chưa trả lời, giờ tìm theo tên lại ra đúng mã này: mã không sai
+  if (r.match && id.kind !== "pmid" && r.match.doi === id.doi) return r;
+  const book = r.book && ref.year !== undefined;
+  if (!book && !(r.match && sameDetails(ref, r.match))) return missing;
+
+  const code = id.kind === "arxiv" ? t("arXiv ID", "mã arXiv") : id.kind === "pmid" ? t("PubMed ID", "mã PubMed") : "DOI";
+  const note = t(
+    `${book ? "Book" : "Paper"} found, check the ${code}. The title, first author and year match, but the ${code} in your reference was not found in ${places}.`,
+    `Tìm thấy ${book ? "sách" : "bài"}, kiểm tra lại ${code}. Tên, tác giả đầu và năm đều khớp, nhưng ${code} trong trích dẫn không có trong ${places}.`,
+  );
+  const compare = r.match && compareDetails(ref, r.match);
+  if (compare && id.kind === "doi") compare.push({ field: "doi", cited: id.doi, found: r.match!.doi, differs: true });
+  return { ...r, raw: ref.raw, status: r.status === "retracted" ? "retracted" : "check", notes: [...r.notes, note], compare, abstract: undefined };
+}
+
+async function lookupById(ref: ParsedReference, locale: Locale, askOpenLibrary: AskOpenLibrary, crossrefUntil: number): Promise<RefResult> {
   const t = translator(locale);
   const id = ref.id!;
   let doi: string | undefined;
@@ -148,7 +179,7 @@ async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResu
     if (oa.status === "error") return { raw: ref.raw, status: "error", notes: [] };
     doi = oa.status === "ok" ? bareDoi(oa.data.doi) : undefined;
     if (!doi) {
-      return {
+      const missing: RefResult = {
         raw: ref.raw,
         status: "not_found",
         notes: [
@@ -158,6 +189,7 @@ async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResu
           ),
         ],
       };
+      return lookupByTitle(ref, missing, t("the open databases", "các cơ sở dữ liệu mở"), locale, askOpenLibrary, crossrefUntil);
     }
   } else {
     doi = id.doi;
@@ -170,7 +202,7 @@ async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResu
     if (oaData.status === "error") return { raw: ref.raw, status: "error", notes: [] };
     const silent = cr.status === "error";
     const places = listPlaces(silent ? ["OpenAlex"] : ["Crossref", "OpenAlex"], t("or", "hay"));
-    return {
+    const missing: RefResult = {
       raw: ref.raw,
       status: "not_found",
       notes: [
@@ -181,6 +213,7 @@ async function lookupById(ref: ParsedReference, locale: Locale): Promise<RefResu
         ...(silent ? [notAsked("Crossref", locale)] : []),
       ],
     };
+    return lookupByTitle(ref, missing, places, locale, askOpenLibrary, crossrefUntil);
   }
   const { j, match } = judgeWithSubtitle(judgeIdMatch, ref, candidateFrom(report.doi, report, cr, oaData), cr, locale);
   const result = withFlags({ raw: ref.raw, status: j.status, match, notes: j.notes }, report, locale);
@@ -344,7 +377,7 @@ export async function lookupReference(ref: ParsedReference, locale: Locale = "en
   let asked: ReturnType<AskOpenLibrary> | undefined;
   const askOpenLibrary = () => (asked ??= findBook(ref, sourceType(ref) === "book", locale));
   try {
-    const looked = ref.id ? await lookupById(ref, locale) : await lookupBySearch(ref, locale, askOpenLibrary, crossrefUntil);
+    const looked = ref.id ? await lookupById(ref, locale, askOpenLibrary, crossrefUntil) : await lookupBySearch(ref, locale, askOpenLibrary, crossrefUntil);
     const result = await withOpenLibrary(looked, ref, askOpenLibrary);
     return result.status === "not_found" ? withNextStep(result, ref, locale) : withCompare(result, ref);
   } catch {

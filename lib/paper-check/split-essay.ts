@@ -2,6 +2,7 @@
 // Chỉ `references` mới được gửi đi kiểm tra. `body` không bao giờ rời khỏi máy người dùng, nên khi không chắc
 // danh sách bắt đầu từ đâu thì trả về confidence "low", và trang phải hỏi người dùng trước khi gửi.
 import { APPENDIX, isCutLink, joinLines, LIST_HEADING, readBody, splitListAt, toLines, type BodyPart } from "./citations";
+import { dropNotes } from "./drop-notes";
 import { isProse, looksLikeReference } from "./only-references";
 import { cleanReference, MAX_LIST_LENGTH, MAX_REFERENCES, NUMBERING } from "./references";
 
@@ -31,7 +32,7 @@ const YEAR = /(?<!\d)(?:1[89]|20)\d\d(?!\d)/;
 /** Các nguồn trong danh sách. Nối thêm những dòng bị ngắt mà splitListAt chưa nhận ra: dòng không có tác giả và năm, chỉ là phần đuôi. */
 function listItems(all: string[], from: number, to: number): { text: string; line: number }[] {
   const out: { text: string; line: number }[] = [];
-  for (const { text, line } of splitListAt(all.slice(from, to))) {
+  for (const { text, line } of splitListAt(dropNotes(all.slice(from, to)))) {
     const at = from + line;
     const prev = out[out.length - 1];
     const plain = text.replace(LINK, " ");

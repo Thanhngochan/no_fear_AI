@@ -10,10 +10,12 @@ import {
   matchCitations,
   splitDocument,
   splitList,
+  toLines,
   type CitationReport,
   type Entry,
   type Issue,
 } from "@/lib/paper-check/citations";
+import { dropNotes } from "@/lib/paper-check/drop-notes";
 import { isProse, onlyReferences } from "@/lib/paper-check/only-references";
 import { ownListLink } from "@/lib/paper-check/share-list";
 
@@ -45,7 +47,7 @@ export function CitationMatch() {
 
   function compare(essay: string, separate: string) {
     const doc = splitDocument(essay);
-    const list = splitList(separate.trim() || (doc.list ?? "")).filter((r) => !isProse(r));
+    const list = splitList(dropNotes(toLines(separate.trim() || (doc.list ?? ""))).join("\n")).filter((r) => !isProse(r));
     if (!list.length) {
       setAskList(true);
       setState({ need: "list" });

@@ -4,6 +4,7 @@
 // Chỉ có hàm thuần, không gọi mạng: mọi thứ chạy trong trình duyệt của người dùng, bài viết không gửi đi đâu.
 // Thanh bên Google Docs dùng chính file này: sửa xong phải chạy "npm run build:addon" (xem google-docs-addon/README.md).
 import { translator, type Locale } from "../i18n";
+import { cleanLines } from "./clean-paste";
 import { normalizeTitle } from "./match";
 import { cleanReference, isAuthorList, NUMBERING } from "./references";
 
@@ -70,13 +71,15 @@ export const APPENDIX = new RegExp(SECTION_NUMBER + String.raw`(?:appendix|appen
 const LIST_GROUP = new RegExp(SECTION_NUMBER + String.raw`(?:tài liệu\s+)?(?:tiếng (?:việt|anh|pháp|nga|trung)|trong nước|nước ngoài)\s*:?$`, "i");
 const MIN_REFERENCE = 15;
 
-// NFC: chữ dán từ PDF hay máy Mac có khi tách rời dấu
+// NFC: chữ dán từ PDF hay máy Mac có khi tách rời dấu. cleanLines: bỏ markdown, logo và tên trang khi dán từ ChatGPT
 export const toLines = (text: string) =>
-  text
-    .normalize("NFC")
-    .replace(/[\u200b\ufeff]/g, "")
-    .replace(/\r\n?|[\v\u2028]/g, "\n")
-    .split("\n");
+  cleanLines(
+    text
+      .normalize("NFC")
+      .replace(/[\u200b\ufeff]/g, "")
+      .replace(/\r\n?|[\v\u2028]/g, "\n")
+      .split("\n"),
+  );
 
 // Chữ dán từ PDF bị ngắt ở cuối mỗi dòng in; chữ dán từ Word hay Google Docs thì mỗi dòng là cả một đoạn
 function isWrapped(all: string[]): boolean {
