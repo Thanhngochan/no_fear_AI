@@ -11,6 +11,7 @@ import { BibButton, ZoteroExport } from "@/components/ZoteroExport";
 import { PaperAbstract } from "@/components/PaperAbstract";
 import { WritingHints } from "@/components/WritingHints";
 import { PaperCheckActions } from "@/components/PaperCheckActions";
+import { ShareButton } from "@/components/ShareButton";
 import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
 import { explainIssue, type IssueKind } from "@/lib/paper-check/citations";
 import { citationList, countLeftOut } from "@/lib/paper-check/cite-list";
@@ -21,6 +22,7 @@ import { isProse } from "@/lib/paper-check/only-references";
 import type { PcEvent, PcResult } from "@/lib/paper-check/outcome";
 import type { RefResult } from "@/lib/paper-check/reference-lookup";
 import type { Compared } from "@/lib/paper-check/references";
+import { toolLink } from "@/lib/paper-check/share-list";
 import { MAX_SOURCES, pickSendable, type SplitEssay } from "@/lib/paper-check/split-essay";
 
 type Level = "red" | "caution" | "unknown" | "good";
@@ -237,6 +239,26 @@ export function CheckResults({
             "Link chỉ chứa danh mục tài liệu tham khảo, không có bài viết. Ai mở link cũng thấy danh mục này và được kiểm tra lại giống như bạn.",
           )}
         />
+      ) : null}
+      {/* Lời nhắc quay lại và lời mời. Link ở đây là trang trống, không kèm danh mục của người dùng */}
+      {checked.length ? (
+        <section className="box rc-next">
+          <p>
+            {t(
+              "Your next essay takes just one paste too. Save this page for then.",
+              "Bài tiếp theo cũng kiểm tra trong một lần dán. Lưu trang này lại nhé.",
+            )}
+          </p>
+          <p>
+            <strong>{t("Is a classmate's essay due soon too? Send them this page.", "Bạn cùng lớp cũng sắp nộp? Gửi họ trang này.")}</strong>
+          </p>
+          <ShareButton
+            url={toolLink(window.location.origin, locale)}
+            title={t("Reference Check · No Fear AI", "Kiểm tra trích dẫn · No Fear AI")}
+            label={t("Send this page", "Gửi trang này")}
+            note={t("This link opens an empty page. Your reference list is not in it.", "Link này mở trang trống, không kèm danh mục của bạn.")}
+          />
+        </section>
       ) : null}
     </section>
   );

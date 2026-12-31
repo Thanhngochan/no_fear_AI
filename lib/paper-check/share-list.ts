@@ -82,12 +82,17 @@ export async function decodeList(code: string): Promise<string | null> {
   }
 }
 
+/** Link tới trang Reference Check trống, không kèm danh mục nào: để mời người khác dùng. */
+export function toolLink(origin: string, locale: Locale = "en"): string {
+  return `${origin}${localePath(locale, "/tools/reference-check")}`;
+}
+
 /** Link mở Reference Check với danh sách của chính người dùng (từ /tools/citation-match). */
 export async function ownListLink(origin: string, text: string, locale: Locale = "en"): Promise<string> {
-  return `${origin}${localePath(locale, "/tools/reference-check")}${OWN_PREFIX}${await encodeList(text)}`;
+  return `${toolLink(origin, locale)}${OWN_PREFIX}${await encodeList(text)}`;
 }
 
 /** Link đầy đủ để chia sẻ (luôn trỏ về trang Reference Check, kể cả khi kiểm tra ở trang chủ). */
 export async function shareLink(origin: string, text: string, locale: Locale = "en"): Promise<string> {
-  return `${origin}${localePath(locale, "/tools/reference-check")}${SHARE_PREFIX}${await encodeList(text)}`;
+  return `${toolLink(origin, locale)}${SHARE_PREFIX}${await encodeList(text)}`;
 }

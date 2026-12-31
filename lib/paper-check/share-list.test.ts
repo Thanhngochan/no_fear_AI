@@ -1,7 +1,7 @@
 // Link chia sẻ Reference Check và danh sách mẫu "Try an example".
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeList, encodeList, EXAMPLE_LIST, SHARE_PREFIX, shareLink } from "./share-list";
+import { decodeList, encodeList, EXAMPLE_LIST, SHARE_PREFIX, shareLink, toolLink } from "./share-list";
 import { MAX_LIST_LENGTH, parseReference, splitReferences } from "./references";
 
 test("share link round-trips a reference list, including non-ASCII text", async () => {
@@ -20,6 +20,11 @@ test("shareLink always points to the Reference Check page with a #list= fragment
   const url = await shareLink("https://www.no-fear.dev", EXAMPLE_LIST);
   assert.ok(url.startsWith("https://www.no-fear.dev/tools/reference-check" + SHARE_PREFIX));
   assert.equal(await decodeList(url.split(SHARE_PREFIX)[1]), EXAMPLE_LIST);
+});
+
+test("toolLink opens an empty Reference Check page in the reader's language, with no list in it", () => {
+  assert.equal(toolLink("https://www.no-fear.dev"), "https://www.no-fear.dev/tools/reference-check");
+  assert.equal(toolLink("https://www.no-fear.dev", "vi"), "https://www.no-fear.dev/vi/tools/reference-check");
 });
 
 test("broken or tampered share codes are rejected, not crashed on", async () => {
