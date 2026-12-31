@@ -56,6 +56,7 @@ export function CitationList({ results, record }: Props) {
         `${leftOut.unsupported} ${leftOut.unsupported === 1 ? "book, report or web page" : "books, reports or web pages"} we can't check`,
         `${leftOut.unsupported} sách, báo cáo hoặc trang web chưa kiểm tra được`,
       ),
+    leftOut.pages && t(`${leftOut.pages} web ${leftOut.pages === 1 ? "page" : "pages"} (keep your own reference)`, `${leftOut.pages} trang web (bạn giữ trích dẫn đã viết)`),
     leftOut.unsafe &&
       t(`${leftOut.unsafe} without a clear match or enough data`, `${leftOut.unsafe} chưa rõ là bài nào hoặc thiếu dữ liệu`),
     leftOut.toCheck && t(`${leftOut.toCheck} marked “Check this”`, `${leftOut.toCheck} cần xem lại`),
@@ -67,7 +68,7 @@ export function CitationList({ results, record }: Props) {
       <h3>{heading(t, items.length).text}</h3>
       {why.length ? (
         <p className="pc-detail">
-          {t("Left out", "Đã bỏ ra")}: {why.join(", ")}.
+          {t("Not in this list", "Chưa có trong danh mục này")}: {why.join(", ")}.
         </p>
       ) : null}
       <BooksLeftOut count={leftOut.books} />

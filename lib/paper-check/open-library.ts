@@ -109,7 +109,9 @@ export function judgeBook(ref: ParsedReference, books: OpenLibraryBook[], sure: 
       "Sách tìm được bằng cách này chưa có trích dẫn APA, MLA, Harvard hay file Zotero. Bạn lấy thông tin từ chính cuốn sách nhé.",
     ),
   );
-  const titleOk = title === "same" || (title === "no_subtitle" && mainWords >= MIN_WORDS_WITHOUT_SUBTITLE);
+  // Tên chính hai từ ("Competitive advantage") thì phải đúng cả năm mới tin; một từ ("Psychology") thì không bao giờ
+  const mainOk = mainWords >= MIN_WORDS_WITHOUT_SUBTITLE || (mainWords === 2 && equal.some((x) => hasYear(x.book)));
+  const titleOk = title === "same" || (title === "no_subtitle" && mainOk);
   return yearOk && titleOk ? { status: "found", notes, links } : { status: "check", notes, links, compare };
 }
 

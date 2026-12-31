@@ -46,7 +46,7 @@ export async function checkReferenceList(
   const refs = splitReferences(text.data);
   if (!refs.length) return { ok: false, message: t("No references found. Put each reference on its own line.", "Không thấy trích dẫn nào. Bạn để mỗi trích dẫn một dòng nhé.") };
 
-  const { results, outcome } = await checkReferences(refs, locale);
+  const { results, outcome } = await checkReferences(refs, locale, { webPages: true });
   after(() => logPaperCheckEvent("check", { kind: "list", result: outcome }));
   return { ok: true, results, skipped: Math.max(0, refs.length - MAX_REFERENCES), outcome };
 }

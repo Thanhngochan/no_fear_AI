@@ -287,7 +287,7 @@ function Exports({ results, record }: { results: RefResult[]; record: (event: Pc
       </div>
       {out || toCheck ? (
         <p className="meta">
-          {out ? t(`${out} ${out === 1 ? "source is" : "sources are"} left out.`, `Đã bỏ ra ${out} nguồn.`) : null}{" "}
+          {out ? t(`This list has ${items.length} of your ${items.length + out} sources. The reasons for the rest are below.`, `Danh mục chép ra có ${items.length} trong ${items.length + out} nguồn của bạn. Lý do các nguồn còn lại chưa có nằm ở dưới.`) : null}{" "}
           {toCheck
             ? t(
                 `${foundOnly ? "The Zotero file includes" : `${name} and Zotero include`} ${toCheck} marked “Check this”: compare ${toCheck === 1 ? "it" : "them"} with the original first.`,
@@ -297,7 +297,7 @@ function Exports({ results, record }: { results: RefResult[]; record: (event: Pc
         </p>
       ) : null}
       <details>
-        <summary>{t("See the lists and what was left out", "Xem danh mục và lý do bỏ ra")}</summary>
+        <summary>{t("See the list, and why some sources are not in it", "Xem danh mục, và vì sao có nguồn chưa có trong đó")}</summary>
         {items.length ? <CitationList results={results} record={record} /> : null}
         <ZoteroExport results={results} />
       </details>

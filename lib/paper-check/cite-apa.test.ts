@@ -168,7 +168,7 @@ test("Danh mục APA: có Found và Check this, bỏ nguồn bịa và bài bị
   ]);
   assert.deepEqual(list.items.map((i) => [i.citation.doi.toLowerCase(), i.check]), [["10.1/a", true], ["10.1/b", false]]);
   assert.equal(list.duplicates, 1);
-  assert.deepEqual(list.leftOut, { notFound: 1, retracted: 1, unsupported: 1, error: 1, books: 1, unsafe: 1, toCheck: 0 });
+  assert.deepEqual(list.leftOut, { notFound: 1, retracted: 1, unsupported: 1, error: 1, books: 1, pages: 0, unsafe: 1, toCheck: 0 });
 });
 
 test("Danh mục APA: xếp theo họ tác giả đầu, rồi một tác giả trước nhiều tác giả, rồi năm", () => {

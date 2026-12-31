@@ -37,6 +37,7 @@ import {
   type MatchJudgement,
   type ParsedReference,
 } from "./references";
+import { findPage, type PageResult } from "./web-page";
 import { couldBeBook, listPlaces, selfCheck, sourceType, type SelfCheck } from "./source-type";
 
 // unsupported = sách, báo cáo, trang web: không có trong Crossref/OpenAlex cũng không nói lên điều gì
@@ -49,6 +50,7 @@ export type RefResult = {
   notes: string[];
   compare?: Compared[]; // chỉ có khi status là "check" hoặc "retracted"
   book?: boolean; // tìm thấy nhờ Open Library: chưa viết được trích dẫn, người dùng tự thêm vào danh mục
+  page?: boolean; // trang web có thật (link mở ra đúng trang có tên này): người dùng giữ nguyên trích dẫn đã viết
   links?: SelfCheck["links"]; // nơi để tự kiểm tra ("unsupported", "not_found"), hoặc trang của cuốn sách trên Open Library
   citations?: Citations; // cùng một nguồn viết theo từng kiểu (cite-styles.ts)
   bibtex?: string; // một mục BibTeX cho Zotero, có trong cùng những trường hợp như `citations`
@@ -372,15 +374,31 @@ async function withOpenLibrary(result: RefResult, ref: ParsedReference, askOpenL
   return { raw: ref.raw, book: true, ...book };
 }
 
-/** `crossrefUntil`: sau thời điểm này không tìm trong Crossref nữa, nếu OpenAlex đã trả lời. */
-export async function lookupReference(ref: ParsedReference, locale: Locale = "en", crossrefUntil = Infinity): Promise<RefResult> {
+// Trang web và báo cáo có link: mở link xem trang có cùng tên không
+// "check" = chỉ thấy một bài gần giống ở nơi khác, nên trang có thật ở đúng link thì đáng tin hơn
+function withPage(result: RefResult, page: PageResult | undefined, pageLinks: RefResult["links"]): RefResult {
+  if (!page || (result.status === "check" && !page.found)) return result;
+  if (page.found) return { raw: result.raw, status: "found", page: true, notes: [page.note], links: pageLinks };
+  return { ...result, notes: [page.note, ...result.notes] };
+}
+
+/**
+ * `crossrefUntil`: sau thời điểm này không tìm trong Crossref nữa, nếu OpenAlex đã trả lời.
+ * `webPages`: mở link của trang web để so tên trang. Thanh bên Google Docs chưa bật, vì bản đã cài chưa nói với người dùng điều này.
+ */
+export async function lookupReference(ref: ParsedReference, locale: Locale = "en", crossrefUntil = Infinity, webPages = false): Promise<RefResult> {
   // Hỏi Open Library nhiều nhất một lần cho mỗi trích dẫn
   let asked: ReturnType<AskOpenLibrary> | undefined;
   const askOpenLibrary = () => (asked ??= findBook(ref, sourceType(ref) === "book", locale));
+  const type = sourceType(ref);
+  // Hỏi cùng lúc với OpenAlex để không phải chờ thêm
+  const asksPage = webPages && !ref.id && (type === "website" || type === "report");
+  const page = asksPage ? findPage(ref, locale) : undefined;
   try {
     const looked = ref.id ? await lookupById(ref, locale, askOpenLibrary, crossrefUntil) : await lookupBySearch(ref, locale, askOpenLibrary, crossrefUntil);
     const result = await withOpenLibrary(looked, ref, askOpenLibrary);
-    return result.status === "not_found" ? withNextStep(result, ref, locale) : withCompare(result, ref);
+    const known = page && (result.status === "unsupported" || result.status === "check") ? withPage(result, await page, selfCheck("website", ref, locale).links) : result;
+    return known.status === "not_found" ? withNextStep(known, ref, locale) : withCompare(known, ref);
   } catch {
     return { raw: ref.raw, status: "error", notes: [] };
   }
