@@ -37,7 +37,7 @@ import {
   type MatchJudgement,
   type ParsedReference,
 } from "./references";
-import { findPage, type PageResult } from "./web-archive";
+import { findPage, type PageResult } from "./web-page";
 import { couldBeBook, listPlaces, selfCheck, sourceType, type SelfCheck } from "./source-type";
 
 // unsupported = sách, báo cáo, trang web: không có trong Crossref/OpenAlex cũng không nói lên điều gì
@@ -50,7 +50,7 @@ export type RefResult = {
   notes: string[];
   compare?: Compared[]; // chỉ có khi status là "check" hoặc "retracted"
   book?: boolean; // tìm thấy nhờ Open Library: chưa viết được trích dẫn, người dùng tự thêm vào danh mục
-  page?: boolean; // trang web có thật (Internet Archive có bản sao cùng tên): người dùng giữ nguyên trích dẫn đã viết
+  page?: boolean; // trang web có thật (link mở ra đúng trang có tên này): người dùng giữ nguyên trích dẫn đã viết
   links?: SelfCheck["links"]; // nơi để tự kiểm tra ("unsupported", "not_found"), hoặc trang của cuốn sách trên Open Library
   citations?: Citations; // cùng một nguồn viết theo từng kiểu (cite-styles.ts)
   bibtex?: string; // một mục BibTeX cho Zotero, có trong cùng những trường hợp như `citations`
@@ -374,18 +374,17 @@ async function withOpenLibrary(result: RefResult, ref: ParsedReference, askOpenL
   return { raw: ref.raw, book: true, ...book };
 }
 
-// Trang web và báo cáo có link: xem Internet Archive có bản sao cùng tên không
+// Trang web và báo cáo có link: mở link xem trang có cùng tên không
 // "check" = chỉ thấy một bài gần giống ở nơi khác, nên trang có thật ở đúng link thì đáng tin hơn
-function withPage(result: RefResult, page: PageResult | undefined): RefResult {
+function withPage(result: RefResult, page: PageResult | undefined, pageLinks: RefResult["links"]): RefResult {
   if (!page || (result.status === "check" && !page.found)) return result;
-  const links = [...(result.status === "check" ? [] : (result.links ?? [])), ...(page.link ? [page.link] : [])];
-  if (page.found) return { raw: result.raw, status: "found", page: true, notes: [page.note], links };
-  return { ...result, notes: [page.note, ...result.notes], links };
+  if (page.found) return { raw: result.raw, status: "found", page: true, notes: [page.note], links: pageLinks };
+  return { ...result, notes: [page.note, ...result.notes] };
 }
 
 /**
  * `crossrefUntil`: sau thời điểm này không tìm trong Crossref nữa, nếu OpenAlex đã trả lời.
- * `webPages`: tra link của trang web trong Internet Archive. Thanh bên Google Docs chưa bật, vì bản đã cài chưa nói với người dùng điều này.
+ * `webPages`: mở link của trang web để so tên trang. Thanh bên Google Docs chưa bật, vì bản đã cài chưa nói với người dùng điều này.
  */
 export async function lookupReference(ref: ParsedReference, locale: Locale = "en", crossrefUntil = Infinity, webPages = false): Promise<RefResult> {
   // Hỏi Open Library nhiều nhất một lần cho mỗi trích dẫn
@@ -398,7 +397,7 @@ export async function lookupReference(ref: ParsedReference, locale: Locale = "en
   try {
     const looked = ref.id ? await lookupById(ref, locale, askOpenLibrary, crossrefUntil) : await lookupBySearch(ref, locale, askOpenLibrary, crossrefUntil);
     const result = await withOpenLibrary(looked, ref, askOpenLibrary);
-    const known = page && (result.status === "unsupported" || result.status === "check") ? withPage(result, await page) : result;
+    const known = page && (result.status === "unsupported" || result.status === "check") ? withPage(result, await page, selfCheck("website", ref, locale).links) : result;
     return known.status === "not_found" ? withNextStep(known, ref, locale) : withCompare(known, ref);
   } catch {
     return { raw: ref.raw, status: "error", notes: [] };
