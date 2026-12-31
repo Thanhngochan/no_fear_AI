@@ -80,7 +80,13 @@ const LEADING_AUTHORS = new RegExp(
 const AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
 
 // Năm trong ngoặc kiểu APA: (2017), (2017a), (2020, March 3)
-const APA_YEAR = /\((\d{4})[a-z]?(?:,[^)]{0,30})?\)/;
+// Phải là một năm có thật: "171(4356)" trong kiểu Vancouver là số kỳ
+const APA_YEAR = /\(((?:1[5-9]|20)\d\d)[a-z]?(?:,[^)]{0,30})?\)/;
+// Sách kiểu MLA: tên đầy đủ của tác giả, tên sách, rồi nhà xuất bản và năm ở cuối. Không có số tập, số trang
+const MLA_BOOK = new RegExp(
+  String.raw`^${NAME}(?:[\s-]${NAME})?, ${NAME}(?: ${NAME}| \p{Lu}\.)*(?:,? and ${NAME}(?: ${NAME}| \p{Lu}\.)*|, et al)?\.? ([*_]?\p{Lu}[^.?!"“”]{2,150})\. ((?:\d{1,2}(?:st|nd|rd|th) ed\., )?\p{Lu}(?:[^.\d"“”]|(?<=(?:^|[\s.])\p{Lu})\.){2,60}, (?:1[5-9]|20)\d\d)\.?$`,
+  "u",
+);
 // Trang web không ghi ngày: (n.d.)
 const NO_YEAR = /\(n\.?\s?d\.?\)/i;
 const ANY_YEAR = /\b(1[89]\d\d|20\d\d)[a-z]?\b/;
@@ -98,7 +104,7 @@ function stripLinks(s: string) {
 
 // "(7th ed.)", "(Vol. 2)", "(Report No. 12)", "(J. Smith, Trans.)" sau tên sách hay báo cáo: không thuộc về tên
 const TITLE_EXTRA =
-  /\s*\((?:(?:\d{1,2}(?:st|nd|rd|th)(?: \p{L}+)?|rev(?:ised)?\.?|international|global) (?:ed|edn|edition)\b|vols?\. ?\d|(?:[\p{L}/]+ ){0,3}(?:report|publication|document|catalogue|cat\.|paper) no\.|[^()]*, trans\.)[^()]*\)[\s.,;:]*$|,\s*\d{1,2}(?:st|nd|rd|th) edn?\.?$/iu;
+  /\s*\((?:(?:\d{1,2}(?:st|nd|rd|th)(?: \p{L}+)?|rev(?:ised)?\.?(?:,? (?:and|&) \p{L}+)?|international|global) (?:ed|edn|edition)\b|vols?\. ?\d|(?:[\p{L}/]+ ){0,3}(?:report|publication|document|catalogue|cat\.|paper) no\.|[^()]*, trans\.)[^()]*\)[\s.,;:]*$|,\s*\d{1,2}(?:st|nd|rd|th) edn?\.?$/iu;
 
 // Các cặp ngoặc kép, thẳng hay cong, kể cả cặp nằm trong cặp khác: "On "writer's block"".
 // Ngoặc thẳng là ngoặc mở khi đứng sau khoảng trắng và ngay trước chữ
@@ -258,7 +264,8 @@ export function parseReference(raw: string): ParsedReference {
   const id = parsePaperId(text);
   let plain = stripLinks(text);
 
-  const firstAuthor = (plain.match(AUTHOR_COMMA) ?? plain.match(AUTHOR_INITIALS_FIRST) ?? plain.match(AUTHOR_VANCOUVER))?.[1];
+  // Vancouver trước, để "Page MJ, McKenzie JE" không bị đọc thành họ "Page MJ"
+  const firstAuthor = (plain.match(AUTHOR_VANCOUVER) ?? plain.match(AUTHOR_COMMA) ?? plain.match(AUTHOR_INITIALS_FIRST))?.[1];
 
   let title: string | undefined;
   let shortTitle: string | undefined;
@@ -280,8 +287,24 @@ export function parseReference(raw: string): ParsedReference {
   const inQuotes = Boolean(title);
   const apa = plain.match(APA_YEAR) ?? plain.match(NO_YEAR);
   if (apa?.index !== undefined) before = plain.slice(0, apa.index);
+  // Mục trong bách khoa toàn thư, không ghi tác giả: "Plagiarism. (2024, May 2). In Wikipedia." Tên đứng trước năm
+  if (!title && apa?.index !== undefined && before && !firstAuthor && /^[\s.,:]*In:? \p{Lu}/u.test(plain.slice(apa.index + apa[0].length))) {
+    const name = before.replace(/^[*_\s]+|[*_\s.,]+$/g, "");
+    title = cleanTitle(name);
+    if (!title) shortName = name;
+    tail = plain.slice(apa.index + apa[0].length);
+    before = "";
+  }
+  // MLA, cả cuốn sách: "Orwell, George. Nineteen Eighty-Four. Secker & Warburg, 1949."
+  const mla = !title && !shortName && apa?.index === undefined ? plain.match(MLA_BOOK) : null;
+  if (mla) {
+    title = cleanTitle(mla[1]);
+    if (!title) shortName = mla[1].replace(/^[*_]+|[*_]+$/g, "");
+    before = plain.slice(0, plain.indexOf(mla[1]));
+    tail = mla[2];
+  }
   // 2. APA / Harvard: ngay sau "(năm)."
-  if (!title && apa?.index !== undefined) {
+  if (!title && !shortName && apa?.index !== undefined) {
     const rest = plain.slice(apa.index + apa[0].length).replace(/^[\s.,:]+/, "");
     ({ title, shortTitle } = readTitle(rest));
     if (!title && /^[*_]?\p{Lu}/u.test(rest)) {
@@ -398,9 +421,12 @@ export function scoreCandidate(ref: ParsedReference, c: Candidate): number {
 // Hay gặp nhất là bài điểm sách trên tạp chí, mang đúng tên cuốn sách nhưng của người khác viết.
 // Trang web thì hay có tên rất chung ("Depression"), nên chỉ trùng tên thì chưa tính.
 const WHOLE_WORK = /^(?:book|monograph|edited-book|reference-book|book-chapter|report)$/;
-export function sameSource(ref: ParsedReference, c: Candidate, status: MatchJudgement["status"]): boolean {
+export function sameSource(ref: ParsedReference, c: Candidate, status: MatchJudgement["status"], isWebsite = false): boolean {
   if (status === "not_found") return false;
   if (authorsMatch(ref, c)) return true;
+  if (isWebsite) return false;
+  // Khác cả tác giả lẫn năm: hay là chương viết VỀ cuốn sách, mang đúng tên cuốn sách ("Nineteen Eighty-Four")
+  if (authorsMatch(ref, c) === false && yearsMatch(ref.year, c.year) === false) return false;
   // Không so được tác giả: bản ghi phải là sách hay báo cáo, không phải một bài trên tạp chí
   if (!WHOLE_WORK.test(c.type ?? "") || refSimilarity(ref, c.title) < MATCH_THRESHOLD) return false;
   return status === "check" || yearsMatch(ref.year, c.year) === true;
@@ -427,6 +453,15 @@ export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, local
       ),
     );
   }
+  // "The forms of capital" (1986) in lại trong một tuyển tập năm 2018: năm trong trích dẫn vẫn có thể đúng
+  if (year === false && author === true && score >= MATCH_THRESHOLD && /^book/.test(c.type ?? "") && c.year! > ref.year!) {
+    notes.push(
+      t(
+        "This record may be a later reprint. If you used the earlier edition, keep your year.",
+        "Bản ghi này có thể là bản in lại sau này. Nếu bạn dùng bản cũ thì giữ nguyên năm của bạn.",
+      ),
+    );
+  }
   if (author === false) {
     notes.push(
       t(
@@ -446,6 +481,12 @@ export function judgeMatch(ref: ParsedReference, c: Candidate | undefined, local
   return { status: "not_found", score, notes: [] };
 }
 
+// Cả tên trong trích dẫn nằm liền một mạch trong tên của bản ghi
+function holdsWholeTitle(found: string, cited: string): boolean {
+  const want = normalizeTitle(cited);
+  return want.split(" ").length >= 4 && ` ${normalizeTitle(found)} `.includes(` ${want} `);
+}
+
 // Trích dẫn có DOI/arXiv/PMID: mã dẫn tới một bài có thật, nhưng có đúng là bài được trích không?
 // (chatbot hay ghép một DOI có thật với một tên bài bịa)
 export function judgeIdMatch(ref: ParsedReference, c: Candidate, locale: Locale = "en"): MatchJudgement {
@@ -456,7 +497,9 @@ export function judgeIdMatch(ref: ParsedReference, c: Candidate, locale: Locale 
   const names = authorNames(ref, c);
   const code = ref.id?.kind === "arxiv" ? t("arXiv ID", "Mã arXiv") : ref.id?.kind === "pmid" ? t("PubMed ID", "Mã PubMed") : "DOI";
   if (ref.title) {
-    const score = refSimilarity(ref, c.title);
+    const similar = refSimilarity(ref, c.title);
+    // Báo cáo hay có tên rất dài trong bản ghi: "IPCC, 2023: Climate Change 2023: Synthesis Report. Contribution of Working Groups..."
+    const score = similar < MATCH_THRESHOLD && year === true && author !== false && holdsWholeTitle(c.title, ref.title) ? MATCH_THRESHOLD : similar;
     if (score < CLOSE_THRESHOLD) {
       return {
         status: "check",

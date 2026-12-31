@@ -91,7 +91,11 @@ function isWrapped(all: string[]): boolean {
 
 // Link bị ngắt giữa chừng: dòng trên kết thúc bằng "/", "-", "_"; hoặc dòng dưới chỉ còn một mẩu mã có chữ số
 const OPEN_LINK = /(?:https?:\/\/|\b10\.\d{4,9}\/)\S*$/;
-export const isCutLink = (a: string, b: string) => OPEN_LINK.test(a) && (/[/\-_]$/.test(a) || (!/[.,;]$/.test(a) && /^(?=\S*\d)[\w./()-]+$/.test(b)));
+// Nhiều link đầy đủ cũng kết thúc bằng "/", nên dòng dưới phải giống một mẩu link, không phải đầu một nguồn mới
+const LINK_PIECE = /^(?:[\p{Ll}\d%]\S*(?:\s|$)|[\w%][^\s,]*$)/u;
+export const isCutLink = (a: string, b: string) =>
+  OPEN_LINK.test(a) &&
+  (/[/\-_]$/.test(a) ? LINK_PIECE.test(b) && !STARTS_REFERENCE.some((r) => r.test(b)) : !/[.,;]$/.test(a) && /^(?=\S*\d)[\w./()-]+$/.test(b));
 
 export function joinLines(a: string, b: string): string {
   if (isCutLink(a, b)) return a + b;

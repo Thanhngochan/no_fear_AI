@@ -179,7 +179,7 @@ var NoFear = (() => {
   }
   var cleanLine = (s) => cleanOne(s).text;
   function normalizeTitle(s) {
-    return s.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/đ/g, "d").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return s.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/đ/g, "d").replace(/ı/g, "i").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   }
   var NEW_ID = String.raw`(\d{2}(?:0[1-9]|1[0-2])\.\d{4,5})(?:v\d+)?`;
   var OLD_ID = String.raw`([a-z]+(?:-[a-z]+)?)(?:\.[a-z]+(?:-[a-z]+)?)?\/(\d{2}(?:0[1-9]|1[0-2])\d{3})(?:v\d+)?`;
@@ -209,7 +209,7 @@ var NoFear = (() => {
     "Houghton Mifflin(?: Harcourt)?",
     "John Wiley(?: (?:&|and) Sons)?",
     "Jossey[- ]Bass",
-    "Knopf",
+    "(?:Alfred A\\. ?)?Knopf",
     "Kogan Page",
     "Lippincott Williams (?:&|and) Wilkins",
     "Little,? Brown(?: and Company)?",
@@ -225,6 +225,7 @@ var NoFear = (() => {
     "Random House",
     "Riverhead",
     "Routledge",
+    "Secker (?:&|and) Warburg",
     "Rowman (?:&|and) Littlefield",
     "SAGE(?: Publications)?",
     "Sage(?: Publications)?",
@@ -298,6 +299,10 @@ var NoFear = (() => {
     "u"
   );
   var AUTHOR_VANCOUVER = new RegExp(String.raw`^(${NAME})\s+\p{Lu}{1,3}\b`, "u");
+  var MLA_BOOK = new RegExp(
+    String.raw`^${NAME}(?:[\s-]${NAME})?, ${NAME}(?: ${NAME}| \p{Lu}\.)*(?:,? and ${NAME}(?: ${NAME}| \p{Lu}\.)*|, et al)?\.? ([*_]?\p{Lu}[^.?!"“”]{2,150})\. ((?:\d{1,2}(?:st|nd|rd|th) ed\., )?\p{Lu}(?:[^.\d"“”]|(?<=(?:^|[\s.])\p{Lu})\.){2,60}, (?:1[5-9]|20)\d\d)\.?$`,
+    "u"
+  );
   function isAuthorList(s) {
     const words2 = s.replace(/[,&;]/g, " ").split(/\s+/).filter(Boolean);
     if (!words2.length) return true;

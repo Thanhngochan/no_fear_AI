@@ -1,0 +1,20 @@
+Ajzen, I. (1991). The theory of planned behavior. Organizational Behavior and Human Decision Processes, 50(2), 179–211.
+Barney, J. (1991). Firm resources and sustained competitive advantage. Journal of Management, 17(1), 99–120.
+Festinger, L. (1954) 'A theory of social comparison processes', Human Relations, 7(2), pp. 117–140.
+Hochreiter S, Schmidhuber J. Long short-term memory. Neural Comput. 1997;9(8):1735-80.
+Wang D, Hu B, Hu C, et al. Clinical characteristics of 138 hospitalized patients with 2019 novel coronavirus-infected pneumonia in Wuhan, China. JAMA. 2020;323(11):1061-9.
+D. P. Kingma and J. Ba, "Adam: A method for stochastic optimization," arXiv:1412.6980, 2014.
+Mulvey, Laura. "Visual Pleasure and Narrative Cinema." Screen, vol. 16, no. 3, 1975, pp. 6–18.
+Morrison, Toni. Beloved. Alfred A. Knopf, 1987.
+Diamond, Jared. Guns, Germs, and Steel: The Fates of Human Societies. W. W. Norton, 1997.
+Braun, V., & Clarke, V. (2022). Thematic analysis: A practical guide. SAGE Publications.
+Saunders, M., Lewis, P. and Thornhill, A. (2019) Research methods for business students. 8th edn. Harlow: Pearson.
+Vygotsky, L. S. (1978). Mind in society: The development of higher psychological processes. Harvard University Press.
+Yin, R. K. (2018). Case study research and applications: Design and methods (6th ed.). SAGE Publications.
+American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.).
+Spivak, G. C. (1988). Can the subaltern speak? In C. Nelson & L. Grossberg (Eds.), Marxism and the interpretation of culture (pp. 271–313). University of Illinois Press.
+World Health Organization. (2024, June 26). Physical activity. https://www.who.int/news-room/fact-sheets/detail/physical-activity
+Machine learning. (2024, June 3). In Wikipedia. https://en.wikipedia.org/wiki/Machine_learning
+Python Software Foundation. (2024). The Python tutorial. https://docs.python.org/3/tutorial/
+Newman, L. (2023). Descartes' epistemology. In E. N. Zalta (Ed.), The Stanford Encyclopedia of Philosophy. https://plato.stanford.edu/entries/descartes-epistemology/
+Chính phủ. (2020). Nghị định số 15/2020/NĐ-CP quy định xử phạt vi phạm hành chính trong lĩnh vực bưu chính, viễn thông.

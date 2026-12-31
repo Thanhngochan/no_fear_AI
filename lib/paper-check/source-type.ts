@@ -9,7 +9,7 @@
 import { translator, type Locale } from "../i18n";
 import type { ParsedReference } from "./references";
 
-export type SourceType = "book" | "chapter" | "report" | "website";
+export type SourceType = "book" | "chapter" | "report" | "website" | "law";
 
 // ---------- Nhà xuất bản sách và tổ chức ----------
 
@@ -17,11 +17,11 @@ const KNOWN_PUBLISHERS = [
   "Academic Press", "Addison[- ]Wesley", "Allen (?:& Unwin|Lane)", "American Psychiatric (?:Association|Publishing)",
   "American Psychological Association", "Bantam", "Blackwell", "Bloomsbury(?: Academic)?", "Cengage(?: Learning)?", "Crown", "Doubleday",
   "Edward Elgar", "Elsevier", "Farrar,? Straus,? (?:and|&) Giroux", "Hachette", "Harper(?:Collins| & Row| Perennial| Business)?",
-  "Harvill Secker", "Heinemann", "Houghton Mifflin(?: Harcourt)?", "John Wiley(?: (?:&|and) Sons)?", "Jossey[- ]Bass", "Knopf",
+  "Harvill Secker", "Heinemann", "Houghton Mifflin(?: Harcourt)?", "John Wiley(?: (?:&|and) Sons)?", "Jossey[- ]Bass", "(?:Alfred A\\. ?)?Knopf",
   "Kogan Page", "Lippincott Williams (?:&|and) Wilkins", "Little,? Brown(?: and Company)?", "Macmillan(?: Education| Learning)?",
   "McGraw[- ]Hill(?: Education)?", "O[’']Reilly(?: Media)?", "Palgrave(?: Macmillan)?", "Pearson(?: Education| Australia)?",
   "Pelican", "Penguin(?: Books| Random House| Classics| Press)?", "Picador", "Prentice[- ]Hall", "Random House", "Riverhead",
-  "Routledge", "Rowman (?:&|and) Littlefield", "SAGE(?: Publications)?", "Sage(?: Publications)?", "Scribner", "Simon (?:&|and) Schuster",
+  "Routledge", "Secker (?:&|and) Warburg", "Rowman (?:&|and) Littlefield", "SAGE(?: Publications)?", "Sage(?: Publications)?", "Scribner", "Simon (?:&|and) Schuster",
   "Springer(?: Nature| International Publishing)?", "Taylor (?:&|and) Francis", "Vintage", "Viking", "W\\.? ?W\\.? Norton(?: (?:&|and) Company)?",
   "Norton", "Wadsworth", "Wiley(?:[- ]Blackwell)?", "Wolters Kluwer(?: Health)?", "Worth(?: Publishers)?",
 ].join("|");
@@ -50,7 +50,7 @@ const ONLY_ORG = only(ORG);
 const ENDS_WITH_PUBLISHER = new RegExp(String.raw`(?:^|[.,:] )${PUBLISHER}(?:, ${PLACE})?$`, "u");
 const ORG_AUTHOR = new RegExp(String.raw`^${ORG}$`, "u");
 
-const EDITION = /\b(?:\d{1,2}(?:st|nd|rd|th)(?: \p{L}+)?|rev(?:ised)?\.?|international|global) (?:ed\b\.?|edn\b\.?|edition\b)|\btái bản lần/iu;
+const EDITION = /\b(?:\d{1,2}(?:st|nd|rd|th)(?: \p{L}+)?|rev(?:ised)?\.?(?:,? (?:and|&) \p{L}+)?|international|global) (?:ed\b\.?|edn\b\.?|edition\b)|\btái bản lần/iu;
 const ISBN = /\bISBN(?:-1[03])?:?\s*((?:97[89][- ]?)?(?:\d[- ]?){9}[\dXx])\b/i;
 
 // ---------- Tách tên sách kiểu Harvard không ngoặc ----------
@@ -155,8 +155,17 @@ export function couldBeBook(ref: ParsedReference): boolean {
   return Boolean(read && !read.url && !ref.quoted && !VOLUME.test(read.signals) && !JOURNAL_LIKE.test(read.signals) && !/\. \p{L}/u.test(read.tail));
 }
 
+/** Link trong trích dẫn, khi không có dấu hiệu nào cho thấy đó là link của một bài nghiên cứu. */
+export const webLink = (ref: ParsedReference): URL | null => readTail(ref)?.url ?? null;
+
+// Số hiệu văn bản pháp luật Việt Nam: "43/2019/QH14", "99/2019/NĐ-CP", "22/2021/TT-BGDĐT"
+const VN_LAW = /(?<![\d/])\d{1,4}\/(?:19|20)\d\d\/(?:QH\d{1,2}|UBTVQH\d{1,2}|NĐ-CP|(?:TT|TTLT|QĐ|NQ|CT)-\p{Lu}[\p{Lu}\d-]*)(?![\p{L}\d])/u;
+// "[Video]", "[TED talk]": APA ghi rõ đây không phải bài báo
+const MEDIA = /\[(?:(?:online |youtube )?video|ted talk|film|podcast[^\]]*|audio podcast[^\]]*|tweet|infographic|webinar|blog post)\]/i;
+
 /** Loại nguồn của một trích dẫn, hoặc null khi đó là bài báo hay khi không chắc. */
 export function sourceType(ref: ParsedReference): SourceType | null {
+  if (!ref.id && VN_LAW.test(ref.raw)) return "law";
   const read = readTail(ref);
   if (!read) return null;
   const { url, seenOn, isReport, edition, tail, signals } = read;
@@ -164,7 +173,12 @@ export function sourceType(ref: ParsedReference): SourceType | null {
   // Chương sách: "In J. Smith (Ed.), Handbook of ... (pp. 1–20). Routledge"
   if (/(?:^|[\s,.])in:? .*(?:\((?:eds?|chủ biên)\.?\)|\beds?\b\.?,)/iu.test(tail)) {
     const noPages = tidy(tail.replace(/[,;:]?\s*\(?\bpp?\.?\s*\d+(?:\s*[-–—]\s*\d+)?\)?/gi, " "));
-    return !VOLUME.test(noPages) && ENDS_WITH_PUBLISHER.test(noPages) ? "chapter" : null;
+    if (VOLUME.test(noPages)) return null;
+    // Nhà xuất bản lạ thì phải có số trang và đúng một tên sau tên sách: "(Ed.), Handbook of theory (pp. 241–258). Greenwood"
+    const oneNameAfter = noPages !== tail && /\((?:eds?|chủ biên)\.?\), [^.]+\. \p{Lu}[\p{L}&' -]{2,40}$/iu.test(noPages);
+    if (ENDS_WITH_PUBLISHER.test(noPages) || oneNameAfter) return "chapter";
+    // Bách khoa toàn thư trên mạng: "In E. N. Zalta (Ed.), The Stanford Encyclopedia of Philosophy. https://plato.stanford.edu/..."
+    return url && /encyclop(?:a)?edia/i.test(tail) ? "website" : null;
   }
   if (VOLUME.test(signals)) return null;
 
@@ -184,11 +198,12 @@ export function sourceType(ref: ParsedReference): SourceType | null {
     const host = url.hostname;
     const named = namesHost(tail, host);
     // Tổ chức đăng trên chính trang của mình: "OpenAI. (2022). Introducing ChatGPT. https://openai.com/..."
-    const ownSite = !tail && namesHost(ref.before ?? "", host);
+    // Có khi ghi thêm tên của phần đó: "Mozilla. (2024). JavaScript. MDN Web Docs. https://developer.mozilla.org/..."
+    const ownSite = namesHost(ref.before ?? "", host);
     // Tên nơi đăng trùng tên miền thì chưa đủ, vì tạp chí nghiên cứu cũng vậy; link báo điện tử thường có ngày: /2023/04/06/
     const datedNews = named && /\/20\d\d\/\d{1,2}\//.test(url.pathname);
     if (JOURNAL_LIKE.test(signals) && !named) return null;
-    if (ownSite || datedNews || seenOn || DAY_IN_YEAR.test(ref.raw) || NO_DATE.test(ref.raw) || (PUBLIC_HOST.test(host) && (!tail || orgAuthor))) return "website";
+    if (ownSite || MEDIA.test(ref.raw) || datedNews || seenOn || DAY_IN_YEAR.test(ref.raw) || NO_DATE.test(ref.raw) || (PUBLIC_HOST.test(host) && (!tail || orgAuthor || /^in:? wikipedia$/i.test(tail)))) return "website";
   }
   return null;
 }
@@ -223,6 +238,7 @@ export function selfCheck(type: SourceType, ref: ParsedReference, locale: Locale
     chapter: t("This looks like a chapter in a book.", "Đây có vẻ là một chương trong sách."),
     report: t("This looks like a report.", "Đây có vẻ là một báo cáo."),
     website: t("This looks like a web page or news story.", "Đây có vẻ là một trang web hoặc bài trên báo."),
+    law: t("This looks like a Vietnamese law or regulation.", "Đây có vẻ là một văn bản pháp luật."),
   }[type];
   const how = {
     book: t(
@@ -241,6 +257,10 @@ export function selfCheck(type: SourceType, ref: ParsedReference, locale: Locale
       "Check it yourself: open the link, then see if the page exists and if its title, author and date match.",
       "Cách tự kiểm tra: mở link, xem trang có tồn tại không, và tên, tác giả, ngày đăng có khớp không.",
     ),
+    law: t(
+      "Check it yourself: search for its number in a legal database, then see if the name matches and if it is still in force.",
+      "Cách tự kiểm tra: tìm số hiệu trong cơ sở dữ liệu pháp luật, xem tên có khớp không và văn bản còn hiệu lực không.",
+    ),
   }[type];
   const links = url
     ? [{ label: t(`Open the link (${url.hostname.replace(/^www\./, "")})`, `Mở link (${url.hostname.replace(/^www\./, "")})`), url: url.href }]
@@ -250,6 +270,9 @@ export function selfCheck(type: SourceType, ref: ParsedReference, locale: Locale
       { label: t("Search Google Books", "Tìm trên Google Books"), url: `https://www.google.com/search?tbm=bks&q=${q}` },
       { label: t("Search library catalogues (WorldCat)", "Tìm trong danh mục thư viện (WorldCat)"), url: `https://search.worldcat.org/search?q=${q}` },
     );
+  } else if (type === "law") {
+    const number = ref.raw.match(VN_LAW)?.[0] ?? name;
+    links.push({ label: t("Search the web for this number", "Tìm số hiệu này trên Google"), url: `https://www.google.com/search?q=${encodeURIComponent(`"${number}"`)}` });
   } else if (type === "report") {
     links.push({ label: t("Search the web for this title", "Tìm tên này trên Google"), url: `https://www.google.com/search?q=${encodeURIComponent(`"${name}"`)}` });
   }

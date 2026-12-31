@@ -54,7 +54,8 @@ test("Bản ghi gần giống ở nơi khác không che mất trang có thật",
     authorships: [{ author: { display_name: "World Health Organization" } }],
   };
   site(() => page("Home"), [chapter]);
-  assert.equal((await look()).status, "check");
+  // Trang web không nhận một chương sách trùng tên làm nguồn của mình
+  assert.equal((await look()).status, "unsupported");
   site(() => page("Depressive disorder (depression)"), [chapter]);
   const r = await look();
   assert.equal(r.status, "found");

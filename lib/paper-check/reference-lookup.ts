@@ -38,7 +38,7 @@ import {
   type ParsedReference,
 } from "./references";
 import { findPage, type PageResult } from "./web-page";
-import { couldBeBook, listPlaces, selfCheck, sourceType, type SelfCheck } from "./source-type";
+import { couldBeBook, listPlaces, selfCheck, sourceType, webLink, type SelfCheck } from "./source-type";
 
 // unsupported = sách, báo cáo, trang web: không có trong Crossref/OpenAlex cũng không nói lên điều gì
 export type RefStatus = "found" | "check" | "not_found" | "retracted" | "unsupported" | "error";
@@ -245,6 +245,11 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
   // - OpenAlex đã có kết quả chắc chắn thì thôi
   // - sách, hoặc có thể là sách: hỏi Open Library trước, có đúng cuốn đó thì thôi
   // - trang web: Crossref không ghi trang web, nên OpenAlex đã trả lời là đủ
+  // Văn bản pháp luật không có trong các kho bài nghiên cứu, nên không hỏi
+  if (type === "law") {
+    const { notes, links } = selfCheck(type, ref, locale);
+    return { raw: ref.raw, status: "unsupported", notes, links };
+  }
   const oa = await searchOpenAlex(ref.title ?? ref.raw);
   const oaHits = oa.status === "ok" ? oa.data : [];
   const certain = oaHits.some((h) => isCertain(ref, h));
@@ -282,7 +287,7 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
     .sort((a, b) => b.s - a.s)[0]?.c;
   // Chỉ xét loại nguồn SAU khi đã tra: nhiều cuốn sách và báo cáo có trong Crossref, khi đó vẫn báo "Found" như thường
   const first = best ? judgeMatch(ref, best).status : "not_found";
-  if (type && !(best && sameSource(ref, best, first))) {
+  if (type && !(best && sameSource(ref, best, first, type === "website"))) {
     const { notes, links } = selfCheck(type, ref, locale, searched);
     return { raw: ref.raw, status: "unsupported", notes, links };
   }
@@ -392,12 +397,13 @@ export async function lookupReference(ref: ParsedReference, locale: Locale = "en
   const askOpenLibrary = () => (asked ??= findBook(ref, sourceType(ref) === "book", locale));
   const type = sourceType(ref);
   // Hỏi cùng lúc với OpenAlex để không phải chờ thêm
-  const asksPage = webPages && !ref.id && (type === "website" || type === "report");
+  // Không chắc là loại gì mà có link tới một trang thường thì cũng mở thử: trang có đúng tên đó là bằng chứng rõ nhất
+  const asksPage = webPages && !ref.id && (type === "website" || type === "report" || (!type && Boolean(webLink(ref))));
   const page = asksPage ? findPage(ref, locale) : undefined;
   try {
     const looked = ref.id ? await lookupById(ref, locale, askOpenLibrary, crossrefUntil) : await lookupBySearch(ref, locale, askOpenLibrary, crossrefUntil);
     const result = await withOpenLibrary(looked, ref, askOpenLibrary);
-    const known = page && (result.status === "unsupported" || result.status === "check") ? withPage(result, await page, selfCheck("website", ref, locale).links) : result;
+    const known = page && (result.status === "unsupported" || result.status === "check" || result.status === "not_found") ? withPage(result, await page, selfCheck("website", ref, locale).links) : result;
     return known.status === "not_found" ? withNextStep(known, ref, locale) : withCompare(known, ref);
   } catch {
     return { raw: ref.raw, status: "error", notes: [] };
