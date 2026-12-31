@@ -369,3 +369,17 @@ nav.main a{white-space:nowrap}
   .does-toggle::after{content:"+";font:500 24px/1 var(--font-sans),system-ui,sans-serif;color:var(--cobaltInk)}
   .does-toggle[aria-expanded=true]::after{content:"−"}
 }
+
+/* Câu đố "Nguồn nào mình bịa?" */
+.quiz h2{font-size:24px;margin:0 0 14px}.quiz h2:focus{outline:none}
+.quiz-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.quiz-card{display:grid;gap:6px;width:100%;padding:16px;text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.quiz-card:hover:not(:disabled){border-color:var(--cobaltInk)}
+.quiz-card:disabled{cursor:default}
+.quiz-card.real{border-color:var(--ok)}.quiz-card.real b{color:var(--ok)}
+.quiz-card.fake{border-color:var(--bad)}.quiz-card.fake b{color:var(--bad)}
+.quiz-doi{display:inline-block;padding:8px 2px;font-size:14px}
+.quiz-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;min-height:44px}
+.quiz-grid{font-size:28px;letter-spacing:4px;margin:0 0 8px}
+.quiz-end .btn{display:inline-flex;align-items:center;text-decoration:none}
+.home-quiz{margin:24px 0 0}

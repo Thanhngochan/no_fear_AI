@@ -85,6 +85,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             </li>
           ))}
         </ul>
+        <p className="box home-quiz" data-anim="">
+          {t("Think you can spot a made-up source?", "Bạn có đoán được nguồn nào bịa không?")}{" "}
+          <Link href="/quiz">{t("Play the one-minute quiz", "Chơi thử câu đố một phút")} →</Link>
+        </p>
         <WhatItDoes />
         <CompareTable />
         <div className="home-how" data-anim="">

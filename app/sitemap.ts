@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/tools/paper-check"), changeFrequency: "monthly", priority: 0.9 },
     { url: url("/tools/reference-check"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/tools/citation-match"), changeFrequency: "monthly", priority: 0.7 },
+    { url: url("/quiz"), changeFrequency: "monthly", priority: 0.6 },
     { url: url("/guides"), lastModified: latestPost, changeFrequency: "weekly", priority: 0.7 },
     { url: url("/start"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/about"), changeFrequency: "yearly", priority: 0.4 },
