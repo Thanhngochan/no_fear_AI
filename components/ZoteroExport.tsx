@@ -42,8 +42,8 @@ export function ZoteroExport({ results }: { results: RefResult[] }) {
         )}
         {leftOut
           ? t(
-              ` ${leftOut} ${leftOut === 1 ? "reference is" : "references are"} left out: not found, retracted, or without enough data.`,
-              ` Đã bỏ ra ${leftOut} nguồn không tìm thấy, đã bị rút lại hoặc thiếu dữ liệu.`,
+              ` ${leftOut} ${leftOut === 1 ? "reference is" : "references are"} not in the file: not found, retracted, or without enough data.`,
+              ` Còn ${leftOut} nguồn chưa có trong file: không tìm thấy, đã bị rút lại hoặc thiếu dữ liệu.`,
             )
           : null}
       </p>

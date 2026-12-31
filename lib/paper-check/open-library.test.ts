@@ -41,6 +41,13 @@ test("Open Library không ghi phụ đề: vẫn Found, nhưng nhắc tự xem p
   assert.match(r.notes[1], /subtitle/);
 });
 
+test("Tên chính hai từ, Open Library thiếu phụ đề: đúng cả năm thì Found, lệch năm thì Check this", () => {
+  const porter = [book("OL2W", "Competitive advantage", ["Michael E. Porter"], [1985, 1998])];
+  const ref = "Porter, M. E. (1985). Competitive advantage: Creating and sustaining superior performance. Free Press.";
+  assert.equal(judge(ref, porter)?.status, "found");
+  assert.equal(judge(ref.replace("1985", "2003"), porter)?.status, "check");
+});
+
 test("Phụ đề bịa, năm sai: Check this", () => {
   const fake = judge("Harari, Y. N. (2014). Sapiens: How chatbots changed the classroom. Harvill Secker.", SAPIENS)!;
   assert.equal(fake.status, "check");

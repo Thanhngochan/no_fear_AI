@@ -32,11 +32,11 @@ export async function lookupBefore(deadline: number, ref: ParsedReference, look:
   return Promise.race([look(), timeUp]).finally(() => clearTimeout(timer));
 }
 
-export async function checkReferences(refs: string[], locale: Locale): Promise<{ results: RefResult[]; outcome: PcResult }> {
+export async function checkReferences(refs: string[], locale: Locale, { webPages = false } = {}): Promise<{ results: RefResult[]; outcome: PcResult }> {
   const parsed = refs.slice(0, MAX_REFERENCES).map(parseReference);
   const start = Date.now();
   const deadline = start + TIME_LIMIT_MS;
-  // 4 trích dẫn cùng lúc. Số lượt gọi tới từng dịch vụ được giữ trong giới hạn của họ ở sources.ts
-  const results = await mapLimit(parsed, 4, (ref) => lookupBefore(deadline, ref, () => lookupReference(ref, locale, start + CROSSREF_LIMIT_MS)));
+  // 6 trích dẫn cùng lúc. Số lượt gọi tới từng dịch vụ được giữ trong giới hạn của họ ở sources.ts
+  const results = await mapLimit(parsed, 6, (ref) => lookupBefore(deadline, ref, () => lookupReference(ref, locale, start + CROSSREF_LIMIT_MS, webPages)));
   return { results, outcome: summarize(results) };
 }

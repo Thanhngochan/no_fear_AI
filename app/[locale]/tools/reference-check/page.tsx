@@ -34,10 +34,10 @@ export default async function ReferenceCheckPage({ searchParams }: { searchParam
         ← {t("Home", "Trang chủ")}
       </Link>
       <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
-      <p className="lead">
+      <p className="lead lead-short">
         {t(
-          "Can your sources be found, were any retracted, and does every citation have a source?",
-          "Có tìm thấy nguồn không, có bài nào bị rút lại không, và trích dẫn nào còn thiếu nguồn?",
+          "ChatGPT can give you sources that don't exist. Paste your list to see which ones need another look. Free, no sign-in.",
+          "ChatGPT có thể đưa nguồn không tồn tại. Dán danh mục vào để xem nguồn nào cần kiểm tra lại. Miễn phí, không cần đăng nhập.",
         )}
       </p>
       {/* ?example=1: điền sẵn bài mẫu và chạy luôn */}
@@ -60,7 +60,7 @@ function GuideEn() {
           <li>
             <strong>Found</strong>: a paper with this title, year and first author exists. It only means the source is
             real. It does not mean it is a good source, or that it says what you cite it for. For books, it means Open Library or Crossref lists a book with this title, author
-            and year.
+            and year. For web pages, it means the Internet Archive has a copy at that address with the same title.
           </li>
           <li>
             <strong>Check this</strong>: something differs, for example the year, the first author, or the DOI
@@ -133,7 +133,7 @@ function GuideEn() {
         </p>
         <p className="meta">
           Only your reference list is sent: to this site, which looks each source up in Crossref and OpenAlex. For books,
-          the title and author are also sent to Open Library. This site does not store the list. Your essay is not sent
+          the title and author are also sent to Open Library. For web pages, the link is also sent to the Internet Archive. This site does not store the list. Your essay is not sent
           anywhere.
         </p>
     </>
@@ -147,7 +147,7 @@ function GuideVi() {
       <ul>
         <li>
           <strong>Tìm thấy</strong>: có một bài đúng tên, năm và tác giả đầu này. Điều đó chỉ có nghĩa là
-          nguồn có thật, không có nghĩa là nguồn tốt hay bạn đã trích đúng ý. Với sách, nghĩa là Open Library hoặc Crossref có cuốn đúng tên, tác giả và năm này.
+          nguồn có thật, không có nghĩa là nguồn tốt hay bạn đã trích đúng ý. Với sách, nghĩa là Open Library hoặc Crossref có cuốn đúng tên, tác giả và năm này. Với trang web, nghĩa là Internet Archive có bản sao ở đúng địa chỉ đó, cùng tên.
         </li>
         <li>
           <strong>Cần xem lại</strong>: có chỗ không khớp, ví dụ năm, tác giả đầu, hoặc DOI (Digital Object Identifier, mã
@@ -218,7 +218,7 @@ function GuideVi() {
       </p>
       <p className="meta">
         Chỉ danh mục tài liệu tham khảo được gửi đi: tới web này, rồi được tra trong Crossref và OpenAlex. Với sách, tên sách và tác
-        giả cũng được gửi tới Open Library. Web không lưu lại danh mục đó. Bài viết của bạn không được gửi đi đâu.
+        giả cũng được gửi tới Open Library. Với trang web, link cũng được gửi tới Internet Archive. Web không lưu lại danh mục đó. Bài viết của bạn không được gửi đi đâu.
       </p>
     </>
   );

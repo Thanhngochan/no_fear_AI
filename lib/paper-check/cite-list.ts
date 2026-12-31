@@ -9,11 +9,12 @@ export type CitationList = {
   items: ListItem[];
   duplicates: number; // nguồn trùng, đã gộp
   // books: sách tìm được trong Open Library, phải tự thêm; unsafe: không chắc là bài nào, hoặc loại chưa hỗ trợ;
+  // pages: trang web có thật, giữ nguyên trích dẫn người dùng đã viết
   // toCheck: nguồn "Check this" mà kiểu này không lấy (foundOnly)
-  leftOut: { notFound: number; retracted: number; unsupported: number; error: number; books: number; unsafe: number; toCheck: number };
+  leftOut: { notFound: number; retracted: number; unsupported: number; error: number; books: number; pages: number; unsafe: number; toCheck: number };
 };
 
-export type Listable = { status: RefStatus; citations?: Partial<Record<StyleId, Citation>>; book?: boolean };
+export type Listable = { status: RefStatus; citations?: Partial<Record<StyleId, Citation>>; book?: boolean; page?: boolean };
 
 export const countLeftOut = (o: CitationList["leftOut"]) => Object.values(o).reduce((a, b) => a + b, 0);
 
@@ -21,15 +22,16 @@ export const countLeftOut = (o: CitationList["leftOut"]) => Object.values(o).red
 // Lấy "Found" và "Check this" có trích dẫn an toàn (reference-lookup.ts quyết định), bỏ trùng, xếp A–Z
 export function citationList(results: Listable[], style: StyleId): CitationList {
   const byDoi = new Map<string, ListItem>();
-  const leftOut = { notFound: 0, retracted: 0, unsupported: 0, error: 0, books: 0, unsafe: 0, toCheck: 0 };
+  const leftOut = { notFound: 0, retracted: 0, unsupported: 0, error: 0, books: 0, pages: 0, unsafe: 0, toCheck: 0 };
   let duplicates = 0;
-  for (const { status, citations, book } of results) {
+  for (const { status, citations, book, page } of results) {
     const citation = citations?.[style];
     if (status === "not_found") leftOut.notFound++;
     else if (status === "retracted") leftOut.retracted++;
     else if (status === "unsupported") leftOut.unsupported++;
     else if (status === "error") leftOut.error++;
     else if (!citation && book) leftOut.books++;
+    else if (!citation && page) leftOut.pages++;
     else if (!citation) leftOut.unsafe++;
     else if (status === "check" && STYLES[style].foundOnly) leftOut.toCheck++;
     else {

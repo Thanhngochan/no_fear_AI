@@ -59,6 +59,7 @@ export function PrivacyEn() {
         <p>
           When you paste an essay into Reference Check, your browser splits it on your own device. Only the reference
           list is sent to this site, which looks each source up in Crossref and OpenAlex, and books in Open Library too.
+          For a web page, its link is looked up in the Internet Archive.
           The rest of your essay stays in your browser: it is not sent, stored, logged or put in a link. If the browser is not
           sure where the list starts, it asks you before anything is sent. Your answers to &quot;Does this source say
           that?&quot; also stay in your browser and disappear when you close the page. A share link holds only the

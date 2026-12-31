@@ -331,6 +331,7 @@ nav.main a{white-space:nowrap}
   .box-first{padding-top:14px}
   .box-first .ft{font-size:26px}
   .box-first>.lead{display:none}
+  .box-first>.lead-short{display:block;margin:6px 0 0;font-size:15px;line-height:1.45}
   .box-first .rc-form{margin-top:12px;padding:14px}
   .box-first .rc-form textarea{height:150px;min-height:96px}
 }

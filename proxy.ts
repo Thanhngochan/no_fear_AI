@@ -3,6 +3,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, newNonce } from "@/lib/csp";
 import { LOCALE_COOKIE, LOCALE_HEADER, localePath, shouldOpenVietnamese, splitLocale } from "@/lib/i18n";
+import { unglue } from "@/lib/glued-path";
 import { updateSession } from "@/lib/supabase/proxy";
 
 // Không thuộc bản ngôn ngữ nào (nằm ngoài app/[locale])
@@ -21,6 +22,9 @@ export async function proxy(request: NextRequest) {
   // Trừ ảnh xem trước: Next.js tự ghi link /en/opengraph-image vào thẻ meta, nên trả ảnh luôn, không chuyển hướng.
   const internalImage = locale === "en" && pathname !== path && path.endsWith("/opengraph-image");
   if (pathname !== path && localePath(locale, path) !== pathname && !internalImage) return goTo(path, 308);
+
+  const page = unglue(path);
+  if (page) return goTo(localePath(locale, page), 307);
 
   // IP ở Việt Nam và chưa tự chọn ngôn ngữ: mở bản tiếng Việt của đúng trang đó.
   // Chỉ đọc mã nước Vercel gửi kèm request, không lưu địa chỉ IP.

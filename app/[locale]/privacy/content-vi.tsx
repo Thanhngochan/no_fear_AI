@@ -55,7 +55,7 @@ export function PrivacyVi() {
         <h2 id="citation-match">Khi bạn dán toàn bộ bài viết</h2>
         <p>
           Khi bạn dán bài viết vào ô Kiểm tra trích dẫn, trình duyệt tách bài ngay trên máy bạn. Chỉ danh mục tài liệu tham khảo được
-          gửi tới web này để tra trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library. Phần còn lại của bài ở
+          gửi tới web này để tra trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library, còn link trang web thì tra trong Internet Archive. Phần còn lại của bài ở
           lại trong trình duyệt: không được gửi đi, không lưu, không ghi vào nhật ký hay đưa vào link. Khi trình duyệt không chắc
           danh mục bắt đầu từ đâu, web hỏi bạn trước khi gửi. Câu trả lời của bạn cho &quot;Nguồn này có nói điều đó
           không?&quot; cũng chỉ ở trong trình duyệt và mất đi khi bạn đóng trang. Link chia sẻ chỉ chứa danh mục tài liệu tham khảo.
