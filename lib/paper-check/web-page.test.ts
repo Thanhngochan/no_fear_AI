@@ -35,6 +35,8 @@ test("Tên khác, 404, bị chặn, không phải HTML, lỗi mạng: không bao
   for (const [answer, note] of [
     [() => page("Home"), /different title: “Home”/],
     [() => ({ status: 404, body }), /says the page does not exist/],
+    [() => page("404"), /says the page does not exist/],
+    [() => page("Page not found | Mayo Clinic"), /says the page does not exist/],
     [() => ({ status: 403, body }), /looks like a web page/],
     [() => ({ status: 200, type: "application/pdf", body }), /looks like a web page/],
     [() => { throw new Error("down"); }, /looks like a web page/],

@@ -146,6 +146,8 @@ export function sameTitle(cited: string, titles: string[]): boolean {
   });
 }
 
+const NOT_FOUND = /^\W*(?:error\s*)?404\b|^(?:sorry\W+)?(?:the )?page (?:not found|cannot be found|can[’']t be found)|^không tìm thấy trang/i;
+
 export type PageAnswer = { titles: string[] } | "gone";
 
 /** "gone" = trang báo không tồn tại (404, 410); undefined = không mở được, không kết luận gì. */
@@ -162,7 +164,9 @@ export async function fetchTitles(start: URL): Promise<PageAnswer | undefined> {
       }
       if (res.status === 404 || res.status === 410) return "gone";
       if (res.status !== 200 || !/html/i.test(res.type ?? "")) return undefined;
-      return { titles: pageTitles(await res.body()) };
+      const titles = pageTitles(await res.body());
+      // who.int và nhiều trang vẫn trả mã 200 cho trang báo lỗi
+      return titles[0] && NOT_FOUND.test(titles[0]) ? "gone" : { titles };
     }
   } catch {
     // Trang chặn, quá chậm, hoặc địa chỉ không công khai
