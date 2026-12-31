@@ -38,10 +38,11 @@ const LINK_LABEL = /^(?:https?:\/\/|www\.|doi:|(?:dx\.)?doi\.org\/|10\.\d{4,9}\/
 const HAS_LINK = /https?:\/\/|\b10\.\d{4,9}\//i;
 const LOGO = /\/favicons?\b|favicon\./i;
 
-// Tên trang kèm số nguồn mà ChatGPT gắn dưới mỗi mục: "PubMed+1", "PubMed Central+2PubMed+2"
-const SITE = String.raw`\p{Lu}[^+\d,;:()\n]{1,40}\+\d{1,2}`;
+// Tên trang kèm số nguồn mà ChatGPT gắn dưới mỗi mục: "PubMed+1", "PubMed Central+2PubMed+2", "js.vnu.edu.vn+1"
+const DOMAIN = String.raw`[a-z0-9-]+(?:\.[a-z0-9-]+)+`;
+const SITE = String.raw`(?:\p{Lu}[^+\d,;:()\n]{1,40}|${DOMAIN})\+\d{1,2}`;
 const SITE_LINE = new RegExp(String.raw`^(?:${SITE})+(?:\p{Lu}[^+\d,;:()\n]{1,40})?$`, "u");
-const SITE_AT_END = /(?<=\S)\s+(?:\p{Lu}\p{L}+(?: Central)?\+\d{1,2}\s*)+$/u;
+const SITE_AT_END = new RegExp(String.raw`(?<=\S)\s+(?:(?:\p{Lu}\p{L}+(?: Central)?|${DOMAIN})\+\d{1,2}\s*)+$`, "u");
 // Tên trang không có số, chỉ bỏ khi đứng ngay dưới một logo
 const SITE_NAME = /^\p{L}[\p{L}\p{M}&'’.-]*(?:\s[\p{L}\p{M}&'’.-]+){0,3}(?<!\.)$/u;
 const LIST_TITLE = /references?|bibliography|works cited|sources|tham khảo/i;

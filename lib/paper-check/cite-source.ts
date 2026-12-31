@@ -3,7 +3,7 @@
 // Hàm thuần, không gọi mạng. Thiếu dữ liệu thì ghi vào `notes`, không tự đoán.
 import type { Translate } from "../i18n";
 import { cleanText, SMALL_WORDS, venueCase } from "./text";
-import { isVietnameseText, readVietnameseNames, type RawName, type VietnameseName } from "./vietnamese";
+import { isVietnameseText, looksSwapped, plainVietnameseName, readVietnameseNames, type RawName, type VietnameseName } from "./vietnamese";
 import { crossrefName, openAlexName } from "./first-author";
 import type { CrossrefPerson, CrossrefWork, DateParts, Fetched, OpenAlexWork } from "./sources";
 
@@ -84,8 +84,10 @@ const fromVietnamese = (n: VietnameseName): Person => ({ family: n.family, initi
 // Đọc cả danh sách tác giả. Tên Việt hay bị lưu đảo họ và tên hoặc gộp vào một ô (vietnamese.ts);
 // tên không chắc thì giữ như cũ và thêm lời nhắc vào `notes`.
 function readPeople<T>(list: T[], raw: (x: T) => RawName, plain: (x: T) => Person | null, title: string, notes: string[], t: Translate): Person[] {
-  const names = readVietnameseNames(list.map(raw), title);
-  const unsure = names.flatMap((n) => (n && !n.sure ? [n.full] : []));
+  const raws = list.map(raw);
+  const names = readVietnameseNames(raws, title);
+  // Tên không dấu trong bài tiếng Anh: không tự đảo lại, chỉ nhắc
+  const unsure = names.flatMap((n, i) => (n ? (n.sure ? [] : [n.full]) : looksSwapped(raws[i]) ? [plainVietnameseName(raws[i])!] : []));
   if (unsure.length) {
     notes.push(t(
         `The database does not make clear which word is the surname in: ${unsure.join("; ")}. Compare the names with the paper.`,

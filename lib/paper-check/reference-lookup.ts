@@ -271,6 +271,7 @@ async function lookupBySearch(ref: ParsedReference, locale: Locale, askOpenLibra
     year: h.year,
     firstAuthor: h.firstAuthor,
     vietnameseAuthor: h.vietnameseAuthor,
+    plainVietnamese: h.plainVietnamese,
     journal: h.journal,
     type: h.type,
   }));

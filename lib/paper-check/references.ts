@@ -143,6 +143,9 @@ function firstSentence(s: string): string {
   }
   const m = masked.match(/^.+?(?:[?!](?=[\s"“”'‘’*_]|$)|(?:[^\s.]{2}|\.\))(?=\.(?:\s|$)))/);
   let first = m ? s.slice(0, m[0].length) : s;
+  // "... in the U.S. American Journal of Medicine, 53(1)": từ đó tới số tập không còn dấu chấm nào, nên tên bài hết ở "U.S."
+  const short = s.match(/^.+?(?<![\p{L}.])(?:\p{Lu}\.){2,}(?=\s+[*_]?\p{Lu}[^.?!]{2,100},[*_\s]*\d{1,3}\s*[*_]?[(,])/u)?.[0];
+  if (short && short.length < first.length) return short.trim();
   // 'What is "writer's block?" Journal...': dấu ngoặc đóng thuộc về câu vừa hết
   if (/[?!]$/.test(first) && quotePairs(s).some((q) => q.close === first.length)) first = s.slice(0, first.length + 1);
   // Dấu chấm nằm trong ngoặc chưa đóng thì chưa hết câu: "Life after treatment (NIH Publication No. 18-2424)."
@@ -348,7 +351,10 @@ const authorNames = (ref: ParsedReference, c: Candidate) =>
 function authorsMatch(ref: ParsedReference, c: Candidate): boolean | undefined {
   const { cited, found } = authorNames(ref, c);
   if (c.vietnameseAuthor) return cited ? sameVietnameseName(cited, c.vietnameseAuthor) : undefined;
-  return sameAuthor(cited, found);
+  const same = sameAuthor(cited, found);
+  // Tạp chí gửi tên lên Crossref bị đảo ("Vu" + "Thi Thuy Dung"), nên họ trong bản ghi có khi lại là tên
+  if (same === false && c.plainVietnamese && ref.firstAuthorName) return sameVietnameseName(ref.firstAuthorName, c.plainVietnamese);
+  return same;
 }
 
 export function yearsMatch(cited: number | undefined, found: number | undefined): boolean | undefined {
