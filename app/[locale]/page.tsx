@@ -36,7 +36,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
     {
       href: "/tools/reference-check",
       title: t("Can the source be found?", "Tra cứu tài liệu tham khảo"),
-      text: t("Looked up in Crossref, OpenAlex and Open Library.", "Đối chiếu từng nguồn với Crossref, OpenAlex và Open Library."),
+      text: t("Looked up in three databases of books and research papers (Crossref, OpenAlex, Open Library).", "Đối chiếu từng nguồn với ba cơ sở dữ liệu sách và bài nghiên cứu (Crossref, OpenAlex, Open Library)."),
       action: t("Check my sources", "Kiểm tra nguồn"),
     },
     {
@@ -60,8 +60,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
         <h1>{t("Check your sources before you hand it in", "Kiểm tra nguồn trước khi nộp bài")}</h1>
         <p className="hero-lead">
           {t(
-            "See which sources can't be found, which were retracted, and which citations are missing.",
-            "Xem nguồn nào không tìm thấy, bài nào đã bị rút lại, trích dẫn nào còn thiếu nguồn.",
+            "ChatGPT can give you sources that don't exist. Paste your list to see which ones need another look.",
+            "ChatGPT có thể đưa nguồn không tồn tại. Dán danh mục vào để xem nguồn nào cần kiểm tra lại.",
           )}{" "}
           <span>{t("Free, no sign-in needed.", "Miễn phí, không cần đăng nhập.")}</span>
         </p>
