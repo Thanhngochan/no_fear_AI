@@ -197,7 +197,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const label = t("Check", "Kiểm tra");
+  const label = t("Check my sources", "Kiểm tra nguồn của mình");
   return (
     <>
       <div className="box rc-form">

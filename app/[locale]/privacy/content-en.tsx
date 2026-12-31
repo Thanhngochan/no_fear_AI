@@ -37,7 +37,7 @@ export function PrivacyEn() {
         <h2 id="return-visits">Counting return visits</h2>
         <p>
           To learn whether people come back, your browser keeps two things on your own device: on how many different days
-          you pressed &quot;Check&quot; in Reference Check, and the date of the last one. The first time you press it on a
+          you pressed &quot;Check my sources&quot; in Reference Check, and the date of the last one. The first time you press it on a
           given day, the site is told only one of three groups: 1st day, 2nd day, or 3rd day or later. It adds one to
           that group&apos;s total for the day. What you typed, your account and any kind of ID are not sent with it, and
           your IP address is not stored. &quot;Try an example&quot; is not counted. To erase the two things kept on your device,

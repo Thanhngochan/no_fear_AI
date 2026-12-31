@@ -17,8 +17,8 @@ export function HowItWorks() {
         </li>
         <li>
           {t(
-            "Click “Check”. Anything to fix shows at the top.",
-            "Chọn “Kiểm tra”. Những chỗ cần xem lại sẽ hiện ở trên cùng.",
+            "Click “Check my sources”. Anything to fix shows at the top.",
+            "Chọn “Kiểm tra nguồn của mình”. Những chỗ cần xem lại sẽ hiện ở trên cùng.",
           )}
         </li>
         <li>

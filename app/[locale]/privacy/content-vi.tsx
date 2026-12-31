@@ -35,7 +35,7 @@ export function PrivacyVi() {
         <h2 id="return-visits">Đếm số lần quay lại</h2>
         <p>
           Để biết mọi người có quay lại không, trình duyệt giữ hai thứ ngay trên máy bạn: số ngày khác nhau bạn đã nhấn
-          &quot;Kiểm tra&quot; ở trang Kiểm tra trích dẫn, và ngày gần nhất. Mỗi ngày, ở lần nhấn đầu tiên, web chỉ được báo
+          &quot;Kiểm tra nguồn của mình&quot; ở trang Kiểm tra trích dẫn, và ngày gần nhất. Mỗi ngày, ở lần nhấn đầu tiên, web chỉ được báo
           một trong ba nhóm: lần 1, lần 2, hoặc lần 3 trở lên, rồi cộng thêm một vào tổng của nhóm đó trong ngày. Nội dung
           bạn gõ, tài khoản hay bất kỳ mã nhận dạng nào đều không được gửi kèm, và địa chỉ IP của bạn không được lưu. &quot;Thử một ví
           dụ&quot; không được đếm. Muốn xoá hai thứ lưu trên máy, bạn xoá dữ liệu của trang này trong trình duyệt.
