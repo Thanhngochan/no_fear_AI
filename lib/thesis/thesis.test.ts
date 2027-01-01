@@ -5,6 +5,8 @@ import { crc32, deflateRawSync } from "node:zlib";
 import { checkThesis, type Finding } from "./check";
 import { readDocx, readParts } from "./docx";
 import { answersAsText, EMPTY, KINDS, missingParts, questionsFor } from "./questions";
+import { ME_KEY } from "../check-visits";
+import { recordThesisUse } from "./use-count";
 import { NO_RULE, PRESETS, type Rule } from "./rules";
 
 const LONG = "Đây là một đoạn văn đủ dài để trang coi là phần nội dung của luận văn, không phải đề mục hay bìa.";
@@ -153,7 +155,52 @@ test("tập trả lời: nhắc phần còn thiếu", () => {
   assert.equal(missingParts(EMPTY), null);
   assert.equal(missingParts({ point: "Vì sinh viên ngủ ít.", proof: "Bảng 2.1", limit: "Chỉ một trường." })?.length, 0);
   assert.match(missingParts({ point: "Vì sinh viên ngủ ít.", proof: "phần thực trạng", limit: "x" })![0], /chưa chỉ rõ chỗ/);
-  for (const k of KINDS) assert.equal(new Set(questionsFor(k.id).map((q) => q.id)).size, 8);
+  for (const k of KINDS) assert.equal(new Set(questionsFor(k.id).map((q) => q.id)).size, 9);
   const [q] = questionsFor("survey");
   assert.equal(answersAsText([q], { [q.id]: { ...EMPTY, point: "Vì…" } }), `${q.ask}\nÝ chính: Vì…`);
+});
+
+test("mục lục cũ: đề mục đổi tên và đề mục mới thêm", () => {
+  const toc = (t: string) => `<w:p><w:pPr><w:pStyle w:val="Mucluc1"/></w:pPr><w:r><w:t>${t}</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>5</w:t></w:r></w:p>`;
+  const h = (t: string) => p(t, { style: "u2" });
+  const list = toc("1.1 Lý do chọn đề tài") + toc("1.2 Mục tiêu") + toc("1.3 Phạm vi");
+  assert.equal(find(list + h("1.1 Lý do chọn đề tài") + h("1.2 Mục tiêu") + h("1.3 Phạm vi"), "toc")?.level, "good");
+  // Word tự đánh số: số có trong mục lục mà không có trong chữ của đề mục
+  assert.equal(find(list + h("Lý do chọn đề tài") + h("Mục tiêu") + h("Phạm vi"), "toc")?.level, "good");
+  const f = find(list + h("1.1 Lý do chọn đề tài") + h("1.2 Mục tiêu nghiên cứu") + h("1.3 Phạm vi"), "toc");
+  assert.equal(f?.level, "red");
+  assert.equal(f?.count, 2);
+});
+
+test("chữ viết tắt chưa giải thích", () => {
+  const use = (w: string) => p(`Các yếu tố trong mô hình ${w} có ảnh hưởng rõ tới ý định mua hàng của sinh viên năm cuối.`);
+  assert.equal(find(use("TAM") + use("TAM"), "abbreviations")?.count, 1);
+  assert.equal(find(use("TAM") + use("TAM") + p("Mô hình chấp nhận công nghệ (TAM)"), "abbreviations"), undefined);
+  assert.equal(find(use("TAM") + use("TAM") + p("TAM"), "abbreviations"), undefined);
+  assert.equal(find(use("GDP") + use("GDP") + use("II") + use("II"), "abbreviations"), undefined);
+});
+
+test("xưng hô và dấu thập phân lẫn lộn", () => {
+  assert.equal(find(p("Trong chương này, em đã khảo sát 50 người.") + p("Sau đó tôi tiến hành phân tích."), "self")?.level, "caution");
+  assert.equal(find(p("Em đã khảo sát trẻ em đã đi học.") + p("Chúng em", { style: "u1" }), "self"), undefined);
+  assert.equal(find(p("LỜI CẢM ƠN", { style: "u1" }) + p("Em xin gửi lời tới thầy cô.") + p("CHƯƠNG 1", { style: "u1" }) + p("Tôi tiến hành khảo sát."), "self"), undefined);
+  assert.ok(find(p("Tăng 12,5% rồi giảm 3.2%."), "decimal"));
+  assert.equal(find(p("Mục 2.1 tăng 12,5%."), "decimal"), undefined);
+});
+
+test("kết luận không nói hạn chế", () => {
+  const end = (extra: string) => p("KẾT LUẬN", { style: "u1" }) + p(LONG.repeat(4) + extra);
+  assert.equal(find(end(""), "limits")?.level, "caution");
+  assert.equal(find(end("Hạn chế của bài là cỡ mẫu nhỏ."), "limits"), undefined);
+});
+
+test("đếm lượt dùng: mỗi loại mỗi ngày một lần, bỏ qua máy của mình", () => {
+  const m = new Map<string, string>();
+  const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  assert.equal(recordThesisUse(store, "file", "2027-01-01"), true);
+  assert.equal(recordThesisUse(store, "file", "2027-01-01"), false);
+  assert.equal(recordThesisUse(store, "answer", "2027-01-01"), true);
+  assert.equal(recordThesisUse(store, "file", "2027-01-02"), true);
+  m.set(ME_KEY, "1");
+  assert.equal(recordThesisUse(store, "file", "2027-01-03"), false);
 });

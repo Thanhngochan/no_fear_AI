@@ -72,8 +72,10 @@ export function PrivacyEn() {
         </p>
         <h2 id="thesis-check">Checking a thesis (Vietnamese only)</h2>
         <p>
-          The thesis check opens your Word file inside your browser. The file and the practice answers you write are not sent,
-          stored or counted. The reference list goes to Reference Check only when you press the button to look up the sources.
+          The thesis check opens your Word file inside your browser. The file, its name and the practice answers you write are not
+          sent or stored. To learn whether the tool helps, the site counts two things anonymously: that a browser checked a file today, or
+          finished one practice answer. Each is counted at most once a day per browser, with no content, account or IP address. Your browser
+          keeps the last day it was counted. The reference list goes to Reference Check only when you press the button to look up the sources.
         </p>
         <h2 id="email">Email updates</h2>
         <p>

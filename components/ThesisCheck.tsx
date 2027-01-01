@@ -9,6 +9,7 @@ import { isProse, onlyReferences } from "@/lib/paper-check/only-references";
 import { checkThesis, type Finding, type Group } from "@/lib/thesis/check";
 import { readDocx, type Doc } from "@/lib/thesis/docx";
 import { NO_RULE, PRESETS, type Rule } from "@/lib/thesis/rules";
+import { countThesisUse } from "@/lib/thesis/use-count";
 import { DocxError } from "@/lib/thesis/zip";
 
 const MAX_FILE = 60 * 1024 * 1024;
@@ -58,7 +59,10 @@ export function ThesisCheck() {
     try {
       if (f.size > MAX_FILE) throw new DocxError("too-big");
       const doc = await readDocx(new Uint8Array(await f.arrayBuffer()));
-      if (mine === turn.current) setFile({ name: f.name, doc });
+      if (mine === turn.current) {
+        setFile({ name: f.name, doc });
+        countThesisUse("file");
+      }
     } catch (e) {
       if (mine === turn.current) setProblem(readProblem(f, e));
     }
@@ -158,6 +162,10 @@ function citationGroup(doc: Doc): { group: Group; send: string[] } {
   if (r.check.length) findings.push(one("check", "caution", `${r.check.length} trích dẫn có tên hoặc năm không khớp`, "So lại tên và năm ở hai nơi.", r.check.map(where)));
   if (r.uncited.length) {
     findings.push(one("uncited", "caution", `${r.uncited.length} nguồn có trong danh mục mà bài không nhắc tới`, "Trích dẫn ở chỗ đã dùng, hoặc bỏ khỏi danh mục.", r.uncited.map((u) => ({ text: u.entry.raw, near: "" }))));
+  }
+  const undated = r.entries.filter((e) => !e.years.length);
+  if (undated.length) {
+    findings.push(one("undated", "caution", `${undated.length} nguồn trong danh mục không thấy năm`, "Thêm năm xuất bản. Nếu nguồn thật sự không ghi năm thì viết “không có ngày” hoặc “n.d.” theo kiểu khoa bạn dùng.", undated.map((e) => ({ text: e.raw, near: "" }))));
   }
   if (maybe.length) findings.push(one("maybe", "info", `${maybe.length} chỗ trông giống trích dẫn nhưng không có trong danh mục`, "Nếu chỉ là mốc thời gian thì bỏ qua.", maybe.map(where)));
   if (!findings.length) findings.push(one("match", "good", "Trích dẫn và danh mục khớp nhau", `Đã so ${r.cited} trích dẫn với ${sources.length} nguồn.`));

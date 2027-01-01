@@ -5,10 +5,11 @@ import { VISIT_GROUPS, type VisitGroup } from "@/lib/check-visits";
 import { formatDate } from "@/lib/format";
 import { PC_COPY_EVENTS, PC_COPY_LABELS, PC_KIND_LABELS, PC_RESULT_LABELS } from "@/lib/paper-check/outcome";
 import { summarizeStats, type PaperCheckStats, type StatRow } from "@/lib/paper-check/stats";
+import { THESIS_USES, type ThesisUse } from "@/lib/thesis/use-count";
 
 export default async function Stats() {
   const supabase = await requireAdmin();
-  const [week, month, subs, recent, runs] = await Promise.all([
+  const [week, month, subs, recent, runs, thesis] = await Promise.all([
     supabase.rpc("paper_check_stats", { p_days: 7 }),
     supabase.rpc("paper_check_stats", { p_days: 30 }),
     supabase.from("subscribers").select("id", { count: "exact", head: true }).is("unsubscribed_at", null),
@@ -19,6 +20,7 @@ export default async function Stats() {
       .order("created_at", { ascending: false })
       .limit(50),
     supabase.from("check_run_counts").select("day, visit_group, n").gte("day", dayAgo(29)),
+    supabase.from("thesis_use_counts").select("day, use, n").gte("day", dayAgo(29)),
   ]);
 
   if (week.error || month.error) {
@@ -73,6 +75,15 @@ export default async function Stats() {
         </div>
       ) : (
         <ReturnTable rows={(runs.data ?? []) as RunRow[]} />
+      )}
+
+      <h2 className="sub">Thesis check</h2>
+      {thesis.error ? (
+        <div className="empty">
+          Not counted yet. Run <code>supabase/migrations/012_thesis_use_counts.sql</code> in the Supabase SQL Editor.
+        </div>
+      ) : (
+        <ThesisTable rows={(thesis.data ?? []) as ThesisRow[]} />
       )}
 
       <h2 className="sub">Results, last 30 days</h2>
@@ -142,6 +153,34 @@ function ReturnTable({ rows }: { rows: RunRow[] }) {
         Each browser counts at most once a day. Examples are left out. To leave out your own browser, open{" "}
         <a href="/?me=1">the homepage with ?me=1</a> once in it.
       </p>
+    </>
+  );
+}
+
+type ThesisRow = { day: string; use: ThesisUse; n: number };
+
+const USE_LABELS: Record<ThesisUse, string> = { file: "Checked a Word file", answer: "Finished a practice answer" };
+
+function ThesisTable({ rows }: { rows: ThesisRow[] }) {
+  const weekStart = dayAgo(6);
+  const sum = (use: ThesisUse, from = "") => rows.reduce((total, r) => (r.use === use && r.day >= from ? total + r.n : total), 0);
+  return (
+    <>
+      <table className="stats">
+        <thead>
+          <tr>
+            <th scope="col">Browsers per day that</th>
+            <th scope="col">Last 7 days</th>
+            <th scope="col">Last 30 days</th>
+          </tr>
+        </thead>
+        <tbody>
+          {THESIS_USES.map((u) => (
+            <Row key={u} label={USE_LABELS[u]} a={sum(u, weekStart)} b={sum(u)} />
+          ))}
+        </tbody>
+      </table>
+      <p className="meta">Each browser counts at most once a day per row. Browsers opened with ?me=1 are left out.</p>
     </>
   );
 }

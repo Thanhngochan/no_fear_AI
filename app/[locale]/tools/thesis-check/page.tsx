@@ -8,6 +8,8 @@ import { getLocale } from "@/lib/i18n-server";
 import { pageMeta } from "@/lib/seo";
 
 const PATH = "/tools/thesis-check";
+const STUDY =
+  "https://vnua.edu.vn/tin-tuc-su-kien/nghien-cuu-khoa-hoc/seminar-mot-so-loi-thuong-gap-trong-bao-cao-khoa-luan-cua-sinh-vien-ngon-ngu-anh-k62-va-cach-khac-phuc-51931";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -43,7 +45,7 @@ export default async function ThesisCheckPage() {
       <h1 className="ft">Sắp bảo vệ luận văn?</h1>
       <p className="lead">
         Soát trước phông chữ, lề, bảng hình và trích dẫn, để buổi bảo vệ dành cho điều bạn đã nghiên cứu. Rồi tập trả lời những câu
-        hội đồng hay hỏi.
+        hội đồng hay hỏi. Đã bảo vệ xong mà bị yêu cầu chỉnh lại định dạng thì bạn cũng soát ở đây được.
       </p>
       <p className="row start">
         <a className="chip" href="#soat">1. Soát file Word</a>
@@ -53,6 +55,19 @@ export default async function ThesisCheckPage() {
       <ThesisCheck />
       <h2 id="tap" className="cm-title th-part">2. Tập trả lời hội đồng</h2>
       <DefencePractice />
+      <details className="box pc-limits">
+        <summary>Người chấm hay ghi lỗi gì?</summary>
+        <p>
+          Học viện Nông nghiệp Việt Nam từng đọc 124 phiếu nhận xét của người hướng dẫn và phản biện, cho 62 khoá luận ngành Ngôn ngữ
+          Anh (<a href={STUDY} target="_blank" rel="noopener noreferrer">bài tường thuật, 2021</a>). Sáu nhóm lỗi có ở hơn một nửa số bài:
+        </p>
+        <ul>
+          <li>Lỗi trích dẫn, và danh mục tài liệu tham khảo sai định dạng: phần 1 soát được trích dẫn thiếu, thừa, lệch tên hoặc năm.</li>
+          <li>Chính tả, ngữ pháp, và diễn đạt không rõ: phần 1 chỉ tìm được lặp từ, dấu câu, câu quá dài, cách xưng lẫn lộn.</li>
+          <li>Tổng quan thiếu, thừa hoặc không hợp, và kết quả sơ sài, chưa trả lời đủ câu hỏi nghiên cứu: bạn tự xem lại bằng phần 2.</li>
+        </ul>
+        <p>Đây là số liệu của một ngành ở một trường, nên khoa bạn có thể khác.</p>
+      </details>
       <details className="box guard pc-limits">
         <summary>Trang này làm được gì và chưa làm được gì</summary>
         <ul>
