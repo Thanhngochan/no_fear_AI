@@ -106,7 +106,7 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .foot-end{margin-top:24px;margin-bottom:0;padding-top:16px;border-top:1px solid #35405f;font-size:14px}
 @media(max-width:700px){
   .foot-me{grid-template-columns:76px minmax(0,1fr);gap:10px 16px}.foot-photo{grid-row:auto;width:76px;height:76px;padding:5px}
-  .foot-story{grid-column:1/-1}.foot-hi h2{font-size:22px}
+  .foot-story{grid-column:1/-1}.foot-hi h2{font-size:clamp(18px,5.6vw,22px)}
   .foot-cols{grid-template-columns:1fr 1fr;gap:20px}.foot-brand{grid-column:1/-1}.foot li a{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
@@ -437,6 +437,25 @@ article .box h2:first-child{margin-top:0}
   .does-toggle[aria-expanded=true]::after{content:"−"}
 }
 
+/* CHUYỂN ĐỘNG của phần chung (menu, logo, cuối trang). Chỉ nét trang trí chuyển động, chữ đứng yên. Trang chủ và Reference Check: public/motion.css */
+@media(prefers-reduced-motion:no-preference){
+  .rail a,nav.main a,.foot li a{transition:color .2s,background-color .2s,text-decoration-color .2s}
+  .rail .mi,nav.main .mi{transition:transform .2s cubic-bezier(.3,1.6,.5,1),background-color .2s,color .2s}
+  .rail a:hover .mi,nav.main a:hover .mi{transform:rotate(-6deg) scale(1.08)}
+  .site-menu.show,.lang[open] ul{animation:drop .16s ease-out}
+  .logo:hover .logo-tick{animation:draw .45s ease-out}
+  .social a{transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s}.social a:hover{transform:translateY(-3px)}
+  [data-draw=wait] :is(.foot-photo circle,.foot-mark path,.logo-tick){stroke-dasharray:1 2;stroke-dashoffset:1.01}
+  [data-draw=in] .foot-photo circle{animation:draw .8s ease-in-out both}
+  [data-draw=in] .foot-mark path{animation:draw .6s ease-in-out .1s both}
+  [data-draw=in] .foot-mark path+path{animation:draw .45s ease-out .65s both}
+  [data-draw=in] .logo-tick{animation:draw .45s ease-out .65s both}
+  [data-draw=in] .social a{animation:pop .4s cubic-bezier(.3,1.6,.5,1) .15s backwards}[data-draw=in] .social a+a{animation-delay:.25s}
+}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+@keyframes draw{from{stroke-dasharray:1 2;stroke-dashoffset:1.01}to{stroke-dasharray:1 2;stroke-dashoffset:0}}
+@keyframes pop{from{transform:scale(.6)}}
+
 /* ĐIỆN THOẠI, cho thoáng (Lucy, 2027-01-01). Phải nằm sau các khối điện thoại ở trên vì ghi đè chúng.
    on-wide / on-phone: cùng một chỗ nhưng chữ ngắn hơn trên điện thoại */
 .on-phone,.menu-account{display:none}.hero-lead i{font-style:normal}
@@ -495,22 +514,3 @@ article .box h2:first-child{margin-top:0}
 .th-file{display:block;width:100%;min-height:44px;margin:8px 0 12px}.th-file::file-selector-button{min-height:44px;margin-right:12px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 .th-spots{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px;overflow-wrap:anywhere}.th-done{color:var(--ok);font-size:14px;font-weight:600}
 .rc-found textarea.input{font-weight:400;padding:10px 12px}
-
-/* CHUYỂN ĐỘNG của phần chung (menu, logo, cuối trang). Chỉ nét trang trí chuyển động, chữ đứng yên. Trang chủ và Reference Check: public/motion.css */
-@media(prefers-reduced-motion:no-preference){
-  .rail a,nav.main a,.foot li a{transition:color .2s,background-color .2s,text-decoration-color .2s}
-  .rail .mi,nav.main .mi{transition:transform .2s cubic-bezier(.3,1.6,.5,1),background-color .2s,color .2s}
-  .rail a:hover .mi,nav.main a:hover .mi{transform:rotate(-6deg) scale(1.08)}
-  .site-menu.show,.lang[open] ul{animation:drop .16s ease-out}
-  .logo:hover .logo-tick{animation:draw .45s ease-out}
-  .social a{transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s}.social a:hover{transform:translateY(-3px)}
-  [data-draw=wait] :is(.foot-photo circle,.foot-mark path,.logo-tick){stroke-dasharray:1 2;stroke-dashoffset:1.01}
-  [data-draw=in] .foot-photo circle{animation:draw .8s ease-in-out both}
-  [data-draw=in] .foot-mark path{animation:draw .6s ease-in-out .1s both}
-  [data-draw=in] .foot-mark path+path{animation:draw .45s ease-out .65s both}
-  [data-draw=in] .logo-tick{animation:draw .45s ease-out .65s both}
-  [data-draw=in] .social a{animation:pop .4s cubic-bezier(.3,1.6,.5,1) .15s backwards}[data-draw=in] .social a+a{animation-delay:.25s}
-}
-@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
-@keyframes draw{from{stroke-dasharray:1 2;stroke-dashoffset:1.01}to{stroke-dasharray:1 2;stroke-dashoffset:0}}
-@keyframes pop{from{transform:scale(.6)}}
