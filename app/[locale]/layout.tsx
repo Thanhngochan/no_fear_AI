@@ -50,8 +50,7 @@ export default async function RootLayout({ children, params }: Props) {
   const links: NavLink[] = [
     { href: "/tools/reference-check", label: t("Reference Check", "Kiểm tra trích dẫn"), also: ["/tools/citation-match"] },
     { href: "/tools/paper-check", label: t("Paper Check", "Kiểm tra nghiên cứu") },
-    // Công cụ cho sinh viên trong nước, chỉ có bản tiếng Việt
-    ...(locale === "vi" ? [{ href: "/tools/thesis-check", label: "Bảo vệ luận văn" }] : []),
+    { href: "/tools/thesis-check", label: t("Essay Guide", "Luận văn") },
     { href: "/guides", label: t("Guides", "Hướng dẫn"), also: ["/posts", "/topics", "/tags", "/start"] },
     ...(env.forumOpen && counts.threads ? [{ href: "/forum", label: t("Forum", "Diễn đàn") }] : []),
     { href: "/about", label: t("About", "Giới thiệu") },

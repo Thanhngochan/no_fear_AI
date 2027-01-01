@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/tools/paper-check"), changeFrequency: "monthly", priority: 0.9 },
     { url: url("/tools/reference-check"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/tools/citation-match"), changeFrequency: "monthly", priority: 0.7 },
+    { url: url("/tools/thesis-check"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/quiz"), changeFrequency: "monthly", priority: 0.6 },
     { url: url("/guides"), lastModified: latestPost, changeFrequency: "weekly", priority: 0.7 },
     { url: url("/start"), changeFrequency: "monthly", priority: 0.8 },
@@ -48,10 +49,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
   });
 
-  // Công cụ luận văn (tiếng Việt), bài chưa dịch và chủ đề Forum chỉ có một bản
-  const single: MetadataRoute.Sitemap = [
-    { url: url(localePath("vi", "/tools/thesis-check")), changeFrequency: "monthly", priority: 0.8 },
-  ];
+  // Bài chưa dịch và chủ đề Forum chỉ có một bản
+  const single: MetadataRoute.Sitemap = [];
   for (const p of posts.filter((p) => !p.vietnamese)) {
     single.push({ url: url(`/posts/${p.slug}`), lastModified: p.updated_at, changeFrequency: "monthly", priority: 0.8 });
   }

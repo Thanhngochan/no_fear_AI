@@ -67,7 +67,7 @@ export function PrivacyVi() {
         </p>
         <h2 id="thesis-check">Khi bạn soát luận văn</h2>
         <p>
-          Trang Soát luận văn mở file Word ngay trong trình duyệt. File, tên file và các câu trả lời bạn tập viết không được gửi đi và không lưu.
+          Trang Luận văn mở file Word ngay trong trình duyệt. File, tên file và các câu trả lời bạn tập viết không được gửi đi và không lưu.
           Để biết công cụ có ích không, web đếm ẩn danh hai việc: hôm nay có một trình duyệt soát được file, hoặc viết xong một câu trả lời.
           Mỗi việc mỗi ngày đếm tối đa một lần cho một trình duyệt, không kèm nội dung, tài khoản hay địa chỉ IP. Trình duyệt giữ ngày đếm
           gần nhất trên máy bạn. Danh mục tài liệu tham khảo chỉ được gửi tới trang Kiểm tra trích dẫn khi bạn nhấn nút tra cứu nguồn.

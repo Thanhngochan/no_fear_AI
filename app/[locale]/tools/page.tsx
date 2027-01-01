@@ -46,17 +46,15 @@ export default async function ToolsPage() {
       ),
       spine: "s-ai-learning",
     },
-    ...(locale === "vi"
-      ? [
-          {
-            href: "/tools/thesis-check",
-            name: "Soát luận văn và tập trả lời hội đồng",
-            blurb:
-              "Chọn file Word để soát phông chữ, lề, giãn dòng, bảng hình và trích dẫn theo quy định của khoa. Rồi tập trả lời các câu hội đồng hay hỏi. File không rời khỏi máy bạn.",
-            spine: "s-ai-work",
-          },
-        ]
-      : []),
+    {
+      href: "/tools/thesis-check",
+      name: t("Essay guide and Word file check", "Viết, soát và bảo vệ luận văn"),
+      blurb: t(
+        "Write an essay in six steps. Then choose your Word file to check fonts, margins, tables, wording and citations. The file never leaves your device.",
+        "Hướng dẫn viết luận văn bằng tiếng Anh. Chọn file Word để soát phông chữ, lề, bảng hình và trích dẫn. Rồi tập trả lời hội đồng. File không rời khỏi máy bạn.",
+      ),
+      spine: "s-ai-work",
+    },
   ];
   return (
     <div className="band">

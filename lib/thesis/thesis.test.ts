@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32, deflateRawSync } from "node:zlib";
-import { checkThesis, type Finding } from "./check";
+import { checkThesis, inEnglish, type Finding } from "./check";
+import { exampleDoc } from "./example";
 import { readDocx, readParts } from "./docx";
 import { answersAsText, EMPTY, KINDS, missingParts, questionsFor } from "./questions";
 import { ME_KEY } from "../check-visits";
@@ -146,7 +147,7 @@ test("còn dấu vết sửa bài; chữ đã xoá không được tính", () =>
 
 test("mẫu quy định nào cũng có nguồn và đủ số", () => {
   for (const { id, source, rule } of PRESETS) {
-    assert.match(source, /^https:\/\/\S+\.edu\.vn\//, id);
+    assert.match(source, /^https:\/\/\S+\.edu(?:\.vn)?\//, id);
     assert.ok(Object.values(rule).every(Boolean), id);
   }
 });
@@ -203,4 +204,54 @@ test("đếm lượt dùng: mỗi loại mỗi ngày một lần, bỏ qua máy 
   assert.equal(recordThesisUse(store, "file", "2027-01-02"), true);
   m.set(ME_KEY, "1");
   assert.equal(recordThesisUse(store, "file", "2027-01-03"), false);
+});
+
+const EN = "This paragraph is long enough to count as part of the main text of an essay or a thesis.";
+const findEn = (body: string, id: string) => checkThesis(read(body), NO_RULE, "en").flatMap((g) => g.findings).find((f) => f.id === id);
+
+test("nhận ra bài viết bằng tiếng Anh, kể cả khi có tên người Việt", () => {
+  assert.equal(inEnglish(read(p(EN.repeat(3)) + p("Nguyễn Văn An, Hà Nội"))), true);
+  assert.equal(inEnglish(read(p(LONG))), false);
+  assert.equal(inEnglish(read(p(LONG.normalize("NFD")))), false);
+});
+
+test("bài tiếng Anh: a/an, từ nối, danh từ không đếm được, viết tắt kiểu nói", () => {
+  const body = (x: string) => p(EN) + p(x);
+  assert.equal(findEn(body("It is a important step in an university."), "articles")?.count, 2);
+  assert.equal(findEn(body("It took an hour at a university in a European city, a one-off case, an honest answer."), "articles"), undefined);
+  assert.equal(findEn(body("Previous researches gave many informations."), "uncountable")?.count, 2);
+  assert.equal(findEn(body("She researches sleep."), "uncountable"), undefined);
+  assert.equal(findEn(body("Although the sample is small, but it is useful."), "links")?.count, 1);
+  assert.equal(findEn(body("Although it is small, it is useful. We did this because it is cheap, so far."), "links"), undefined);
+  assert.equal(findEn(body("It’s clear that we don't know the students' names."), "contractions")?.count, 2);
+  assert.equal(findEn(body("He said “it’s fine” to us."), "contractions"), undefined);
+  // Lời báo theo ngôn ngữ của trang, lỗi thì theo ngôn ngữ của bài
+  assert.match(find(body("It is a important step."), "articles", NO_RULE)!.title, /nhầm/);
+  assert.equal(find(p(LONG) + p("Nhóm a em thích."), "articles", NO_RULE), undefined);
+});
+
+test("bài tiếng Anh: chính tả Anh và Mỹ", () => {
+  assert.ok(checkThesis(read(p(EN) + p("The colour changed.") + p("The color stayed.")), NO_RULE, "en").flatMap((g) => g.findings).find((f) => f.id.startsWith("spelling")));
+  const ids = checkThesis(read(p(EN) + p("We organize and analyse colour; the analyses agree with the World Health Organization.")), NO_RULE, "en").flatMap((g) => g.findings.map((f) => f.id));
+  assert.ok(!ids.some((id) => id.startsWith("spelling")));
+});
+
+test("bài tiếng Anh: bảng, hình, kết luận", () => {
+  const body = p(EN) + p("Table 2.1. Sample") + p("Table 2.1 shows the sample.") + p("Fig. 1. Model") + p("Figure 2. Result") + p("Figures 1 and 2 show this.");
+  assert.equal(findEn(body, "captions")?.level, "good");
+  assert.match(findEn(body + p("Table 2.3. Age"), "caption-order")!.spots[0].text, /expected Table 2\.2/);
+  const end = p("Chapter 2. Results", { style: "u1" }) + p("The rate was 62.5% overall.") + p("Chapter 5: Conclusion", { style: "u1" });
+  assert.equal(findEn(end + p("About 65.2% agreed."), "figures")?.level, "red");
+  assert.equal(findEn(end + p(EN.repeat(5)), "limits")?.level, "info");
+  assert.equal(findEn(end + p(`${EN.repeat(5)} Further research is needed.`), "limits"), undefined);
+});
+
+test("bản tiếng Anh không còn chữ tiếng Việt, và bài mẫu có lỗi để xem", () => {
+  for (const locale of ["en", "vi"] as const) {
+    const found = checkThesis(exampleDoc(locale), NO_RULE, locale);
+    const text = JSON.stringify(found);
+    assert.equal(/[ăđơưạảấầậắệếềộốồợớờụủứừự]/i.test(text), locale === "vi");
+    assert.ok(found.flatMap((g) => g.findings).filter((f) => f.level === "red").length >= 1, locale);
+    assert.ok(found.flatMap((g) => g.findings).filter((f) => f.level === "good").length >= 1, locale);
+  }
 });

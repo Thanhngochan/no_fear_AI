@@ -70,9 +70,9 @@ export function PrivacyEn() {
           your list on your own device. Your text is not sent to this site or anyone else, and these comparisons are not
           counted.
         </p>
-        <h2 id="thesis-check">Checking a thesis (Vietnamese only)</h2>
+        <h2 id="thesis-check">Checking an essay or thesis</h2>
         <p>
-          The thesis check opens your Word file inside your browser. The file, its name and the practice answers you write are not
+          The essay and thesis page opens your Word file inside your browser. The file, its name and the practice answers you write (Vietnamese version) are not
           sent or stored. To learn whether the tool helps, the site counts two things anonymously: that a browser checked a file today, or
           finished one practice answer. Each is counted at most once a day per browser, with no content, account or IP address. Your browser
           keeps the last day it was counted. The reference list goes to Reference Check only when you press the button to look up the sources.
