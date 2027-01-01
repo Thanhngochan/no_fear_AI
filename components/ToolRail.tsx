@@ -2,7 +2,7 @@
 // Cột tính năng bên trái nội dung, mỗi tính năng một biểu tượng (Lucy, 2027-01-01: theo phần đầu trang của ZeroGPT).
 // Tên luôn hiện: cạnh biểu tượng khi màn hình rộng, dưới biểu tượng khi hẹp hơn. Dưới 1024px: dùng nút ☰.
 // Danh sách mục lấy từ menu chung trong app/[locale]/layout.tsx.
-import { createContext, useContext } from "react";
+import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "@/components/SiteLink";
 import { splitLocale } from "@/lib/i18n";
@@ -25,8 +25,24 @@ export function useNavLinks() {
 function ToolRail() {
   const t = useT();
   const { links, path, isActive } = useNavLinks();
+  const rail = useRef<HTMLElement>(null);
+  const lastTop = useRef<number | null>(null);
+
+  // Chuyển trang: ô xanh trượt từ mục cũ sang mục vừa chọn
+  useLayoutEffect(() => {
+    const on = rail.current?.querySelector<HTMLElement>("a.on");
+    const from = lastTop.current;
+    lastTop.current = on?.offsetTop ?? null;
+    if (!on || from === null || from === on.offsetTop || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    on.animate([{ transform: `translateY(${from - on.offsetTop}px)` }, { transform: "none" }], {
+      duration: 280,
+      easing: "cubic-bezier(.3,.9,.3,1)",
+      pseudoElement: "::before",
+    });
+  }, [path]);
+
   return (
-    <nav className="rail" aria-label={t("Tools", "Tính năng")}>
+    <nav ref={rail} className="rail" aria-label={t("Tools", "Tính năng")}>
       {links.map((l) => {
         const active = isActive(l);
         // Trang chủ có sẵn ô Kiểm tra trích dẫn, nên mục này sáng ở cả trang chủ

@@ -1,16 +1,40 @@
 "use client";
 // Cuối mỗi trang: ảnh và lời chào của Lucy, LinkedIn và Facebook ngay cạnh (Lucy, 2027-01-01), rồi danh sách trang.
 // Trang chủ hiện trọn lời giới thiệu, các trang khác chỉ một câu. Cột công cụ lấy từ menu chung trong app/[locale]/layout.tsx.
+// Lúc cuộn tới nơi, viền ảnh và dấu tick của logo tự vẽ một lần mỗi trang. Chữ luôn đứng yên và đọc được ngay;
+// tắt JavaScript hay bật "giảm chuyển động" thì mọi nét đã vẽ sẵn.
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "@/components/SiteLink";
 import { useT } from "@/components/LocaleProvider";
-import { LogoMark } from "@/components/Logo";
+import { LOGO_N, LOGO_TICK, LogoMark } from "@/components/Logo";
 import { SocialLinks } from "@/components/SocialLinks";
 import { useNavLinks } from "@/components/ToolRail";
 
 export function SiteFooter({ year }: { year: number }) {
   const t = useT();
   const { links, path } = useNavLinks();
+  const foot = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = foot.current;
+    if (!el || !("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Trang ngắn, phần này đã nằm trên màn hình: để yên, không xoá đi vẽ lại
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    el.dataset.draw = "wait";
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        el.dataset.draw = "in";
+        io.disconnect();
+      },
+      { rootMargin: "0px 0px -120px" },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      delete el.dataset.draw;
+    };
+  }, [path]);
   const isTool = (href: string) => href.startsWith("/tools/");
   const tools = [...links.filter((l) => isTool(l.href)), { href: "/quiz", label: t("One-minute quiz", "Câu đố một phút") }];
   const more = [
@@ -19,9 +43,14 @@ export function SiteFooter({ year }: { year: number }) {
     { href: "/privacy", label: t("Privacy policy", "Chính sách riêng tư") },
   ];
   return (
-    <footer className="foot">
+    <footer className="foot" ref={foot}>
       <section className="foot-me" aria-labelledby="lucy-h">
-        <Image src="/images/lucy.webp" alt={t("Lucy, the student who built No Fear AI", "Hân, sinh viên làm ra No Fear AI")} width={96} height={96} />
+        <span className="foot-photo">
+          <Image src="/images/lucy.webp" alt={t("Lucy, the student who built No Fear AI", "Hân, sinh viên làm ra No Fear AI")} width={96} height={96} />
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="48.5" pathLength={1} />
+          </svg>
+        </span>
         <div className="foot-hi">
           <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Hân")}</h2>
           <SocialLinks />
@@ -40,6 +69,10 @@ export function SiteFooter({ year }: { year: number }) {
           </p>
           <Link href="/about#why">{t("Why I built this", "Vì sao No Fear AI ra đời")} →</Link>
         </div>
+        <svg className="foot-mark" viewBox="12 11 43 41" aria-hidden="true">
+          <path d={LOGO_N} pathLength={1} />
+          <path d={LOGO_TICK} pathLength={1} />
+        </svg>
       </section>
       <div className="foot-cols">
         <div className="foot-brand">

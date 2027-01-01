@@ -86,8 +86,13 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .foot{padding:clamp(28px,4vw,44px) max(5vw,16px) 20px;background:var(--navy);color:#cdd3e6;font-size:15px}
 .foot>*{max-width:1096px;margin-inline:auto}
 .foot a{color:#fff}
-.foot-me{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 20px;align-items:center}
-.foot-me img{grid-row:1/3;align-self:start;width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:3px solid #fff}
+.foot-me{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 20px;align-items:center}
+.foot-photo{position:relative;grid-row:1/3;align-self:start;width:96px;height:96px;padding:6px}
+.foot-photo img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 20%;border:2px solid #fff}
+.foot-photo svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--tan);stroke-width:3;stroke-linecap:round;transform:rotate(-90deg)}
+/* Chữ N của logo, cỡ lớn, lấp khoảng trống bên phải lời chào */
+.foot-mark{position:absolute;right:0;top:50%;width:176px;transform:translateY(-50%);fill:none;stroke:#2b3a63;stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}.foot-mark path+path{stroke:var(--tan)}
+@media(max-width:1099px){.foot-mark{display:none}}
 .foot-hi{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.foot-hi h2{font-size:24px;color:#fff}
 .foot-story p{margin:4px 0;max-width:46em}.foot-story a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .social{display:flex;gap:10px}
@@ -96,11 +101,11 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .foot-cols{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:24px 40px;margin-top:28px;padding-top:28px;border-top:1px solid #35405f}
 .foot .logo{color:#fff;font-size:22px}.foot .logo b{color:#8fa2ff}.foot-brand p{margin:6px 0 0}
 .foot h3{margin:0 0 4px;color:#fff;font-size:17px}
-.foot ul{list-style:none;margin:0;padding:0}.foot li a{display:inline-flex;align-items:center;min-height:38px;line-height:1.3;color:#cdd3e6;text-decoration:none}
-.foot li a:hover{color:#fff;text-decoration:underline}
+.foot ul{list-style:none;margin:0;padding:0}.foot li a{display:inline-flex;align-items:center;min-height:38px;line-height:1.3;color:#cdd3e6;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px}.foot li a:hover{text-decoration-color:var(--tan)}
+.foot li a:hover{color:#fff}
 .foot-end{margin-top:24px;margin-bottom:0;padding-top:16px;border-top:1px solid #35405f;font-size:14px}
 @media(max-width:700px){
-  .foot-me{grid-template-columns:72px minmax(0,1fr);gap:10px 16px}.foot-me img{grid-row:auto;width:72px;height:72px}
+  .foot-me{grid-template-columns:76px minmax(0,1fr);gap:10px 16px}.foot-photo{grid-row:auto;width:76px;height:76px;padding:5px}
   .foot-story{grid-column:1/-1}.foot-hi h2{font-size:22px}
   .foot-cols{grid-template-columns:1fr 1fr;gap:20px}.foot-brand{grid-column:1/-1}.foot li a{min-height:44px}
 }
@@ -206,7 +211,10 @@ nav.main a.on .mi,.rail a.on .mi{background:var(--cobalt);color:#fff}
   .rail{position:sticky;top:24px;display:grid;gap:2px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1);pointer-events:auto}
   .at-home .rail{position:static}
   .rail a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:5px 0;border-radius:11px;color:var(--ink);font-size:12px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none}
-  .rail a.on{background:var(--sky);color:var(--cobaltInk);font-weight:600}
+  .rail a{position:relative;isolation:isolate}
+  .rail a.on{background:none;color:var(--cobaltInk);font-weight:600}
+  /* Ô xanh của mục đang mở: lớp riêng để trượt được từ mục này sang mục kia (ToolRail.tsx) */
+  .rail a.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sky)}
   .rail .mi{width:28px;height:28px;border-radius:8px}.rail .mi svg{width:17px;height:17px}
   .at-wide~main>.band{margin-left:calc(var(--rail-r) + 28px);margin-right:0;padding-left:0;max-width:1160px}
   /* Tiêu đề trang chủ luôn một dòng, để khung trắng và cột ngang hàng ở cả hai ngôn ngữ */
@@ -487,3 +495,22 @@ article .box h2:first-child{margin-top:0}
 .th-file{display:block;width:100%;min-height:44px;margin:8px 0 12px}.th-file::file-selector-button{min-height:44px;margin-right:12px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 .th-spots{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px;overflow-wrap:anywhere}.th-done{color:var(--ok);font-size:14px;font-weight:600}
 .rc-found textarea.input{font-weight:400;padding:10px 12px}
+
+/* CHUYỂN ĐỘNG của phần chung (menu, logo, cuối trang). Chỉ nét trang trí chuyển động, chữ đứng yên. Trang chủ và Reference Check: public/motion.css */
+@media(prefers-reduced-motion:no-preference){
+  .rail a,nav.main a,.foot li a{transition:color .2s,background-color .2s,text-decoration-color .2s}
+  .rail .mi,nav.main .mi{transition:transform .2s cubic-bezier(.3,1.6,.5,1),background-color .2s,color .2s}
+  .rail a:hover .mi,nav.main a:hover .mi{transform:rotate(-6deg) scale(1.08)}
+  .site-menu.show,.lang[open] ul{animation:drop .16s ease-out}
+  .logo:hover .logo-tick{animation:draw .45s ease-out}
+  .social a{transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s}.social a:hover{transform:translateY(-3px)}
+  [data-draw=wait] :is(.foot-photo circle,.foot-mark path,.logo-tick){stroke-dasharray:1 2;stroke-dashoffset:1.01}
+  [data-draw=in] .foot-photo circle{animation:draw .8s ease-in-out both}
+  [data-draw=in] .foot-mark path{animation:draw .6s ease-in-out .1s both}
+  [data-draw=in] .foot-mark path+path{animation:draw .45s ease-out .65s both}
+  [data-draw=in] .logo-tick{animation:draw .45s ease-out .65s both}
+  [data-draw=in] .social a{animation:pop .4s cubic-bezier(.3,1.6,.5,1) .15s backwards}[data-draw=in] .social a+a{animation-delay:.25s}
+}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+@keyframes draw{from{stroke-dasharray:1 2;stroke-dashoffset:1.01}to{stroke-dasharray:1 2;stroke-dashoffset:0}}
+@keyframes pop{from{transform:scale(.6)}}
