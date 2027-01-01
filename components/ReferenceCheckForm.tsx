@@ -9,6 +9,7 @@ import { translator } from "@/lib/i18n";
 import { useLocale } from "@/components/LocaleProvider";
 import { CheckResults } from "@/components/CheckResults";
 import { CitationStyleProvider } from "@/components/CitationStyle";
+import { ShareButton } from "@/components/ShareButton";
 import { StartPicker } from "@/components/StartPicker";
 import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/Turnstile";
 import { checkReferenceList } from "@/app/[locale]/tools/reference-check/actions";
@@ -18,7 +19,7 @@ import type { PcResult } from "@/lib/paper-check/outcome";
 import type { RefResult } from "@/lib/paper-check/reference-lookup";
 import { MAX_LIST_LENGTH } from "@/lib/paper-check/references";
 import { applyMeParam, countCheckRun } from "@/lib/check-visits";
-import { decodeList, OWN_PREFIX, SHARE_PREFIX, shareLink } from "@/lib/paper-check/share-list";
+import { decodeList, OWN_PREFIX, SHARE_PREFIX, shareLink, toolLink } from "@/lib/paper-check/share-list";
 import { batchText, pickSendable, splitEssay, toBatches, type SplitEssay } from "@/lib/paper-check/split-essay";
 
 type Run = {
@@ -49,6 +50,9 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
   const [run, setRun] = useState<Run | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [round, setRound] = useState(0);
+  // Chỉ biết được sau khi trang đã mở, nên máy chủ không vẽ nút gửi link
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
   const token = useRef<string | null>(null);
   const busy = useRef(false);
   const out = useRef<HTMLDivElement>(null);
@@ -198,6 +202,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
   }, []);
 
   const label = t("Check my sources", "Kiểm tra nguồn của mình");
+  const empty = !text && !run && !pending;
   return (
     <>
       <div className="box rc-form">
@@ -209,6 +214,15 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
             {t("Try an example", "Thử một ví dụ")}
           </button>
         </div>
+        {/* Phần lớn người đến từ mạng xã hội mở bằng điện thoại, lúc đó bài viết lại nằm trên máy tính */}
+        {empty ? (
+          <p className="meta rc-phone">
+            {t(
+              "No list with you? Paste one source that ChatGPT gave you.",
+              "Chưa có danh mục trong tay? Dán thử một nguồn ChatGPT đưa cho bạn.",
+            )}
+          </p>
+        ) : null}
         {me ? (
           <p className="meta rc-notice" role="status">
             {me === "off"
@@ -275,6 +289,16 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
             {pending ? t("Checking…", "Đang kiểm tra…") : label}
           </button>
         </div>
+        {empty && origin ? (
+          <div className="rc-phone rc-later">
+            <p>{t("Is your essay on your computer? Send yourself this page and open it there.", "Bài nằm trên máy tính? Gửi trang này cho chính mình rồi mở ở đó.")}</p>
+            <ShareButton
+              url={toolLink(origin, locale)}
+              title={t("Reference Check · No Fear AI", "Kiểm tra trích dẫn · No Fear AI")}
+              label={t("Send it to myself", "Gửi cho mình")}
+            />
+          </div>
+        ) : null}
       </div>
       <div ref={out} className="rc-out">
         {progress ? (
