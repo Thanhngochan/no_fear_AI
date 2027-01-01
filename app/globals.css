@@ -177,31 +177,28 @@ nav.main a.on .mi,.rail a.on .mi{background:var(--cobalt);color:#fff}
 .site-menu.show{display:block}
 .menu-hi{margin:10px 12px 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);white-space:normal;overflow-wrap:anywhere}
 .menu-hi strong{color:var(--ink)}
-/* Cột tính năng sát bên trái khung trắng (ToolRail.tsx) */
+/* Cột tính năng bên trái khung trắng (ToolRail.tsx). Tên luôn hiện và cột không bao giờ nở ra đè lên nội dung
+   (Lucy, 2027-01-01: "để xa hơn chút, gần lại không đọc được"). Chưa đủ rộng thì tên nằm dưới biểu tượng. */
 .rail{display:none}
 @media(min-width:1024px){
   .hero-check,.box-first .rc-form{position:relative}
-  .rail{position:absolute;z-index:5;top:0;right:calc(100% + 10px);display:grid;gap:2px;width:58px;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1)}
-  .rail a,.hero-check .rail a{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px;border-radius:11px;color:var(--ink);font-size:14px;font-weight:500;line-height:1.25;text-decoration:none;white-space:nowrap;overflow:hidden}
+  .rail{position:absolute;z-index:5;top:0;right:calc(100% + clamp(18px,6vw - 42px,44px));display:grid;gap:2px;width:78px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1)}
+  .rail a,.hero-check .rail a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:5px 0;border-radius:11px;color:var(--ink);font-size:12px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none}
   .rail a.on,.hero-check .rail a.on{background:var(--sky);color:var(--cobaltInk);font-weight:600}
-  .rail-name{opacity:0;transition:opacity .15s}
-  /* Chưa đủ chỗ cho tên: rê chuột hoặc Tab tới thì cột nở sang phải */
-  .rail:hover,.rail:focus-within{width:218px;margin-right:-160px}
-  .rail:hover .rail-name,.rail:focus-within .rail-name{opacity:1}
+  .rail .mi{width:28px;height:28px;border-radius:8px}.rail .mi svg{width:17px;height:17px}
   /* Các trang không có khung dán: cột nằm cạnh phần nội dung 720px và đi theo khi cuộn */
   .page-rail{position:sticky;top:0;z-index:6;height:0}
-  .page-rail .rail{top:clamp(24px,4vw,48px);right:calc(50% + 378px)}
-  .page-rail.slim .rail{right:auto;left:12px;margin-right:0}
+  .page-rail .rail{top:clamp(24px,4vw,48px);right:calc(50% + 402px)}
+  .page-rail.slim .rail{right:auto;left:12px}
 }
 /* Trang rộng mà màn hình chưa đủ lề: cột sẽ đè lên nội dung, nên chỉ dùng nút ☰ */
-@media(max-width:1279px){.page-rail.slim{display:none}}
-@media(min-width:1300px){
-  .rail,.rail:hover,.rail:focus-within{width:218px;margin-right:0}
-  .rail-name{opacity:1}
-  .page-rail.slim .rail:not(:hover,:focus-within){width:58px}
-  .page-rail.slim .rail:not(:hover,:focus-within) .rail-name{opacity:0}
+@media(max-width:1359px){.page-rail.slim{display:none}}
+/* Đủ chỗ: tên nằm cạnh biểu tượng */
+@media(min-width:1380px){
+  :not(.slim)>.rail{width:218px;padding:6px}
+  :not(.slim)>.rail a,.hero-check .rail a{flex-direction:row;justify-content:flex-start;gap:10px;min-height:46px;padding:4px;font-size:14px;line-height:1.25;text-align:left;white-space:nowrap}
+  :not(.slim)>.rail .mi{width:36px;height:36px;border-radius:10px}:not(.slim)>.rail .mi svg{width:20px;height:20px}
 }
-@media(prefers-reduced-motion:reduce){.rail-name{transition:none}}
 @media(max-width:560px){
   header.top{gap:8px;padding:12px}
   .logo{gap:7px;font-size:18px}.logo-mark{width:32px;height:32px}

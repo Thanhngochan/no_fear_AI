@@ -1,6 +1,6 @@
 "use client";
 // Cột tính năng sát bên trái khung nội dung, mỗi tính năng một biểu tượng (Lucy, 2027-01-01: theo phần đầu trang của ZeroGPT).
-// Màn hình rộng hiện cả tên; hẹp hơn chỉ còn biểu tượng, rê chuột hoặc bấm Tab tới thì tên hiện ra. Dưới 1024px: dùng nút ☰.
+// Tên luôn hiện: cạnh biểu tượng khi màn hình rộng, dưới biểu tượng khi hẹp hơn. Dưới 1024px: dùng nút ☰.
 // Danh sách mục lấy từ menu chung trong app/[locale]/layout.tsx.
 import { createContext, useContext } from "react";
 import { usePathname } from "next/navigation";
@@ -34,7 +34,7 @@ export function ToolRail() {
         return (
           <Link key={l.href} href={l.href} className={lit ? "on" : undefined} aria-current={active ? "page" : undefined}>
             <MenuIcon href={l.href} />
-            <span className="rail-name">{l.label}</span>
+            <span>{l.label}</span>
           </Link>
         );
       })}
@@ -44,7 +44,7 @@ export function ToolRail() {
 
 // Hai trang này có khung dán Kiểm tra trích dẫn: cột nằm ngay cạnh khung (ReferenceCheckForm.tsx)
 const BESIDE_BOX = ["/", "/tools/reference-check"];
-// Trang rộng gần hết màn hình: chỉ đủ chỗ cho biểu tượng
+// Trang rộng gần hết màn hình: chỉ đủ chỗ cho cột hẹp, tên nằm dưới biểu tượng
 const WIDE = /^\/(?:guides|topics|tags|library|forum|admin|tools\/?$)/;
 
 // Các trang còn lại: cột đi theo khi cuộn
