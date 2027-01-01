@@ -42,11 +42,12 @@ const BY_KIND: Record<Kind, Question[]> = {
   theory: [
     { id: "concept", ask: "Em hiểu khái niệm trung tâm của bài là gì?", hint: "Định nghĩa bằng lời của bạn, rồi nói bạn theo tác giả nào và vì sao." },
     { id: "against", ask: "Có quan điểm nào ngược lại không?", hint: "Nêu quan điểm đó cho công bằng trước, rồi mới nói vì sao bạn không theo." },
-    { id: "apply", ask: "Kiến nghị này dựa vào phần phân tích nào?", hint: "Đi ngược từ kiến nghị về đúng mục đã chứng minh nó." },
+    { id: "choose", ask: "Vì sao em chọn những văn bản, tài liệu này?", hint: "Nêu tiêu chí chọn, khoảng thời gian, và loại tài liệu bạn đã cố ý bỏ ra." },
   ],
 };
 
 const END: Question[] = [
+  { id: "base", ask: "Kết luận và kiến nghị này dựa vào kết quả nào?", hint: "Chọn một kiến nghị, rồi đi ngược về đúng bảng hay mục đã chứng minh nó. Kiến nghị nào không có chỗ dựa thì nên bỏ." },
   { id: "limit", ask: "Hạn chế lớn nhất của bài là gì?", hint: "Chọn một hạn chế thật, nói nó ảnh hưởng tới kết luận nào, và kết luận nào vẫn đứng vững." },
   { id: "more", ask: "Nếu làm lại, em sẽ đổi điều gì?", hint: "Nối tiếp từ hạn chế vừa nêu, để hai câu trả lời khớp nhau." },
 ];

@@ -1,5 +1,6 @@
 // Soát một luận văn đã đọc từ file Word: trình bày, bảng hình, câu chữ, con số.
 // Chỉ có hàm thuần. Nguyên tắc: thà bỏ sót còn hơn báo nhầm, và chỗ nào đoán thì nói rõ là nên xem lại.
+import { LIST_HEADING } from "../paper-check/citations";
 import type { Doc, Para } from "./docx";
 import type { Rule } from "./rules";
 
@@ -22,9 +23,9 @@ export function checkThesis(doc: Doc, rule: Rule): Group[] {
   const spot = (p: Para, text = p.text): Spot => ({ text: clip(text), near: near.get(p) ?? "" });
   return [
     { name: "Trình bày", findings: layout(doc, rule, spot) },
-    { name: "Đề mục, bảng và hình", findings: [...headings(doc.paras, spot), ...captions(doc.paras, spot)] },
+    { name: "Đề mục, bảng và hình", findings: [...headings(doc.paras, spot), ...contents(doc.paras, spot), ...captions(doc.paras, spot)] },
     { name: "Câu chữ", findings: wording(doc, spot) },
-    { name: "Con số", findings: numbers(doc.paras, spot) },
+    { name: "Tóm tắt và kết luận", findings: [...numbers(doc.paras, spot), ...limits(doc.paras)] },
   ];
 }
 
@@ -263,8 +264,47 @@ function headings(paras: Para[], spot: ToSpot): Finding[] {
       );
     }
   }
+  const dotted = paras.filter((p) => p.heading && !p.toc && /[\p{L}\d)]\.\s*$/u.test(p.text));
+  if (dotted.length) out.push(make("heading-dot", "info", `${dotted.length} đề mục có dấu chấm ở cuối`, "Đề mục thường không có dấu chấm cuối dòng.", dotted.map((p) => spot(p))));
   if (!out.length && typed.length) out.push(make("headings", "good", "Đề mục đánh số liền nhau", `Đã xem ${typed.length} đề mục.`));
   return out;
+}
+
+// ---------- Mục lục ----------
+
+// Bỏ số trang ở cuối và số thứ tự ở đầu, vì Word tự đánh số thì số không nằm trong chữ của đề mục
+const PAGE_AT_END = /(?:\t|\.{3,}|…|\s{2,})\s*(?:\d+|[ivxl]+)\s*$/i;
+const titleOf = (s: string) =>
+  s
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/^\s*(?:(?:chương|phần|chapter)\s+(?:\d+|[ivxl]+)|\d+(?:\.\d+)*(?=[.\s)])|[ivxl]+(?=[.)]))/u, "")
+    .replace(/[^\p{L}\d]+/gu, " ")
+    .trim();
+
+function contents(paras: Para[], spot: ToSpot): Finding[] {
+  const entries = paras.filter((p) => p.toc && PAGE_AT_END.test(p.text));
+  if (entries.length < 3) return [];
+  const real = new Set(paras.filter((p) => !p.toc && p.text.length < 300).map((p) => titleOf(p.text)));
+  const listed = new Set(entries.map((p) => titleOf(p.text.replace(PAGE_AT_END, ""))));
+  const gone = entries.filter((p) => !real.has(titleOf(p.text.replace(PAGE_AT_END, ""))));
+  // Mục lục có thể chỉ lấy tới cấp 2, nên chỉ xét những cấp mà phần lớn đề mục đã có trong đó
+  const missing: Para[] = [];
+  for (let level = 1; level <= 4; level++) {
+    const own = paras.filter((p) => p.heading === level && !p.toc && titleOf(p.text) && !/^(?:mục lục|contents)$/.test(titleOf(p.text)));
+    const out = own.filter((p) => !listed.has(titleOf(p.text)));
+    if (out.length < own.length / 2) missing.push(...out);
+  }
+  if (!gone.length && !missing.length) return [make("toc", "good", "Mục lục khớp với đề mục trong bài", "Số trang thì bạn vẫn nên cập nhật lại lần cuối trước khi in.")];
+  return [
+    make(
+      "toc",
+      "red",
+      "Mục lục chưa khớp với bài",
+      `${[gone.length ? `${gone.length} dòng trong mục lục không còn trong bài` : "", missing.length ? `${missing.length} đề mục chưa có trong mục lục` : ""].filter(Boolean).join(", ")}. Bấm chuột phải vào mục lục, chọn Update Field, rồi Update entire table.`,
+      [...gone.map((p) => ({ text: `Trong mục lục: ${clip(p.text.replace(PAGE_AT_END, ""))}`, near: "" })), ...missing.map((p) => spot(p))],
+    ),
+  ];
 }
 
 // ---------- Bảng và hình ----------
@@ -344,7 +384,9 @@ const LONG = 80;
 
 function wording({ paras }: Doc, spot: ToSpot): Finding[] {
   const out: Finding[] = [];
-  const body = paras.filter((p) => !p.toc && p.text.trim());
+  const list = paras.findLastIndex((p) => !p.toc && LIST_HEADING.test(p.text.trim()));
+  // Danh mục tài liệu tham khảo có dấu câu và chữ viết tắt riêng, không soát ở đây
+  const body = (list < 0 ? paras : paras.slice(0, list)).filter((p) => !p.toc && p.text.trim());
   const around = (p: Para, at: number) => spot(p, (at > 35 ? "…" : "") + p.text.slice(Math.max(0, at - 35), at + 60));
   const scan = (re: RegExp, from = body) => from.flatMap((p) => Array.from(p.text.matchAll(re), (m) => around(p, m.index)));
 
@@ -378,7 +420,78 @@ function wording({ paras }: Doc, spot: ToSpot): Finding[] {
   );
   if (long.length) out.push(make("long", "info", `${long.length} câu dài hơn ${LONG} tiếng`, "Câu quá dài khó đọc và khó bảo vệ. Thử tách thành một câu nêu ý, một câu nêu bằng chứng.", long));
 
+  out.push(...abbreviations(body, paras, spot), ...mixed(body, spot));
+
   if (!out.length) out.push(make("wording", "good", "Không thấy lỗi gõ nào trong những loại trang này biết tìm", "Trang chưa soát chính tả từng từ, nên bạn vẫn cần đọc lại một lượt."));
+  return out;
+}
+
+const SHORT = /(?<![\p{L}\d.-])[A-ZĐ]{2,6}(?![\p{L}\d])/gu;
+const WELL_KNOWN = new Set("GDP USD VND EUR HCM TP UBND THPT THCS ĐH PGS GS TS ThS CNTT WTO WHO UNESCO ASEAN FDI SPSS AI PDF USB OK NXB ISO".split(" "));
+
+// Chữ viết tắt dùng từ hai lần mà không thấy chỗ giải thích: "(ABC)", "ABC (...)", "ABC: ..." hay một ô trong bảng chữ viết tắt
+function abbreviations(body: Para[], paras: Para[], spot: ToSpot): Finding[] {
+  const uses = new Map<string, Para[]>();
+  for (const p of body.filter(isProse)) {
+    if (p.text === p.text.toUpperCase()) continue;
+    for (const [word] of p.text.matchAll(SHORT)) {
+      if (!WELL_KNOWN.has(word) && !/^[IVXLC]+$/.test(word)) uses.set(word, [...(uses.get(word) ?? []), p]);
+    }
+  }
+  const texts = paras.filter((p) => !p.toc).map((p) => p.text.trim());
+  const explained = (w: string) => {
+    const re = new RegExp(String.raw`\((?:[^()]{0,80}[\s,;:–-])?${w}(?![\p{L}\d])|(?<![\p{L}\d])${w}(?:\s*\(\s*\p{L}|\s*[:=–\t]\s*\p{L}|\s+là viết tắt)`, "u");
+    return texts.some((t) => t === w || re.test(t));
+  };
+  const unknown = [...uses].filter(([w, at]) => at.length >= 2 && !explained(w));
+  if (!unknown.length) return [];
+  return [
+    make(
+      "abbreviations",
+      "caution",
+      `${unknown.length} chữ viết tắt chưa thấy giải thích`,
+      "Viết đầy đủ ở lần đầu, kèm chữ tắt trong ngoặc, và thêm vào danh mục chữ viết tắt. Nếu là tên riêng thì bỏ qua.",
+      unknown.map(([w, [p]]) => spot(p, `${w}: ${p.text}`)),
+    ),
+  ];
+}
+
+const VERB = "(?:xin|đã|sẽ|chọn|nhận thấy|tiến hành|thực hiện|nghiên cứu|đề xuất|sử dụng|khảo sát|phân tích)";
+const SELF: [string, RegExp][] = [
+  ["em", new RegExp(String.raw`(?<![\p{L}\p{M}])(?<!(?:trẻ|anh|chị|chúng|các) )em ${VERB}(?![\p{L}\p{M}])`, "iu")],
+  ["tôi", new RegExp(String.raw`(?<![\p{L}\p{M}])(?<!chúng )tôi ${VERB}(?![\p{L}\p{M}])`, "iu")],
+  ["chúng tôi", new RegExp(String.raw`(?<![\p{L}\p{M}])chúng tôi ${VERB}(?![\p{L}\p{M}])`, "iu")],
+  ["chúng em", new RegExp(String.raw`(?<![\p{L}\p{M}])chúng em ${VERB}(?![\p{L}\p{M}])`, "iu")],
+];
+const THANKS = /cảm ơn|cám ơn|cam đoan|cam kết/iu;
+
+// Hai kiểu viết lẫn trong cùng một bài: cách xưng, và dấu thập phân
+function mixed(body: Para[], spot: ToSpot): Finding[] {
+  const out: Finding[] = [];
+  let thanks = false;
+  const own = body.filter((p) => {
+    if (p.heading || (p.text.length < 80 && /^(?:lời|mở đầu|chương|tóm tắt)/iu.test(p.text.trim()))) thanks = THANKS.test(p.text);
+    // Câu trích lời người khác thì có cách xưng riêng
+    return !thanks && !THANKS.test(p.text) && !/[“"]/.test(p.text);
+  });
+  const ways = SELF.flatMap(([name, re]) => {
+    const first = own.find((p) => re.test(p.text));
+    return first ? [{ name, p: first, at: first.text.search(re) }] : [];
+  });
+  if (ways.length > 1) {
+    out.push(
+      make("self", "caution", `Bài đang xưng ${ways.length} kiểu: ${ways.map((w) => w.name).join(", ")}`, "Chọn một cách xưng cho cả bài. Hỏi giảng viên hướng dẫn nếu khoa có quy định riêng.", ways.map(({ p, at }) => spot(p, `…${p.text.slice(Math.max(0, at - 20), at + 70)}`))),
+    );
+  }
+  const percent = (sign: string) => body.flatMap((p) => Array.from(p.text.matchAll(new RegExp(String.raw`(?<![\d.,])\d+[${sign}]\d+(?=\s?%)`, "g")), (m) => ({ p, at: m.index })));
+  const dot = percent(".");
+  const comma = percent(",");
+  if (dot.length && comma.length) {
+    const few = dot.length <= comma.length ? dot : comma;
+    out.push(
+      make("decimal", "caution", "Số lẻ lúc viết dấu phẩy, lúc viết dấu chấm", "Chọn một kiểu cho cả bài. Văn bản tiếng Việt thường dùng dấu phẩy: 12,5%. Phần Abstract tiếng Anh thì dùng dấu chấm là đúng.", few.map(({ p, at }) => spot(p, `…${p.text.slice(Math.max(0, at - 40), at + 40)}`))),
+    );
+  }
   return out;
 }
 
@@ -389,16 +502,32 @@ const SUMMARY = /^[\s\d.IVX]*(?:chương\s+\S+\s*)?(?:tóm tắt|abstract|kết 
 const FIGURE = /(?<![\d.,/])(?:\d+[.,]\d+|\d+(?=\s?%))(?![\d/]|[.,]\d)/g;
 const plainNumber = (s: string) => s.replace(",", ".").replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 
-function numbers(paras: Para[], spot: ToSpot): Finding[] {
+function splitSummary(paras: Para[], title: RegExp): { summary: Para[]; rest: Para[] } {
   const summary: Para[] = [];
   const rest: Para[] = [];
   let level: number | null = null;
   for (const p of paras) {
     if (p.toc) continue;
     if (p.heading && level !== null && p.heading <= level) level = null;
-    if (p.heading && SUMMARY.test(p.text) && level === null) level = p.heading;
+    if (p.heading && title.test(p.text) && level === null) level = p.heading;
     (level === null ? rest : summary).push(p);
   }
+  return { summary, rest };
+}
+
+const ENDING = /^[\s\d.IVX]*(?:chương\s+\S+\s*)?kết luận(?!\s*(?:chương|của chương))/iu;
+
+function limits(paras: Para[]): Finding[] {
+  const { summary } = splitSummary(paras, ENDING);
+  if (summary.map((p) => p.text).join(" ").length < 300) return [];
+  if (summary.some((p) => /hạn chế|giới hạn|hướng (?:nghiên cứu|phát triển)|nghiên cứu (?:tiếp theo|trong tương lai)/iu.test(p.text))) return [];
+  return [
+    make("limits", "caution", "Kết luận chưa nói tới hạn chế của bài", "Thêm vài câu về điều bài chưa làm được và hướng làm tiếp. Hội đồng hay hỏi câu này, viết sẵn thì bạn trả lời dễ hơn."),
+  ];
+}
+
+function numbers(paras: Para[], spot: ToSpot): Finding[] {
+  const { summary, rest } = splitSummary(paras, SUMMARY);
   if (!summary.length || !rest.length) return [];
   const known = new Set(rest.flatMap((p) => Array.from(p.text.matchAll(/\d+(?:[.,]\d+)?/g), (m) => plainNumber(m[0]))));
   const all = summary.flatMap((p) => Array.from(p.text.matchAll(FIGURE), (m) => ({ p, at: m.index, value: m[0] })));

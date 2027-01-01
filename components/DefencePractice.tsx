@@ -1,6 +1,7 @@
 "use client";
 // Tập trả lời hội đồng. Câu trả lời chỉ nằm trong thẻ đang mở, không gửi đi và không lưu, nên có nút chép ra ngoài.
 import { useEffect, useState } from "react";
+import { countThesisUse } from "@/lib/thesis/use-count";
 import { answersAsText, EMPTY, KINDS, missingParts, questionsFor, type Answer, type Kind } from "@/lib/thesis/questions";
 
 const PARTS: [keyof Answer, string, string][] = [
@@ -17,6 +18,11 @@ export function DefencePractice() {
   const text = answersAsText(questions, answers);
   const done = questions.filter((q) => missingParts(answers[q.id] ?? EMPTY)?.length === 0).length;
   const unsaved = text !== "" && copied !== "yes";
+
+  // Đếm ẩn danh: hôm nay trình duyệt này đã viết đủ ba phần cho ít nhất một câu
+  useEffect(() => {
+    if (done > 0) countThesisUse("answer");
+  }, [done]);
 
   // Nhắc trước khi đóng thẻ, vì câu trả lời không được lưu ở đâu
   useEffect(() => {
