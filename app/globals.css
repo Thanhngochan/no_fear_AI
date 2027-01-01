@@ -416,28 +416,7 @@ article .box h2:first-child{margin-top:0}
   .does-toggle[aria-expanded=true]::after{content:"−"}
 }
 
-/* Câu đố "Nguồn nào mình bịa?" */
-.quiz h2{font-size:24px;margin:0 0 14px}.quiz h2:focus{outline:none}
-.quiz-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
-.quiz-card{display:grid;gap:6px;width:100%;padding:16px;text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
-.quiz-card:hover:not(:disabled){border-color:var(--cobaltInk)}
-.quiz-card:disabled{cursor:default}
-.quiz-card.real{border-color:var(--ok)}.quiz-card.real b{color:var(--ok)}
-.quiz-card.fake{border-color:var(--bad)}.quiz-card.fake b{color:var(--bad)}
-.quiz-doi{display:inline-block;padding:8px 2px;font-size:14px}
-.quiz-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;min-height:44px}
-.quiz-grid{font-size:28px;letter-spacing:4px;margin:0 0 8px}
-.quiz-end .btn{display:inline-flex;align-items:center;text-decoration:none}
-.home-quiz{margin:24px 0 0}
-
-/* Soát luận văn (components/ThesisCheck.tsx, DefencePractice.tsx) */
-.th-part{margin-top:44px}.th-first{margin:0 0 8px}.th-name{margin:4px 0;overflow-wrap:anywhere}
-.th-rule{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:14px 0 8px;font-size:15px}.th-rule .th-wide{grid-column:span 2}
-.th-file{display:block;width:100%;min-height:44px;margin:8px 0 12px}.th-file::file-selector-button{min-height:44px;margin-right:12px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
-.th-spots{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px;overflow-wrap:anywhere}.th-done{color:var(--ok);font-size:14px;font-weight:600}
-.rc-found textarea.input{font-weight:400;padding:10px 12px}
-
-/* ĐIỆN THOẠI, cho thoáng (Lucy, 2027-01-01). Để cuối file vì ghi đè các khối điện thoại ở trên.
+/* ĐIỆN THOẠI, cho thoáng (Lucy, 2027-01-01). Phải nằm sau các khối điện thoại ở trên vì ghi đè chúng.
    on-wide / on-phone: cùng một chỗ nhưng chữ ngắn hơn trên điện thoại */
 .on-phone,.menu-account{display:none}.hero-lead i{font-style:normal}
 @media(max-width:560px){
@@ -474,3 +453,24 @@ article .box h2:first-child{margin-top:0}
 /* Vạch chạy trên đầu màn hình khi trang mới chưa về kịp (SiteLink.tsx). Trang về nhanh thì không hiện */
 .nav-wait{position:fixed;z-index:50;inset:0 0 auto;height:3px;background:var(--tan);transform-origin:0 50%;animation:nav-wait 6s cubic-bezier(.1,.7,.2,1) .12s both;pointer-events:none}
 @keyframes nav-wait{from{transform:scaleX(0)}to{transform:scaleX(.95)}}
+
+/* Câu đố "Nguồn nào mình bịa?" */
+.quiz h2{font-size:24px;margin:0 0 14px}.quiz h2:focus{outline:none}
+.quiz-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.quiz-card{display:grid;gap:6px;width:100%;padding:16px;text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.quiz-card:hover:not(:disabled){border-color:var(--cobaltInk)}
+.quiz-card:disabled{cursor:default}
+.quiz-card.real{border-color:var(--ok)}.quiz-card.real b{color:var(--ok)}
+.quiz-card.fake{border-color:var(--bad)}.quiz-card.fake b{color:var(--bad)}
+.quiz-doi{display:inline-block;padding:8px 2px;font-size:14px}
+.quiz-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;min-height:44px}
+.quiz-grid{font-size:28px;letter-spacing:4px;margin:0 0 8px}
+.quiz-end .btn{display:inline-flex;align-items:center;text-decoration:none}
+.home-quiz{margin:24px 0 0}
+
+/* Soát luận văn (components/ThesisCheck.tsx, DefencePractice.tsx) */
+.th-part{margin-top:44px}.th-first{margin:0 0 8px}.th-name{margin:4px 0;overflow-wrap:anywhere}
+.th-rule{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:14px 0 8px;font-size:15px}.th-rule .th-wide{grid-column:span 2}
+.th-file{display:block;width:100%;min-height:44px;margin:8px 0 12px}.th-file::file-selector-button{min-height:44px;margin-right:12px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.th-spots{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px;overflow-wrap:anywhere}.th-done{color:var(--ok);font-size:14px;font-weight:600}
+.rc-found textarea.input{font-weight:400;padding:10px 12px}
