@@ -80,7 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             <li key={f.title} data-anim="">
               {/* Cả ô là một link, bấm chỗ nào cũng được */}
               <Link className="card feature" href={f.href}>
-                <FeatureDemo kind={f.demo} t={t} />
+                <FeatureDemo kind={f.demo} />
                 <h2>
                   <span className="feature-tick" aria-hidden="true">✓</span> {f.title}
                 </h2>

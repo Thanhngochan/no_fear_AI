@@ -379,33 +379,17 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
 .home-hero h1{text-align:center;font-size:var(--home-h1);letter-spacing:-.01em}
 .with-rail{display:flow-root}
 .yarn{display:block;pointer-events:none}
-.yarn-hero{position:absolute;z-index:-1;inset:0;width:100%;height:min(100%,760px);mask-image:linear-gradient(rgba(0,0,0,.22) 56px,#000 128px)}
-.yarn-strip{width:100%;height:132px}
+.yarn-hero{position:absolute;z-index:-1;inset:0;width:100%;height:min(100%,760px)}.yarn-hero canvas{mask-image:linear-gradient(rgba(0,0,0,.22) 56px,#000 128px)}
+.yarn-strip{width:100%;height:132px}.yarn canvas{display:block;width:100%;height:100%}
 .foot>.yarn{width:100vw;max-width:none;margin:0 calc(-1*max(5vw,16px)) 8px}
 .hero .hero-lead{max-width:720px;margin:12px auto 0;text-align:center;color:#d5dbf0;font-size:17px}
 .hero-lead span{white-space:nowrap;color:#fff;font-weight:600}
 .home-hero .hero-check .rc-form{margin:0}
 .features{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
 .feature{height:100%;padding:0 20px 20px;gap:6px}
-/* Hình minh hoạ đầu mỗi ô (FeatureDemo.tsx) */
+/* Khung trống cho hình minh hoạ đầu mỗi ô (FeatureDemo.tsx). Hình và kiểu dáng của nó ở public/motion.css, tải sau khi trang đã hiện */
 .feature .demo{display:block;height:176px;margin:0 -20px 14px;padding:0 18px;background:light-dark(#edf1ff,#1a2250);color:var(--ink);font-size:13px;line-height:1.35;overflow:hidden;text-align:left}
-.feature .demo p{margin:0;color:inherit}
-.feature .demo-find{display:grid;align-content:center;gap:7px;position:relative}
-.demo-find p{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 8px 5px 12px;border-radius:10px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08)}
-.demo-find span,.demo-find small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.demo-find span{font-weight:600}.demo-find small{font-size:12px;font-weight:400;color:var(--mute)}
-.demo-find b{flex:none;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
-.demo-find .yes{background:light-dark(#dcf5e7,#12382a);color:var(--ok)}.demo-find .no{background:light-dark(#fde4e4,#42191c);color:var(--bad)}
-.feature .demo-match{display:grid;grid-template-columns:auto minmax(24px,1fr) auto;align-content:center}
-.demo-match>div{display:grid;gap:8px;grid-template-rows:20px repeat(3,32px)}.demo-match>svg{width:100%;height:132px;align-self:end;fill:none;stroke:var(--cobalt);stroke-width:2;overflow:visible}
-.demo-match svg path{vector-effect:non-scaling-stroke;stroke:var(--cobaltInk)}.demo-match svg .miss{stroke:var(--tan);stroke-dasharray:4 5}
-.demo-match small{font-size:12px;color:var(--mute)}
-.demo-match span{display:flex;align-items:center;padding:0 11px;border-radius:9px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08);font-weight:500;white-space:nowrap}
-.demo-match span.miss{background:var(--tanSoft);color:light-dark(#9a3f00,#ffb27a)}.demo-match div+svg+div .miss{justify-content:center}
-.feature .demo-export{display:grid;grid-template-rows:34px 86px;align-content:center;gap:10px}
-.demo-export div{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:10px;background:light-dark(#d8e0ff,#0f1533);font-weight:600}
-.demo-export div::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);border-radius:8px;background:var(--card);box-shadow:0 1px 4px rgba(20,32,80,.16)}
-.demo-export span{position:relative;display:grid;place-items:center}
-.feature .demo-export p{grid-area:2/1;padding:11px 14px;border-radius:10px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08);font-size:14px;line-height:1.5;opacity:0}.feature .demo-export p:nth-of-type(1){opacity:1}
+.feature .demo>*{visibility:hidden}
 .feature h2{font-size:21px;line-height:1.25}
 .feature-tick{color:var(--ok)}
 .feature-go{margin-top:auto;padding-top:8px;color:var(--cobaltInk);font-weight:600}
@@ -503,7 +487,8 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
   .who{gap:10px}
   .home-hero{--pt:30px;margin-top:-66px;padding-top:96px;padding-bottom:0}
   .home-hero{display:flex;flex-direction:column}
-  .yarn-hero{order:1;position:static;flex:none;width:100vw;height:112px;margin:10px calc(-1*max(5vw,16px)) 0;mask-image:none}
+  .yarn-hero{order:1;position:static;flex:none;width:100vw;height:112px;margin:10px calc(-1*max(5vw,16px)) 0}
+  .yarn-hero canvas{mask-image:none}
   .home-hero h1{font-size:28px}
   .hero .hero-lead{margin-top:12px;line-height:1.55}
   .hero-lead span{display:block}

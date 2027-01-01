@@ -3,7 +3,7 @@
 // "hero": sau khung trắng ở trang chủ. "strip": dải ngang ở đầu phần cuối trang, và dưới khung trắng trên điện thoại.
 // Vẽ bằng canvas sau khi trang đã hiện nên không làm chậm lúc mở trang. Chỉ là trang trí: tắt JavaScript thì còn nền xanh đậm.
 // Vẽ xong, lay nhẹ rồi đứng yên sau khoảng 5 giây để không tốn máy; rê chuột vào thì lay tiếp. Máy bật "giảm chuyển động" thì vẽ một hình đứng yên.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 type Shape = {
   /** Số sợi; điểm đầu (a), đáy dấu tick (v), ngọn dấu tick (b); bán kính góc ở đáy */
@@ -81,7 +81,7 @@ function paint(ctx: CanvasRenderingContext2D, s: Shape, line: Point[], time: num
 }
 
 function shapeFor(host: HTMLElement, w: number, h: number, kind: "hero" | "strip"): Shape {
-  const box = kind === "hero" && w >= 1024 ? host.parentElement?.querySelector(".hero-check") : null;
+  const box = kind === "hero" && w >= 1024 ? host.closest(".home-hero")?.querySelector(".hero-check") : null;
   if (box) {
     // Nhánh phải đi lên trong khoảng trống bên phải khung trắng, đáy nằm ngay dưới góc khung
     const top = host.getBoundingClientRect();
@@ -95,7 +95,23 @@ function shapeFor(host: HTMLElement, w: number, h: number, kind: "hero" | "strip
   return { n: 26, ax: -30, ay: h * 0.42, vx, vy: h - 18, bx: vx + 52, by: 12, r: 11, wild: 34 + 20 * size, tight: 5.5, fan: 9 };
 }
 
+const never = () => () => {};
+
+// HTML gốc chỉ có khung giữ chỗ, hình vẽ thêm sau khi chữ đã hiện để trang mở nhanh
 export function Threads({ kind }: { kind: "hero" | "strip" }) {
+  const shown = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  return (
+    <div className={`yarn yarn-${kind}`} aria-hidden="true">
+      {shown && <Drawing kind={kind} />}
+    </div>
+  );
+}
+
+function Drawing({ kind }: { kind: "hero" | "strip" }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -176,7 +192,7 @@ export function Threads({ kind }: { kind: "hero" | "strip" }) {
     });
     fit();
     seen.observe(canvas);
-    const host = canvas.parentElement;
+    const host = canvas.closest(".yarn")?.parentElement;
     host?.addEventListener("pointermove", stir);
     return () => {
       cancelAnimationFrame(frame);
@@ -186,5 +202,5 @@ export function Threads({ kind }: { kind: "hero" | "strip" }) {
     };
   }, [kind]);
 
-  return <canvas ref={ref} className={`yarn yarn-${kind}`} aria-hidden="true" />;
+  return <canvas ref={ref} />;
 }

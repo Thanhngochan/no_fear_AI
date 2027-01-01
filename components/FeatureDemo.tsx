@@ -1,9 +1,21 @@
+"use client";
 // Hình minh hoạ nhỏ ở đầu ba ô tính năng trên trang chủ: cho thấy công cụ làm gì thay vì chỉ kể.
 // Nguồn trong hình lấy từ bài mẫu (lib/paper-check/share-list.ts): bài của LeCun và Vaswani có thật, bài của Harrington do No Fear AI tự đặt ra.
+// HTML gốc chỉ có khung trống đúng kích thước, hình được thêm sau khi trang đã hiện: để sẵn trong HTML làm điện thoại yếu hiện trang chậm hơn khoảng 35 ms.
 // Không có chuyển động thì hình đứng ở kết quả cuối. Chuyển động: .demo-* trong public/motion.css.
-import type { Translate } from "@/lib/i18n";
+import { useSyncExternalStore } from "react";
+import { useT } from "@/components/LocaleProvider";
 
-export function FeatureDemo({ kind, t }: { kind: "find" | "match" | "export"; t: Translate }) {
+const never = () => () => {};
+
+export function FeatureDemo({ kind }: { kind: "find" | "match" | "export" }) {
+  const t = useT();
+  const shown = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  if (!shown) return <div className="demo" aria-hidden="true" />;
   if (kind === "find")
     return (
       <div className="demo demo-find" aria-hidden="true">
