@@ -4,7 +4,7 @@
 // và chỉ khi motion.css đã tải xong. Tắt JavaScript hay bật "giảm chuyển động" thì trang vẫn đầy đủ, chỉ là đứng yên.
 import { useEffect } from "react";
 
-const MOTION_CSS = "/motion.css?v=2";
+const MOTION_CSS = "/motion.css?v=3";
 
 export function ScrollMotion() {
   useEffect(() => {

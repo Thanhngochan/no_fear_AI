@@ -7,8 +7,9 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "@/components/SiteLink";
 import { useT } from "@/components/LocaleProvider";
-import { LOGO_N, LOGO_TICK, LogoMark } from "@/components/Logo";
+import { LogoMark } from "@/components/Logo";
 import { SocialLinks } from "@/components/SocialLinks";
+import { Threads } from "@/components/Threads";
 import { useNavLinks } from "@/components/ToolRail";
 
 export function SiteFooter({ year }: { year: number }) {
@@ -44,6 +45,7 @@ export function SiteFooter({ year }: { year: number }) {
   ];
   return (
     <footer className="foot" ref={foot}>
+      <Threads kind="strip" />
       <section className="foot-me" aria-labelledby="lucy-h">
         <span className="foot-photo">
           <Image src="/images/lucy.webp" alt={t("Lucy, the student who built No Fear AI", "Hân, sinh viên làm ra No Fear AI")} width={96} height={96} />
@@ -69,10 +71,6 @@ export function SiteFooter({ year }: { year: number }) {
           </p>
           <Link href="/about#why">{t("Why I built this", "Vì sao No Fear AI ra đời")} →</Link>
         </div>
-        <svg className="foot-mark" viewBox="12 11 43 41" aria-hidden="true">
-          <path d={LOGO_N} pathLength={1} />
-          <path d={LOGO_TICK} pathLength={1} />
-        </svg>
       </section>
       <div className="foot-cols">
         <div className="foot-brand">

@@ -4,7 +4,7 @@
    IDEA: a card per article, coloured by its topic (AI basics, AI for study, AI at work, Checking sources, AI scams & safety).
    PICTURE: the navy hero band carries the reference checker itself.
    COLOUR and TYPE: navy hero field #16213d, cobalt #2340e0 for links and the main button, pale sky support, tangerine accent; Fraunces titles, Inter body.
-   LAYOUT: top bar with the logo (left), language, sign-in and menu button (right); tools as a white column of coloured icons left of the white paste box, in the same spot on every page; navy hero with the checker, three feature boxes, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides; navy footer with Lucy's photo, her links and the page list; /guides has the filter row and card grid; post view is one reading column with comments below. */
+   LAYOUT: top bar with the logo (left), language, sign-in and menu button (right); tools as a white column of coloured icons left of the white paste box, in the same spot on every page; navy hero (header sunk into it) where tangled threads gather into one orange tick behind the checker (Threads.tsx, again as a strip on the footer), three feature boxes with a small working picture each, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides; navy footer with Lucy's photo, her links and the page list; /guides has the filter row and card grid; post view is one reading column with comments below. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1124);--ink:light-dark(#151826,#eef0fa);--mute:light-dark(#5a5f75,#a6abc4);
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
@@ -14,7 +14,7 @@
  --ok:light-dark(#0f7a43,#5fd39a);--bad:light-dark(#c62828,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Phông trong app/fonts: -core có chữ thường và chữ Việt, -ext chỉ tải khi có chữ cái châu Âu khác */
-html{--font-sans:var(--font-sans-core),var(--font-sans-ext);--font-serif:var(--font-serif-core),var(--font-serif-ext)}
+html{--home-h1:clamp(30px,4vw,54px);--font-sans:var(--font-sans-core),var(--font-sans-ext);--font-serif:var(--font-serif-core),var(--font-serif-ext)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-sans),system-ui,sans-serif;overflow-x:clip}
 a{color:var(--cobaltInk)}
@@ -27,7 +27,14 @@ button,input,textarea{font:inherit}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--tan);outline-offset:2px}
 .demo{background:var(--tan);color:#1d0d00;font-size:14px;text-align:center;padding:8px 16px;font-weight:500}
-header.top{position:relative;z-index:20;display:flex;gap:12px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg)}
+.page-top{position:absolute;top:0;width:1px;height:8px}
+html{scroll-padding-top:76px}
+header.top{position:sticky;top:0;z-index:20;display:flex;gap:12px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg);transition:background-color .2s,border-color .2s}
+/* Trang chủ: thanh trên nằm chìm trong nền xanh đậm, cuộn xuống mới có nền riêng */
+header.top.at-home{background:transparent;border-color:transparent;color:#fff}
+header.top.at-home.scrolled{background:color-mix(in srgb,var(--navy) 94%,transparent);backdrop-filter:blur(10px)}
+.at-home :is(.logo,.navbar-toggler,.lang summary){color:#fff}.at-home .logo b{color:#9db0ff}
+.at-home .who-account .btn.ghost{color:#fff;border-color:#7d8ab0}
 .logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:700 25px var(--font-serif),Georgia,serif;color:var(--ink);text-decoration:none;white-space:nowrap}
 .logo b{color:var(--cobaltInk)}
 .logo-mark{flex:none}
@@ -83,16 +90,13 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .modal label{font-weight:600;font-size:14px;display:block;margin-top:12px}
 .note{margin-top:14px}.lead{margin:0 0 10px}.lbl{font-weight:600}.mt{font-size:28px}
 /* Cuối trang (SiteFooter.tsx): nền xanh đậm như phần đầu trang chủ, cả khi giao diện tối */
-.foot{padding:clamp(28px,4vw,44px) max(5vw,16px) 20px;background:var(--navy);color:#cdd3e6;font-size:15px}
+.foot{padding:0 max(5vw,16px) 20px;background:var(--navy);color:#cdd3e6;font-size:15px}
 .foot>*{max-width:1096px;margin-inline:auto}
 .foot a{color:#fff}
 .foot-me{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 20px;align-items:center}
 .foot-photo{position:relative;grid-row:1/3;align-self:start;width:96px;height:96px;padding:6px}
 .foot-photo img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 20%;border:2px solid #fff}
 .foot-photo svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--tan);stroke-width:3;stroke-linecap:round;transform:rotate(-90deg)}
-/* Chữ N của logo, cỡ lớn, lấp khoảng trống bên phải lời chào */
-.foot-mark{position:absolute;right:0;top:50%;width:176px;transform:translateY(-50%);fill:none;stroke:#2b3a63;stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}.foot-mark path+path{stroke:var(--tan)}
-@media(max-width:1099px){.foot-mark{display:none}}
 .foot-hi{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.foot-hi h2{font-size:24px;color:#fff}
 .foot-story p{margin:4px 0;max-width:46em}.foot-story a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .social{display:flex;gap:10px}
@@ -205,10 +209,10 @@ nav.main a.on .mi,.rail a.on .mi{background:var(--cobalt);color:#fff}
    (lề trên + tiêu đề + câu dẫn của .home-hero); đổi cỡ chữ ở đó thì tính lại. Chưa đủ rộng thì tên nằm dưới biểu tượng. */
 .rail{display:none}
 @media(min-width:1024px){
-  .with-rail{position:relative;--rail-w:78px;--rail-r:calc(50% - 410px - clamp(18px,6vw - 42px,44px));--h1-lh:1.08;--rail-y:calc(clamp(24px,3.5vw,44px) + var(--h1-lh)*clamp(30px,4.4vw,46px) + 84.4px)}
+  .with-rail{position:relative;--rail-w:78px;--rail-r:calc(50% - 410px - clamp(18px,6vw - 42px,44px));--h1-lh:1.08;--rail-y:calc(clamp(24px,2.7vw,38px) + var(--h1-lh)*var(--home-h1) + 86.4px)}
   :lang(vi) .with-rail{--h1-lh:1.22}
   .page-rail{position:absolute;z-index:6;top:0;bottom:0;left:calc(var(--rail-r) - var(--rail-w));width:var(--rail-w);padding:var(--rail-y) 0 24px;pointer-events:none}
-  .rail{position:sticky;top:24px;display:grid;gap:2px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1);pointer-events:auto}
+  .rail{position:sticky;top:88px;display:grid;gap:2px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1);pointer-events:auto}
   .at-home .rail{position:static}
   .rail a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:5px 0;border-radius:11px;color:var(--ink);font-size:12px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none}
   .rail a{position:relative;isolation:isolate}
@@ -322,6 +326,7 @@ article .box h2:first-child{margin-top:0}
 @media(max-width:400px){.lang-code{display:none}}
 /* Tiếng Việt có dấu chồng (ế, ộ, Ữ): dòng tiêu đề cần cao hơn để dấu không chạm dòng trên */
 :lang(vi) h1,:lang(vi) h2,:lang(vi) h3{line-height:1.22}
+html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
 /* Dòng báo "bài này chưa có bản tiếng Việt" */
 .pc-note.tr-note{margin:12px 0 18px}
 
@@ -370,12 +375,37 @@ article .box h2:first-child{margin-top:0}
 @media(max-width:560px){.how-note{display:none}.rc-form .rc-go{flex-wrap:wrap}.rc-form .rc-go .btn{width:100%}.rc-form textarea{min-height:150px}}
 
 /* Trang chủ: tiêu đề ngắn, ô dán, 3 tính năng, 3 bước */
-.home-hero h1{text-align:center}
-.hero .hero-lead{max-width:720px;margin:10px auto 0;text-align:center;color:#d5dbf0;font-size:17px}
+.home-hero{--pt:clamp(24px,2.7vw,38px);position:relative;isolation:isolate;overflow:hidden;margin-top:-70px;padding-top:calc(70px + var(--pt));padding-bottom:96px;background:radial-gradient(70% 62% at 50% 0,#253a75,var(--navy))}
+.home-hero h1{text-align:center;font-size:var(--home-h1);letter-spacing:-.01em}
+.with-rail{display:flow-root}
+.yarn{display:block;pointer-events:none}
+.yarn-hero{position:absolute;z-index:-1;inset:0;width:100%;height:min(100%,760px);mask-image:linear-gradient(rgba(0,0,0,.22) 56px,#000 128px)}
+.yarn-strip{width:100%;height:132px}
+.foot>.yarn{width:100vw;max-width:none;margin:0 calc(-1*max(5vw,16px)) 8px}
+.hero .hero-lead{max-width:720px;margin:12px auto 0;text-align:center;color:#d5dbf0;font-size:17px}
 .hero-lead span{white-space:nowrap;color:#fff;font-weight:600}
 .home-hero .hero-check .rc-form{margin:0}
 .features{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.feature{height:100%;padding:20px;gap:6px}
+.feature{height:100%;padding:0 20px 20px;gap:6px}
+/* Hình minh hoạ đầu mỗi ô (FeatureDemo.tsx) */
+.feature .demo{display:block;height:176px;margin:0 -20px 14px;padding:0 18px;background:light-dark(#edf1ff,#1a2250);color:var(--ink);font-size:13px;line-height:1.35;overflow:hidden;text-align:left}
+.feature .demo p{margin:0;color:inherit}
+.feature .demo-find{display:grid;align-content:center;gap:7px;position:relative}
+.demo-find p{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 8px 5px 12px;border-radius:10px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08)}
+.demo-find span,.demo-find small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.demo-find span{font-weight:600}.demo-find small{font-size:12px;font-weight:400;color:var(--mute)}
+.demo-find b{flex:none;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.demo-find .yes{background:light-dark(#dcf5e7,#12382a);color:var(--ok)}.demo-find .no{background:light-dark(#fde4e4,#42191c);color:var(--bad)}
+.feature .demo-match{display:grid;grid-template-columns:auto minmax(24px,1fr) auto;align-content:center}
+.demo-match>div{display:grid;gap:8px;grid-template-rows:20px repeat(3,32px)}.demo-match>svg{width:100%;height:132px;align-self:end;fill:none;stroke:var(--cobalt);stroke-width:2;overflow:visible}
+.demo-match svg path{vector-effect:non-scaling-stroke;stroke:var(--cobaltInk)}.demo-match svg .miss{stroke:var(--tan);stroke-dasharray:4 5}
+.demo-match small{font-size:12px;color:var(--mute)}
+.demo-match span{display:flex;align-items:center;padding:0 11px;border-radius:9px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08);font-weight:500;white-space:nowrap}
+.demo-match span.miss{background:var(--tanSoft);color:light-dark(#9a3f00,#ffb27a)}.demo-match div+svg+div .miss{justify-content:center}
+.feature .demo-export{display:grid;grid-template-rows:34px 86px;align-content:center;gap:10px}
+.demo-export div{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:10px;background:light-dark(#d8e0ff,#0f1533);font-weight:600}
+.demo-export div::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);border-radius:8px;background:var(--card);box-shadow:0 1px 4px rgba(20,32,80,.16)}
+.demo-export span{position:relative;display:grid;place-items:center}
+.feature .demo-export p{grid-area:2/1;padding:11px 14px;border-radius:10px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08);font-size:14px;line-height:1.5;opacity:0}.feature .demo-export p:nth-of-type(1){opacity:1}
 .feature h2{font-size:21px;line-height:1.25}
 .feature-tick{color:var(--ok)}
 .feature-go{margin-top:auto;padding-top:8px;color:var(--cobaltInk);font-weight:600}
@@ -385,9 +415,13 @@ article .box h2:first-child{margin-top:0}
 .home-how li{margin:0;counter-increment:how;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
 .home-how li::before{content:counter(how);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--cobaltInk);font-weight:700}
 .home-guides{margin-top:40px}.home-guides .sub{margin-top:0}
+@media(min-width:900px){
+  .home-hero~.band :is(.sub,.home-how h2){font-size:36px;margin-bottom:20px}
+  .home-hero~.band>:is(section,.home-how){margin-top:84px}.home-hero~.band :is(.home-how .how,.home-guides,section>.sub:first-child){margin-top:0}
+}
+.home-quiz{border-color:transparent;background:var(--tanSoft)}
 /* Điện thoại: tiêu đề, ô dán và nút phải nằm gọn trong màn hình đầu tiên; phần hướng dẫn chỉ còn 3 bước */
 @media(max-width:560px){
-  .home-hero{padding-top:16px;padding-bottom:20px}
   .home-hero h1{font-size:26px}
   .hero .hero-lead{margin-top:6px;font-size:15px;line-height:1.45}
   .home-hero .hero-check{margin-top:12px;padding:14px}
@@ -445,10 +479,8 @@ article .box h2:first-child{margin-top:0}
   .site-menu.show,.lang[open] ul{animation:drop .16s ease-out}
   .logo:hover .logo-tick{animation:draw .45s ease-out}
   .social a{transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s}.social a:hover{transform:translateY(-3px)}
-  [data-draw=wait] :is(.foot-photo circle,.foot-mark path,.logo-tick){stroke-dasharray:1 2;stroke-dashoffset:1.01}
+  [data-draw=wait] :is(.foot-photo circle,.logo-tick){stroke-dasharray:1 2;stroke-dashoffset:1.01}
   [data-draw=in] .foot-photo circle{animation:draw .8s ease-in-out both}
-  [data-draw=in] .foot-mark path{animation:draw .6s ease-in-out .1s both}
-  [data-draw=in] .foot-mark path+path{animation:draw .45s ease-out .65s both}
   [data-draw=in] .logo-tick{animation:draw .45s ease-out .65s both}
   [data-draw=in] .social a{animation:pop .4s cubic-bezier(.3,1.6,.5,1) .15s backwards}[data-draw=in] .social a+a{animation-delay:.25s}
 }
@@ -469,7 +501,9 @@ article .box h2:first-child{margin-top:0}
   header.top{padding:10px 20px}
   .logo{font-size:20px;gap:9px}.logo-mark{width:34px;height:34px}
   .who{gap:10px}
-  .home-hero{padding-top:30px;padding-bottom:32px}
+  .home-hero{--pt:30px;margin-top:-66px;padding-top:96px;padding-bottom:0}
+  .home-hero{display:flex;flex-direction:column}
+  .yarn-hero{order:1;position:static;flex:none;width:100vw;height:112px;margin:10px calc(-1*max(5vw,16px)) 0;mask-image:none}
   .home-hero h1{font-size:28px}
   .hero .hero-lead{margin-top:12px;line-height:1.55}
   .hero-lead span{display:block}

@@ -8,6 +8,14 @@
   [data-anim=wait]{opacity:.6}
   [data-anim=in],.hero-check .rc-results,.hero-check .rc-found[open]>.rc-list,.does-body.open{animation:nf-fade .2s ease-out}
 
+  /* Ba ô tính năng: hình minh hoạ chạy một lần khi cuộn tới, và chạy lại khi rê chuột vào */
+  :is([data-anim=in],[data-anim=now]) .demo-find::after{content:"";position:absolute;inset:0 0 auto;height:34px;border-bottom:2px solid var(--cobaltInk);background:linear-gradient(transparent,color-mix(in srgb,var(--cobaltInk) 22%,transparent));animation:nf-sweep 1.7s ease-in-out .25s both}
+  [data-anim=in] .demo-find b{animation:nf-pop .4s cubic-bezier(.3,1.6,.5,1) .75s backwards}[data-anim=in] .demo-find p:nth-child(2) b{animation-delay:1.1s}[data-anim=in] .demo-find p:nth-child(3) b{animation-delay:1.45s}
+  [data-anim=in] .demo-match path:not(.miss){animation:nf-thread .8s ease-in-out .35s backwards}[data-anim=in] .demo-match path:nth-child(2){animation-delay:.65s}
+  [data-anim=in] .demo-match .miss{animation:nf-late .4s ease-out 1.3s backwards}
+  :is([data-anim=in],[data-anim=now]) .demo-export div::before{animation:nf-tab 6s cubic-bezier(.5,0,.2,1) .6s}
+  :is([data-anim=in],[data-anim=now]) .demo-export p:nth-of-type(1){animation:nf-t1 6s .6s}:is([data-anim=in],[data-anim=now]) .demo-export p:nth-of-type(2){animation:nf-t2 6s .6s}:is([data-anim=in],[data-anim=now]) .demo-export p:nth-of-type(3){animation:nf-t3 6s .6s}
+
   /* TRANG REFERENCE CHECK (.box-first) */
   .box-first .rc-form .btn,.box-first .rc-form .chip,.box-first .rc-results .btn,.box-first .rc-results .chip{transition:transform .15s,background-color .25s,border-color .25s,opacity .25s}
   .box-first .rc-form .btn:not(:disabled):active,.box-first .rc-form .chip:active,.box-first .rc-results .btn:not(:disabled):active,.box-first .rc-results .chip:active{transform:scale(.96)}
@@ -25,3 +33,10 @@
 @keyframes nf-pop{from{transform:scale(0) rotate(-25deg)}}
 @keyframes nf-scan{from{background-position:0 -72px}to{background-position:0 calc(100% + 72px)}}
 @keyframes nf-ring{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--cobaltInk) 45%,transparent)}to{box-shadow:0 0 0 10px transparent}}
+@keyframes nf-sweep{from{transform:translateY(-36px)}to{transform:translateY(180px)}}
+@keyframes nf-thread{from{stroke-dasharray:1 2;stroke-dashoffset:1.01}to{stroke-dasharray:1 2;stroke-dashoffset:0}}
+@keyframes nf-late{from{opacity:0}}
+@keyframes nf-tab{0%,30%{transform:none}36%,63%{transform:translateX(100%)}69%,95%{transform:translateX(200%)}100%{transform:none}}
+@keyframes nf-t1{0%,31%{opacity:1}35%,96%{opacity:0}100%{opacity:1}}
+@keyframes nf-t2{0%,31%{opacity:0}35%,64%{opacity:1}68%,100%{opacity:0}}
+@keyframes nf-t3{0%,64%{opacity:0}68%,95%{opacity:1}100%{opacity:0}}

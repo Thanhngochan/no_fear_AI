@@ -14,6 +14,8 @@ import { WhatItDoes } from "@/components/WhatItDoes";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
 import { ScrollMotion } from "@/components/ScrollMotion";
+import { Threads } from "@/components/Threads";
+import { FeatureDemo } from "@/components/FeatureDemo";
 
 // Ô kiểm tra chạy ngay trên trang chủ: một danh sách 25 trích dẫn cần tới 60 giây (giống /tools/reference-check)
 export const maxDuration = 60;
@@ -33,12 +35,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
 
   const features = [
     {
+      demo: "find" as const,
       href: "/tools/reference-check",
       title: t("Can the source be found?", "Tra cứu tài liệu tham khảo"),
       text: t("Looked up in three databases of books and research papers (Crossref, OpenAlex, Open Library).", "Đối chiếu từng nguồn với ba cơ sở dữ liệu sách và bài nghiên cứu (Crossref, OpenAlex, Open Library)."),
       action: t("Check my sources", "Kiểm tra nguồn"),
     },
     {
+      demo: "match" as const,
       // Cùng một ô dán với tính năng 1: dán cả bài là web so luôn trích dẫn
       href: "/tools/reference-check",
       title: t("Do citations match the list?", "Đối chiếu trích dẫn với danh mục"),
@@ -46,6 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
       action: t("Match my citations", "Đối chiếu trích dẫn"),
     },
     {
+      demo: "export" as const,
       href: "/tools/reference-check?example=1",
       title: t("Then just copy it", "Xuất danh mục tài liệu tham khảo"),
       text: t("APA 7th, MLA 9, Harvard, or a file for Zotero.", "Theo APA 7th, MLA 9, Harvard, hoặc file .bib cho Zotero."),
@@ -56,6 +61,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   return (
     <>
       <section className="hero home-hero">
+        <Threads kind="hero" />
         <h1>{t("Check your sources before you hand it in", "Kiểm tra nguồn trước khi nộp bài")}</h1>
         <p className="hero-lead">
           {t("ChatGPT can give you sources that don't exist.", "ChatGPT có thể đưa nguồn không tồn tại.")}{" "}
@@ -74,6 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             <li key={f.title} data-anim="">
               {/* Cả ô là một link, bấm chỗ nào cũng được */}
               <Link className="card feature" href={f.href}>
+                <FeatureDemo kind={f.demo} t={t} />
                 <h2>
                   <span className="feature-tick" aria-hidden="true">✓</span> {f.title}
                 </h2>
