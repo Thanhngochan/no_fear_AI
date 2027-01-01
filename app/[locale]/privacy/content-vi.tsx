@@ -65,6 +65,11 @@ export function PrivacyVi() {
           Trang Đối chiếu trích dẫn, và phần đối chiếu trích dẫn trong thanh bên Google Docs, cũng làm việc ngay trên máy bạn. Bài viết
           không được gửi tới web này hay bất kỳ đâu, và các lượt đối chiếu này cũng không được đếm.
         </p>
+        <h2 id="thesis-check">Khi bạn soát luận văn</h2>
+        <p>
+          Trang Soát luận văn mở file Word ngay trong trình duyệt. File và các câu trả lời bạn tập viết không được gửi đi, không lưu và
+          không được đếm. Danh mục tài liệu tham khảo chỉ được gửi tới trang Kiểm tra trích dẫn khi bạn nhấn nút tra cứu nguồn.
+        </p>
         <h2 id="email">Nhận tin qua email</h2>
         <p>
           Nếu bạn đăng ký nhận tin, mình lưu địa chỉ email, form bạn đã dùng và thời điểm đăng ký. Email chỉ dùng để gửi
