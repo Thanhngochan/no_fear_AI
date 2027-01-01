@@ -68,23 +68,26 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
           "Bài này có dấu hiệu gì cần chú ý không? Xem bài có bị rút lại không, đã bình duyệt chưa, đăng ở tạp chí nào. Công cụ không kết luận nội dung bài đúng hay sai.",
         )}
       </p>
-      <p className="lead">
-        {t(
-          <>
-            Paste a DOI (Digital Object Identifier, a paper&apos;s permanent ID, like{" "}
-            <code>10.1038/nature14539</code>), a doi.org link, an arXiv ID (like <code>arXiv:1706.03762</code>), a
-            PubMed ID (PMID) or the paper&apos;s title. You get a quick, plain-English report on the warning signs, with
-            sources.
-          </>,
-          <>
-            Dán DOI (Digital Object Identifier, mã định danh cố định của bài, ví dụ <code>10.1038/nature14539</code>),
-            link doi.org, mã arXiv (ví dụ{" "}
-            <code>arXiv:1706.03762</code>), mã PubMed (PMID) hoặc tên bài. Bạn sẽ nhận một báo cáo ngắn, dễ hiểu về các
-            dấu hiệu cần chú ý, có ghi nguồn.
-          </>,
-        )}
-      </p>
-      <PaperCheckForm defaultValue={q} showExamples={!q} />
+      {/* Điện thoại: ô nhập lên trước, phần giải thích mã DOI xuống dưới (.pc-top) */}
+      <div className="pc-top">
+        <p className="lead pc-ids">
+          {t(
+            <>
+              Paste a DOI (Digital Object Identifier, a paper&apos;s permanent ID, like{" "}
+              <code>10.1038/nature14539</code>), a doi.org link, an arXiv ID (like <code>arXiv:1706.03762</code>), a
+              PubMed ID (PMID) or the paper&apos;s title. You get a quick, plain-English report on the warning signs, with
+              sources.
+            </>,
+            <>
+              Dán DOI (Digital Object Identifier, mã định danh cố định của bài, ví dụ <code>10.1038/nature14539</code>),
+              link doi.org, mã arXiv (ví dụ{" "}
+              <code>arXiv:1706.03762</code>), mã PubMed (PMID) hoặc tên bài. Bạn sẽ nhận một báo cáo ngắn, dễ hiểu về các
+              dấu hiệu cần chú ý, có ghi nguồn.
+            </>,
+          )}
+        </p>
+        <PaperCheckForm defaultValue={q} showExamples={!q} />
+      </div>
       {q ? null : (
         <p className="meta">
           {t("Checking a whole reference list? Use", "Cần kiểm tra cả danh mục tài liệu tham khảo? Dùng")}{" "}

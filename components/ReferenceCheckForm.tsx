@@ -210,21 +210,13 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
         <ToolRail />
         <div className="row rc-top">
           <label htmlFor="refs" className="lbl">
-            {t("Paste your essay, or just the reference list", "Dán toàn bộ bài viết, hoặc chỉ danh mục tài liệu tham khảo")}
+            <span className="on-wide">{t("Paste your essay, or just the reference list", "Dán toàn bộ bài viết, hoặc chỉ danh mục tài liệu tham khảo")}</span>
+            <span className="on-phone">{t("Paste your essay or list", "Dán bài hoặc danh mục")}</span>
           </label>
           <button type="button" className="chip sm" onClick={tryExample} disabled={pending}>
             {t("Try an example", "Thử một ví dụ")}
           </button>
         </div>
-        {/* Phần lớn người đến từ mạng xã hội mở bằng điện thoại, lúc đó bài viết lại nằm trên máy tính */}
-        {empty ? (
-          <p className="meta rc-phone">
-            {t(
-              "No list with you? Paste one source that ChatGPT gave you.",
-              "Chưa có danh mục trong tay? Dán thử một nguồn ChatGPT đưa cho bạn.",
-            )}
-          </p>
-        ) : null}
         {me ? (
           <p className="meta rc-notice" role="status">
             {me === "off"
@@ -291,8 +283,15 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
             {pending ? t("Checking…", "Đang kiểm tra…") : label}
           </button>
         </div>
+        {/* Phần lớn người đến từ mạng xã hội mở bằng điện thoại, lúc đó bài viết lại nằm trên máy tính */}
         {empty && origin ? (
           <div className="rc-phone rc-later">
+            <p>
+              {t(
+                "No list with you? Paste one source that ChatGPT gave you.",
+                "Chưa có danh mục trong tay? Dán thử một nguồn ChatGPT đưa cho bạn.",
+              )}
+            </p>
             <p>{t("Is your essay on your computer? Send yourself this page and open it there.", "Bài nằm trên máy tính? Gửi trang này cho chính mình rồi mở ở đó.")}</p>
             <ShareButton
               url={toolLink(origin, locale)}

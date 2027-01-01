@@ -33,8 +33,8 @@ export function SiteShell({ links, account, greeting, children }: Props) {
         </Link>
         <div className="who">
           <LanguageSwitch />
-          {account}
-          <SiteMenu greeting={greeting} />
+          <div className="who-account">{account}</div>
+          <SiteMenu account={account} greeting={greeting} />
         </div>
       </header>
       <PageRail />
@@ -43,7 +43,7 @@ export function SiteShell({ links, account, greeting, children }: Props) {
   );
 }
 
-function SiteMenu({ greeting }: { greeting?: React.ReactNode }) {
+function SiteMenu({ account, greeting }: Pick<Props, "account" | "greeting">) {
   const t = useT();
   const { links, isActive } = useNavLinks();
   const pathname = usePathname();
@@ -101,6 +101,8 @@ function SiteMenu({ greeting }: { greeting?: React.ReactNode }) {
           ))}
         </nav>
         {greeting ? <p className="menu-hi">{greeting}</p> : null}
+        {/* Điện thoại: nút đăng nhập nằm ở đây cho phần trên đỡ chật */}
+        <div className="menu-account">{account}</div>
       </div>
     </div>
   );
