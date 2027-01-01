@@ -36,14 +36,20 @@ export default async function ReferenceCheckPage({ searchParams }: { searchParam
       <h1 className="ft">{t("Reference Check", "Kiểm tra trích dẫn")}</h1>
       <p className="lead lead-short">
         {t(
-          "ChatGPT can give you sources that don't exist. Paste your list to see which ones need another look. Free, no sign-in.",
-          "ChatGPT có thể đưa nguồn không tồn tại. Dán danh mục vào để xem nguồn nào cần kiểm tra lại. Miễn phí, không cần đăng nhập.",
+          "ChatGPT can give you sources that don't exist. Paste your essay or just the list to see which ones need another look. Free, no sign-in.",
+          "ChatGPT có thể đưa nguồn không tồn tại. Dán bài viết hoặc danh mục vào để xem nguồn nào cần kiểm tra lại. Miễn phí, không cần đăng nhập.",
         )}
       </p>
       {/* ?example=1: điền sẵn bài mẫu và chạy luôn */}
       <ReferenceCheckForm autoExample={example === "1"} />
       <ScrollMotion />
       <HowItWorks />
+      <p className="meta rc-where">
+        {t(
+          "Where we look: Crossref and OpenAlex, plus Open Library for books. For web pages, this site opens the link to compare the title.",
+          "Nơi tra cứu: Crossref và OpenAlex, riêng sách thì tra thêm Open Library. Với trang web, web này mở link để so tên trang.",
+        )}
+      </p>
       <details className="box guard pc-limits">
         <summary>{t("How to read the results, and what this tool cannot see", "Cách đọc kết quả, và những gì công cụ chưa thấy được")}</summary>
         {t(<GuideEn />, <GuideVi />)}
@@ -68,7 +74,7 @@ function GuideEn() {
             different paper. Each one shows what you pasted next to what we found, with the part that differs marked.
           </li>
           <li>
-            <strong>Not found</strong>: no matching paper in Crossref or OpenAlex. This does not prove that the source is
+            <strong>Not found</strong>: no match in the places we look (Crossref, OpenAlex, and Open Library for books). This does not prove that the source is
             made up: it may be a book, a report or a Vietnamese-language source that these databases do not list. AI chatbots sometimes invent references like this,
             so search the title on Google Scholar before you decide.
           </li>
@@ -155,13 +161,13 @@ function GuideVi() {
           tìm được, chỗ lệch được đánh dấu.
         </li>
         <li>
-          <strong>Không tìm thấy</strong>: không có bài nào khớp trong Crossref hay OpenAlex. Điều đó chưa chắc là
+          <strong>Không tìm thấy</strong>: không có nguồn nào khớp ở những nơi web tra (Crossref, OpenAlex, và Open Library với sách). Điều đó chưa chắc là
           nguồn giả: có thể là sách, báo cáo hoặc nguồn tiếng Việt mà các cơ sở dữ liệu này không có. Chatbot AI đôi khi tạo ra trích dẫn kiểu
           này, nên bạn hãy tìm tên bài trên Google Scholar trước khi kết luận.
         </li>
         <li>
           <strong>Loại này không kiểm tra được ở đây</strong>: nguồn có vẻ là sách, chương sách, báo cáo hoặc trang web,
-          và hai cơ sở dữ liệu này không có đủ những loại đó. Điều đó không có nghĩa là nguồn có thật. Mỗi nguồn đều có
+          và các cơ sở dữ liệu này không có đủ những loại đó. Điều đó không có nghĩa là nguồn có thật. Mỗi nguồn đều có
           kèm cách để bạn tự kiểm tra. Nguồn nào không rõ là loại gì thì vẫn báo “Không tìm thấy”.
         </li>
         <li>

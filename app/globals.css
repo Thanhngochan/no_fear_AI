@@ -184,7 +184,7 @@ a.tag{text-decoration:none}
 .pc-links{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-weight:600}
 .pc-src{margin:8px 0 0;font-size:13px;color:var(--mute)}
 .pc-hits .threads h3{overflow-wrap:anywhere}.pc-hits .meta{overflow-wrap:anywhere}
-.pc-limits{margin-top:28px}.pc-limits h2{font-size:24px}.pc-limits h3{font-size:19px;margin-top:16px}.pc-limits li{margin:4px 0}
+.pc-limits{margin-top:28px}.rc-where{margin:18px 0 0}.rc-where+.pc-limits{margin-top:18px}.pc-limits h2{font-size:24px}.pc-limits h3{font-size:19px;margin-top:16px}.pc-limits li{margin:4px 0}
 
 /* Nguồn + ngày cập nhật (cuối mỗi bài, trang Start here, About) */
 .sources{margin:32px 0 8px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
@@ -488,6 +488,7 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
   .compare td:last-child::before{color:var(--cobaltInk)}
 }
 /* Trang chủ: "No Fear làm được gì?" (WhatItDoes.tsx). Máy tính 2 cột, mở sẵn; điện thoại xếp dọc, bấm tên nhóm mới mở */
+.home-hero~.band .does .sub,.does .sub{margin-bottom:8px}.does-one{margin:0 0 20px;color:var(--mute)}
 .does-groups{display:grid;grid-template-columns:1fr 1fr;gap:26px 36px}
 .does-group{border-top:1px solid var(--line);padding-top:16px}
 .does h3{font-size:21px;line-height:1.25}
