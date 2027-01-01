@@ -268,7 +268,7 @@ function IssueItem({ issue, level, showSources }: { issue: Issue; level: string;
   );
 }
 
-function NextStep({ list }: { list: string[] }) {
+export function NextStep({ list }: { list: string[] }) {
   const locale = useLocale();
   const t = translator(locale);
   return (

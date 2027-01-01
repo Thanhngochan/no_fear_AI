@@ -70,6 +70,11 @@ export function PrivacyEn() {
           your list on your own device. Your text is not sent to this site or anyone else, and these comparisons are not
           counted.
         </p>
+        <h2 id="thesis-check">Checking a thesis (Vietnamese only)</h2>
+        <p>
+          The thesis check opens your Word file inside your browser. The file and the practice answers you write are not sent,
+          stored or counted. The reference list goes to Reference Check only when you press the button to look up the sources.
+        </p>
         <h2 id="email">Email updates</h2>
         <p>
           If you sign up for email updates, I store your email address, which form you used and when you signed up.

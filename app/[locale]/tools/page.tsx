@@ -46,6 +46,17 @@ export default async function ToolsPage() {
       ),
       spine: "s-ai-learning",
     },
+    ...(locale === "vi"
+      ? [
+          {
+            href: "/tools/thesis-check",
+            name: "Soát luận văn và tập trả lời hội đồng",
+            blurb:
+              "Chọn file Word để soát phông chữ, lề, giãn dòng, bảng hình và trích dẫn theo quy định của khoa. Rồi tập trả lời các câu hội đồng hay hỏi. File không rời khỏi máy bạn.",
+            spine: "s-ai-work",
+          },
+        ]
+      : []),
   ];
   return (
     <div className="band">

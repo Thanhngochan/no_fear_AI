@@ -48,8 +48,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
   });
 
-  // Bài chưa dịch và chủ đề Forum chỉ có một bản
-  const single: MetadataRoute.Sitemap = [];
+  // Công cụ luận văn (tiếng Việt), bài chưa dịch và chủ đề Forum chỉ có một bản
+  const single: MetadataRoute.Sitemap = [
+    { url: url(localePath("vi", "/tools/thesis-check")), changeFrequency: "monthly", priority: 0.8 },
+  ];
   for (const p of posts.filter((p) => !p.vietnamese)) {
     single.push({ url: url(`/posts/${p.slug}`), lastModified: p.updated_at, changeFrequency: "monthly", priority: 0.8 });
   }
