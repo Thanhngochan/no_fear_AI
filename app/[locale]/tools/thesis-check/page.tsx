@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { DefencePractice } from "@/components/DefencePractice";
 import { StepTabs } from "@/components/StepTabs";
 import { ThesisCheck } from "@/components/ThesisCheck";
+import { localePath } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { pageMeta } from "@/lib/seo";
 import { GuideEn } from "./guide-en";
@@ -17,9 +18,11 @@ const STUDY =
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
+  const title = locale === "vi" ? "Soát luận văn trước khi ra hội đồng" : "Check your essay before you hand it in";
   return pageMeta({
     locale,
-    title: locale === "vi" ? "Viết, soát và bảo vệ luận văn" : "Essay guide and Word file check",
+    title,
+    image: { url: localePath(locale, `${PATH}/opengraph-image`), alt: title },
     description:
       locale === "vi"
         ? "Hướng dẫn viết luận văn bằng tiếng Anh, soát phông chữ, lề, bảng hình và trích dẫn trong file Word, rồi tập trả lời hội đồng. File không rời khỏi máy bạn."
