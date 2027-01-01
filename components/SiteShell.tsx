@@ -18,10 +18,11 @@ type Props = {
   account: React.ReactNode;
   /** Mục Admin và lời chào người đã đăng nhập, ở cuối menu ☰ */
   member?: React.ReactNode;
+  footer: React.ReactNode;
   children: React.ReactNode;
 };
 
-export function SiteShell({ links, account, member, children }: Props) {
+export function SiteShell({ links, account, member, footer, children }: Props) {
   return (
     <NavLinksContext value={links}>
       <header className="top">
@@ -37,8 +38,11 @@ export function SiteShell({ links, account, member, children }: Props) {
           <SiteMenu account={account} member={member} />
         </div>
       </header>
-      <PageRail />
-      {children}
+      <div className="with-rail">
+        <PageRail />
+        {children}
+      </div>
+      {footer}
     </NavLinksContext>
   );
 }

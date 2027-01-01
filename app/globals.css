@@ -4,7 +4,7 @@
    IDEA: a card per article, coloured by its topic (AI basics, AI for study, AI at work, Checking sources, AI scams & safety).
    PICTURE: the navy hero band carries the reference checker itself.
    COLOUR and TYPE: navy hero field #16213d, cobalt #2340e0 for links and the main button, pale sky support, tangerine accent; Fraunces titles, Inter body.
-   LAYOUT: top bar with the logo (left), language, sign-in and menu button (right); tools as a white column of coloured icons touching the left of the white paste box; navy hero with the checker, three feature boxes, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
+   LAYOUT: top bar with the logo (left), language, sign-in and menu button (right); tools as a white column of coloured icons touching the left of the white paste box; navy hero with the checker, three feature boxes, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides; navy footer with Lucy's photo, her links and the page list; /guides has the filter row and card grid; post view is one reading column with comments below. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1124);--ink:light-dark(#151826,#eef0fa);--mute:light-dark(#5a5f75,#a6abc4);
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
@@ -82,10 +82,29 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .modal input[type=email],.modal input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;margin-top:6px}
 .modal label{font-weight:600;font-size:14px;display:block;margin-top:12px}
 .note{margin-top:14px}.lead{margin:0 0 10px}.lbl{font-weight:600}.mt{font-size:28px}
-footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);color:var(--mute);font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
-.social{display:flex;flex-wrap:wrap;gap:0 18px}
-.social a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);font-weight:600;text-decoration:none}
-.social a svg{color:var(--cobaltInk)}.social a:hover{text-decoration:underline}
+/* Cuối trang (SiteFooter.tsx): nền xanh đậm như phần đầu trang chủ, cả khi giao diện tối */
+.foot{padding:clamp(28px,4vw,44px) max(5vw,16px) 20px;background:var(--navy);color:#cdd3e6;font-size:15px}
+.foot>*{max-width:1096px;margin-inline:auto}
+.foot a{color:#fff}
+.foot-me{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 20px;align-items:center}
+.foot-me img{grid-row:1/3;align-self:start;width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:3px solid #fff}
+.foot-hi{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.foot-hi h2{font-size:24px;color:#fff}
+.foot-story p{margin:4px 0;max-width:46em}.foot-story a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.social{display:flex;flex-wrap:wrap;gap:10px}
+.social a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:#fff;color:#151826;font-weight:600;text-decoration:none}
+.social a:hover{background:#e7ecff}.social svg{color:#2340e0}
+.foot-cols{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:24px 40px;margin-top:28px;padding-top:28px;border-top:1px solid #35405f}
+.foot .logo{color:#fff;font-size:22px}.foot .logo b{color:#8fa2ff}.foot-brand p{margin:6px 0 0}
+.foot h3{margin:0 0 4px;color:#fff;font-size:17px}
+.foot ul{list-style:none;margin:0;padding:0}.foot li a{display:inline-flex;align-items:center;min-height:38px;line-height:1.3;color:#cdd3e6;text-decoration:none}
+.foot li a:hover{color:#fff;text-decoration:underline}
+.foot-end{margin-top:24px;margin-bottom:0;padding-top:16px;border-top:1px solid #35405f;font-size:14px}
+@media(max-width:700px){
+  .foot-me{grid-template-columns:72px minmax(0,1fr);gap:10px 16px}.foot-me img{grid-row:auto;width:72px;height:72px}
+  .foot-story{grid-column:1/-1}.foot-hi h2{font-size:22px}
+  .social{gap:8px}.social a{gap:6px;padding:0 11px;font-size:14px}
+  .foot-cols{grid-template-columns:1fr 1fr;gap:20px}.foot-brand{grid-column:1/-1}.foot li a{min-height:44px}
+}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 
 /* Thêm cho bản Next.js */
@@ -187,9 +206,10 @@ nav.main a.on .mi,.rail a.on .mi{background:var(--cobalt);color:#fff}
   .rail a.on,.hero-check .rail a.on{background:var(--sky);color:var(--cobaltInk);font-weight:600}
   .rail .mi{width:28px;height:28px;border-radius:8px}.rail .mi svg{width:17px;height:17px}
   /* Các trang không có khung dán: cột nằm cạnh phần nội dung 720px và đi theo khi cuộn */
-  .page-rail{position:sticky;top:0;z-index:6;height:0}
-  .page-rail .rail{top:clamp(24px,4vw,48px);right:calc(50% + 402px)}
-  .page-rail.slim .rail{right:auto;left:12px}
+  .with-rail{position:relative}
+  .page-rail{position:absolute;z-index:6;top:0;bottom:0;right:calc(50% + 402px);padding:clamp(24px,4vw,48px) 0 24px}
+  .page-rail .rail{position:sticky;top:24px}
+  .page-rail.slim{right:auto;left:12px}
 }
 /* Trang rộng mà màn hình chưa đủ lề: cột sẽ đè lên nội dung, nên chỉ dùng nút ☰ */
 @media(max-width:1359px){.page-rail.slim{display:none}}
@@ -254,10 +274,6 @@ article .box h2:first-child{margin-top:0}
 @media(max-width:560px){.founder{float:none;width:160px;margin:8px auto 16px}}
 
 /* Trang chủ: vài dòng về Lucy, cuối trang */
-.home-about{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:start;margin-top:36px}
-.home-about img{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 20%}
-.home-about h2{font-size:24px;margin:0 0 6px}.home-about p{margin:0 0 8px;max-width:46em}
-@media(max-width:560px){.home-about{grid-template-columns:1fr}}
 
 /* Reference Check: nút "Try an example" cạnh nhãn, dòng báo danh sách mẫu / được chia sẻ */
 .rc-form .row.rc-top{margin-top:0;margin-bottom:6px}

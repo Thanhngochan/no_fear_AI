@@ -2,7 +2,6 @@
 // Chỉ giới thiệu tính năng đã chạy được. Web chỉ biết nguồn có tìm thấy hay không, nên không viết là "nguồn giả".
 // Tất cả bài viết ở /guides. Đổi bài nổi bật: lib/featured.ts.
 import Link from "@/components/SiteLink";
-import Image from "next/image";
 import { permanentRedirect } from "next/navigation";
 import { localePath, translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
@@ -106,19 +105,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             </div>
           </section>
         ) : null}
-        <section className="box home-about" data-anim="" aria-labelledby="lucy-h">
-          <Image src="/images/lucy.webp" alt={t("Lucy, the student who built No Fear AI", "Hân, sinh viên làm ra No Fear AI")} width={96} height={96} />
-          <div>
-            <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Hân")}</h2>
-            <p>
-              {t(
-                "I'm a student. A paid chatbot once gave me wrong answers in maths and accounting in the same confident tone as the right ones, and it can make up a reference the same way. So I'm building tools that show you which sources can be found.",
-                "Mình là sinh viên. Mình từng thấy một chatbot trả phí trả lời sai nhưng giọng vẫn rất tự tin, và nó cũng có thể đưa ra một trích dẫn không có thật theo đúng cách đó. Vì vậy mình làm công cụ này, để bạn biết nguồn nào tìm thấy được trước khi dùng.",
-              )}
-            </p>
-            <Link href="/about#why">{t("Why I built this", "Vì sao No Fear AI ra đời")} →</Link>
-          </div>
-        </section>
+        {/* Ảnh và lời giới thiệu của Lucy nằm ở đầu phần cuối trang: components/SiteFooter.tsx */}
       </div>
     </>
   );
