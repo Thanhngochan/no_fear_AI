@@ -13,6 +13,7 @@ import { CompareTable } from "@/components/CompareTable";
 import { WhatItDoes } from "@/components/WhatItDoes";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
+import { SampleResult } from "@/components/SampleResult";
 import { ScrollMotion } from "@/components/ScrollMotion";
 import { Threads } from "@/components/Threads";
 import { FeatureDemo } from "@/components/FeatureDemo";
@@ -90,6 +91,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             </li>
           ))}
         </ul>
+        <SampleResult locale={locale} t={t} />
         <p className="box home-quiz" data-anim="">
           {t("Think you can spot a made-up source?", "Bạn có đoán được nguồn nào bịa không?")}{" "}
           <Link href="/quiz">{t("Play the one-minute quiz", "Chơi thử câu đố một phút")} →</Link>
