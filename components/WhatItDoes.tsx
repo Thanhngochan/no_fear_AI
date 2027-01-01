@@ -57,6 +57,13 @@ export function WhatItDoes() {
       <h2 className="sub" id="does-h">
         {t("What can No Fear do?", "No Fear làm được gì?")}
       </h2>
+      {/* Ba nhóm đầu cùng dẫn tới một trang: nói trước để bạn đọc không tưởng là ba công cụ khác nhau */}
+      <p className="does-one">
+        {t(
+          "The first three happen together in Reference Check: you paste once.",
+          "Ba phần đầu làm chung một lượt trong Kiểm tra trích dẫn: bạn chỉ dán một lần.",
+        )}
+      </p>
       <div className="does-groups">
         {groups.map((g) => (
           <Group key={g.title} {...g} />

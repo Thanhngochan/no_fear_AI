@@ -67,7 +67,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
         <p className="hero-lead">
           {t("ChatGPT can give you sources that don't exist.", "ChatGPT có thể đưa nguồn không tồn tại.")}{" "}
           {/* Điện thoại bỏ câu này cho thoáng: nhãn của ô dán đã nói rồi */}
-          <i className="on-wide">{t("Paste your list to see which ones need another look.", "Dán danh mục vào để xem nguồn nào cần kiểm tra lại.")} </i>
+          <i className="on-wide">{t("Paste your essay or just the list to see which ones need another look.", "Dán bài viết hoặc danh mục vào để xem nguồn nào cần kiểm tra lại.")} </i>
           <span>{t("Free, no sign-in needed.", "Miễn phí, không cần đăng nhập.")}</span>
         </p>
         <div className="hero-check">

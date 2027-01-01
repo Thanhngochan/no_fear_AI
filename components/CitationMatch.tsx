@@ -276,8 +276,8 @@ export function NextStep({ list }: { list: string[] }) {
       <h2 className="cm-title">{t("Next: can these sources be found?", "Bước tiếp theo: có tìm thấy các nguồn này không?")}</h2>
       <p>
         {t(
-          "This page only compared names, years and numbers inside your own text. Reference Check looks each source up in Crossref and OpenAlex.",
-          "Trang này chỉ đối chiếu tên, năm và số thứ tự trong chính bài của bạn. Kiểm tra trích dẫn sẽ tra từng nguồn trong Crossref và OpenAlex.",
+          "This page only compared names, years and numbers inside your own text. Reference Check looks each source up in Crossref and OpenAlex, and books in Open Library too.",
+          "Trang này chỉ đối chiếu tên, năm và số thứ tự trong chính bài của bạn. Kiểm tra trích dẫn sẽ tra từng nguồn trong Crossref và OpenAlex, riêng sách thì tra thêm Open Library.",
         )}
       </p>
       <button
