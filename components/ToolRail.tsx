@@ -1,5 +1,5 @@
 "use client";
-// Cột tính năng sát bên trái khung nội dung, mỗi tính năng một biểu tượng (Lucy, 2027-01-01: theo phần đầu trang của ZeroGPT).
+// Cột tính năng bên trái nội dung, mỗi tính năng một biểu tượng (Lucy, 2027-01-01: theo phần đầu trang của ZeroGPT).
 // Tên luôn hiện: cạnh biểu tượng khi màn hình rộng, dưới biểu tượng khi hẹp hơn. Dưới 1024px: dùng nút ☰.
 // Danh sách mục lấy từ menu chung trong app/[locale]/layout.tsx.
 import { createContext, useContext } from "react";
@@ -22,7 +22,7 @@ export function useNavLinks() {
   return { links, path, isActive };
 }
 
-export function ToolRail() {
+function ToolRail() {
   const t = useT();
   const { links, path, isActive } = useNavLinks();
   return (
@@ -42,17 +42,15 @@ export function ToolRail() {
   );
 }
 
-// Hai trang này có khung dán Kiểm tra trích dẫn: cột nằm ngay cạnh khung (ReferenceCheckForm.tsx)
-const BESIDE_BOX = ["/", "/tools/reference-check"];
-// Trang rộng gần hết màn hình: chỉ đủ chỗ cho cột hẹp, tên nằm dưới biểu tượng
+// Trang rộng (lưới bài viết, trang quản trị): nội dung nhích sang phải, chừa chỗ cho cột
 const WIDE = /^\/(?:guides|topics|tags|library|forum|admin|tools\/?$)/;
 
-// Các trang còn lại: cột đi theo khi cuộn
+// Mọi trang dùng chung một cột, cùng chỗ với trang chủ (cạnh khung trắng), nên bấm sang trang khác cột vẫn đứng yên
+// (Lucy, 2027-01-01: "để yên cho dễ di chuyển"). Trang chủ: cột cuộn đi cùng khung; trang khác: cột đi theo khi cuộn.
 export function PageRail() {
   const { path } = useNavLinks();
-  if (BESIDE_BOX.includes(path)) return null;
   return (
-    <div className={`page-rail${WIDE.test(path) ? " slim" : ""}`}>
+    <div className={`page-rail${path === "/" ? " at-home" : WIDE.test(path) ? " at-wide" : ""}`}>
       <ToolRail />
     </div>
   );

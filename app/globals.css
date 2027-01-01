@@ -4,7 +4,7 @@
    IDEA: a card per article, coloured by its topic (AI basics, AI for study, AI at work, Checking sources, AI scams & safety).
    PICTURE: the navy hero band carries the reference checker itself.
    COLOUR and TYPE: navy hero field #16213d, cobalt #2340e0 for links and the main button, pale sky support, tangerine accent; Fraunces titles, Inter body.
-   LAYOUT: top bar with the logo (left), language, sign-in and menu button (right); tools as a white column of coloured icons touching the left of the white paste box; navy hero with the checker, three feature boxes, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides; navy footer with Lucy's photo, her links and the page list; /guides has the filter row and card grid; post view is one reading column with comments below. */
+   LAYOUT: top bar with the logo (left), language, sign-in and menu button (right); tools as a white column of coloured icons left of the white paste box, in the same spot on every page; navy hero with the checker, three feature boxes, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides; navy footer with Lucy's photo, her links and the page list; /guides has the filter row and card grid; post view is one reading column with comments below. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1124);--ink:light-dark(#151826,#eef0fa);--mute:light-dark(#5a5f75,#a6abc4);
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
@@ -90,9 +90,9 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .foot-me img{grid-row:1/3;align-self:start;width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:3px solid #fff}
 .foot-hi{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.foot-hi h2{font-size:24px;color:#fff}
 .foot-story p{margin:4px 0;max-width:46em}.foot-story a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
-.social{display:flex;flex-wrap:wrap;gap:10px}
-.social a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:#fff;color:#151826;font-weight:600;text-decoration:none}
-.social a:hover{background:#e7ecff}.social svg{color:#2340e0}
+.social{display:flex;gap:10px}
+.social a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#2340e0}
+.social a:hover{background:#d5deff}
 .foot-cols{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:24px 40px;margin-top:28px;padding-top:28px;border-top:1px solid #35405f}
 .foot .logo{color:#fff;font-size:22px}.foot .logo b{color:#8fa2ff}.foot-brand p{margin:6px 0 0}
 .foot h3{margin:0 0 4px;color:#fff;font-size:17px}
@@ -102,7 +102,6 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 @media(max-width:700px){
   .foot-me{grid-template-columns:72px minmax(0,1fr);gap:10px 16px}.foot-me img{grid-row:auto;width:72px;height:72px}
   .foot-story{grid-column:1/-1}.foot-hi h2{font-size:22px}
-  .social{gap:8px}.social a{gap:6px;padding:0 11px;font-size:14px}
   .foot-cols{grid-template-columns:1fr 1fr;gap:20px}.foot-brand{grid-column:1/-1}.foot li a{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
@@ -196,28 +195,29 @@ nav.main a.on .mi,.rail a.on .mi{background:var(--cobalt);color:#fff}
 .site-menu.show{display:block}
 .menu-hi{margin:10px 12px 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);white-space:normal;overflow-wrap:anywhere}
 .menu-hi strong{color:var(--ink)}
-/* Cột tính năng bên trái khung trắng (ToolRail.tsx). Tên luôn hiện và cột không bao giờ nở ra đè lên nội dung
-   (Lucy, 2027-01-01: "để xa hơn chút, gần lại không đọc được"). Chưa đủ rộng thì tên nằm dưới biểu tượng. */
+/* Cột tính năng bên trái (ToolRail.tsx). Lucy, 2027-01-01: tên luôn hiện, cách xa chữ, và đứng yên một chỗ ở mọi trang.
+   --rail-r: mép phải của cột, tính từ khung trắng 820px ở giữa trang chủ. --rail-y: cao bằng mép trên khung trắng đó
+   (lề trên + tiêu đề + câu dẫn của .home-hero); đổi cỡ chữ ở đó thì tính lại. Chưa đủ rộng thì tên nằm dưới biểu tượng. */
 .rail{display:none}
 @media(min-width:1024px){
-  .hero-check,.box-first .rc-form{position:relative}
-  .rail{position:absolute;z-index:5;top:0;right:calc(100% + clamp(18px,6vw - 42px,44px));display:grid;gap:2px;width:78px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1)}
-  .rail a,.hero-check .rail a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:5px 0;border-radius:11px;color:var(--ink);font-size:12px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none}
-  .rail a.on,.hero-check .rail a.on{background:var(--sky);color:var(--cobaltInk);font-weight:600}
+  .with-rail{position:relative;--rail-w:78px;--rail-r:calc(50% - 410px - clamp(18px,6vw - 42px,44px));--h1-lh:1.08;--rail-y:calc(clamp(24px,3.5vw,44px) + var(--h1-lh)*clamp(30px,4.4vw,46px) + 84.4px)}
+  :lang(vi) .with-rail{--h1-lh:1.22}
+  .page-rail{position:absolute;z-index:6;top:0;bottom:0;left:calc(var(--rail-r) - var(--rail-w));width:var(--rail-w);padding:var(--rail-y) 0 24px;pointer-events:none}
+  .rail{position:sticky;top:24px;display:grid;gap:2px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1);pointer-events:auto}
+  .at-home .rail{position:static}
+  .rail a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:5px 0;border-radius:11px;color:var(--ink);font-size:12px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none}
+  .rail a.on{background:var(--sky);color:var(--cobaltInk);font-weight:600}
   .rail .mi{width:28px;height:28px;border-radius:8px}.rail .mi svg{width:17px;height:17px}
-  /* Các trang không có khung dán: cột nằm cạnh phần nội dung 720px và đi theo khi cuộn */
-  .with-rail{position:relative}
-  .page-rail{position:absolute;z-index:6;top:0;bottom:0;right:calc(50% + 402px);padding:clamp(24px,4vw,48px) 0 24px}
-  .page-rail .rail{position:sticky;top:24px}
-  .page-rail.slim{right:auto;left:12px}
+  .at-wide~main>.band{margin-left:calc(var(--rail-r) + 28px);margin-right:0;padding-left:0;max-width:1160px}
+  /* Tiêu đề trang chủ luôn một dòng, để khung trắng và cột ngang hàng ở cả hai ngôn ngữ */
+  .home-hero h1{max-width:none;white-space:nowrap}
 }
-/* Trang rộng mà màn hình chưa đủ lề: cột sẽ đè lên nội dung, nên chỉ dùng nút ☰ */
-@media(max-width:1359px){.page-rail.slim{display:none}}
 /* Đủ chỗ: tên nằm cạnh biểu tượng */
 @media(min-width:1380px){
-  :not(.slim)>.rail{width:218px;padding:6px}
-  :not(.slim)>.rail a,.hero-check .rail a{flex-direction:row;justify-content:flex-start;gap:10px;min-height:46px;padding:4px;font-size:14px;line-height:1.25;text-align:left;white-space:nowrap}
-  :not(.slim)>.rail .mi{width:36px;height:36px;border-radius:10px}:not(.slim)>.rail .mi svg{width:20px;height:20px}
+  .with-rail{--rail-w:218px}
+  .rail{padding:6px}
+  .rail a{flex-direction:row;justify-content:flex-start;gap:10px;min-height:46px;padding:4px;font-size:14px;line-height:1.25;text-align:left;white-space:nowrap}
+  .rail .mi{width:36px;height:36px;border-radius:10px}.rail .mi svg{width:20px;height:20px}
 }
 @media(max-width:560px){
   header.top{gap:8px;padding:12px}
@@ -232,7 +232,7 @@ nav.main a.on .mi,.rail a.on .mi{background:var(--cobalt);color:#fff}
 .hero-check{color-scheme:light;margin:20px auto 0;background:#fff;color:#151826;border-radius:16px;padding:20px 22px;box-shadow:0 10px 30px rgba(6,12,30,.28);max-width:820px}
 /* Bản build đổi light-dark() thành biến tính sẵn ở :root, nên color-scheme:light ở trên chưa đủ: đặt lại các màu sáng cho khung này */
 .hero-check{--bg:#fff;--ink:#151826;--mute:#5a5f75;--line:#e3e6f0;--card:#fff;--cobaltInk:#2340e0;--sky:#e7ecff;--tanSoft:#fff0e4;--secSoft:#eceef4;--ok:#0f7a43;--bad:#c62828;--res:#6b2fb3;--resSoft:#f1e8fd;--learn:#0b6b5c;--learnSoft:#e2f5f1}
-.hero-check .mi-orange{color:#9a3f00}.hero-check .mi-grey{background:#eceef4}.hero-check .rail a:not(.on):hover{background:#f3f4f9}
+.hero-check .mi-orange{color:#9a3f00}.hero-check .mi-grey{background:#eceef4}
 .hero-check .pc-overall.lv-red{background:#fdecec}.hero-check .pc-overall.lv-clear{background:#e6f6ee}
 .hero-check h2{font-size:clamp(22px,3vw,28px);margin:0 0 6px}
 .hero .hero-check p{color:#3b4060;font-size:15px;margin:0;max-width:none}

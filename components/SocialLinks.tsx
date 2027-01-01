@@ -1,4 +1,4 @@
-// Link mạng xã hội của Lucy ở cuối trang. Ô url còn trống thì link đó không hiện.
+// Link mạng xã hội của Lucy ở cuối trang, chỉ hiện biểu tượng (Lucy, 2027-01-01). Ô url còn trống thì link đó không hiện.
 const LINKS = [
   {
     name: "LinkedIn",
@@ -18,11 +18,10 @@ export function SocialLinks() {
   return (
     <span className="social">
       {links.map((l) => (
-        <a key={l.name} href={l.url} target="_blank" rel="me noopener">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+        <a key={l.name} href={l.url} target="_blank" rel="me noopener" aria-label={l.name} title={l.name}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
             <path d={l.icon} />
           </svg>
-          {l.name}
         </a>
       ))}
     </span>
