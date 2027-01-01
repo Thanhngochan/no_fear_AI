@@ -78,7 +78,10 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .modal input[type=email],.modal input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;margin-top:6px}
 .modal label{font-weight:600;font-size:14px;display:block;margin-top:12px}
 .note{margin-top:14px}.lead{margin:0 0 10px}.lbl{font-weight:600}.mt{font-size:28px}
-footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);color:var(--mute);font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+.social{display:flex;flex-wrap:wrap;gap:0 18px}
+.social a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);font-weight:600;text-decoration:none}
+.social a svg{color:var(--cobaltInk)}.social a:hover{text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 
 /* Thêm cho bản Next.js */

@@ -9,6 +9,7 @@ import { defaultImage, pageLanguages, SITE_NAME, siteDescription, siteTitle } fr
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { SignInLink } from "@/components/SignInLink";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
+import { SocialLinks } from "@/components/SocialLinks";
 import { SiteShell, type NavLink } from "@/components/SiteShell";
 import "../globals.css";
 
@@ -86,6 +87,7 @@ export default async function RootLayout({ children, params }: Props) {
           <main>{children}</main>
           <footer>
             <span>© {new Date().getFullYear()} No Fear AI</span>
+            <SocialLinks />
             <span>
               <Link href="/about#how-we-verify">{t("How articles are checked", "Bài viết được kiểm chứng thế nào")}</Link> · <Link href="/privacy">{t("Privacy policy", "Chính sách riêng tư")}</Link>
             </span>
