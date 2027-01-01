@@ -1,4 +1,6 @@
 // Khung ảnh xem trước 1200x630 khi chia sẻ link (dùng trong các file opengraph-image.tsx)
+import { LOGO_N, LOGO_TICK } from "@/components/Logo";
+
 export const OG_SIZE = { width: 1200, height: 630 };
 
 export function OgCard({ eyebrow, title, footer }: { eyebrow: string; title: string; footer: string }) {
@@ -18,21 +20,12 @@ export function OgCard({ eyebrow, title, footer }: { eyebrow: string; title: str
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 34, fontWeight: 700 }}>
-        <div
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: 14,
-            background: "#ffffff",
-            color: "#2340e0",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 36,
-          }}
-        >
-          N
-        </div>
+        {/* Nền ảnh đã là xanh cobalt, nên ô logo đổi thành trắng và chữ N thành xanh */}
+        <svg width="60" height="60" viewBox="0 0 64 64" fill="none" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round">
+          <rect width="64" height="64" rx="15" fill="#ffffff" />
+          <path d={LOGO_N} stroke="#2340e0" />
+          <path d={LOGO_TICK} stroke="#ff7a1a" />
+        </svg>
         No Fear AI
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

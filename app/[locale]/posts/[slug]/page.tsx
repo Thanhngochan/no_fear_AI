@@ -1,4 +1,5 @@
 // Trang chi tiết bài viết: /posts/ten-bai-viet
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "@/components/SiteLink";
@@ -79,7 +80,10 @@ export default async function PostPage({ params }: Props) {
         </div>
         <SourceList sources={post.sources ?? []} updatedAt={post.updated_at} />
         <TagList tags={post.tags ?? []} linked={!hidden} />
-        <Comments postId={post.id} slug={post.slug} />
+        {/* Bài hiện trước, bình luận tới sau */}
+        <Suspense fallback={null}>
+          <Comments postId={post.id} slug={post.slug} />
+        </Suspense>
       </article>
     </div>
   );

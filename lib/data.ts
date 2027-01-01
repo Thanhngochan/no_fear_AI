@@ -1,8 +1,10 @@
 // Mọi chỗ lấy dữ liệu đều đi qua file này.
-// Có Supabase => đọc database (RLS tự lọc bài chưa xuất bản).
+// Có Supabase => đọc database (RLS tự lọc bài chưa xuất bản). Nội dung công khai đọc qua publicClient() (có nhớ sẵn).
 // Chưa có    => dùng dữ liệu mẫu để xem giao diện trước.
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, hasSession } from "@/lib/supabase/server";
+import { publicClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { Locale } from "@/lib/i18n";
 import { FEATURED_SLUGS, HIDDEN_SLUGS, isHiddenPost } from "@/lib/featured";
@@ -33,12 +35,12 @@ export function parsePage(raw: unknown): number {
 // thì trang vẫn chạy và hiện bản tiếng Anh. RLS chỉ cho khách thấy bản dịch đã đăng.
 export type Translation = { post_id: string; title: string; excerpt: string; body?: string; published: boolean };
 
-async function getTranslations(postIds: string[], columns: string): Promise<Map<string, Translation>> {
+async function getTranslations(postIds: string[], columns: string, db?: SupabaseClient): Promise<Map<string, Translation>> {
   if (!postIds.length) return new Map();
   if (!isSupabaseConfigured) {
     return new Map(MOCK_TRANSLATIONS.filter((t) => postIds.includes(t.post_id)).map((t) => [t.post_id, t]));
   }
-  const supabase = await createClient();
+  const supabase = db ?? publicClient();
   const { data, error } = await supabase
     .from("post_translations")
     .select(columns)
@@ -78,7 +80,7 @@ export async function getPosts(filter: PostFilter = {}): Promise<Page<PostSummar
     ).sort((a, b) => b.created_at.localeCompare(a.created_at));
     return { items: await inLocale(all.slice(from, from + POSTS_PER_PAGE), locale), hasMore: all.length > from + POSTS_PER_PAGE };
   }
-  const supabase = await createClient();
+  const supabase = publicClient();
   // Lấy thừa 1 bài để biết còn trang sau hay không
   let query = supabase
     .from("posts")
@@ -100,7 +102,7 @@ export async function getFeaturedPosts(limit: number, locale: Locale): Promise<P
   if (!isSupabaseConfigured) {
     rows = MOCK_POSTS.filter((p) => FEATURED_SLUGS.includes(p.slug));
   } else {
-    const supabase = await createClient();
+    const supabase = publicClient();
     // Admin thấy cả bản nháp qua RLS: chỉ lấy bài đã đăng
     const { data, error } = await supabase
       .from("posts")
@@ -121,7 +123,7 @@ export async function getTagCounts(): Promise<{ tags: [string, number][]; catego
   if (!isSupabaseConfigured) {
     rows = [...MOCK_POSTS.filter((p) => !isHiddenPost(p.slug)), ...MOCK_LIBRARY];
   } else {
-    const supabase = await createClient();
+    const supabase = publicClient();
     const [posts, library] = await Promise.all([
       supabase.from("posts").select("category, tags").eq("published", true).not("slug", "in", HIDDEN_LIST),
       supabase.from("library_items").select("category, tags"),
@@ -152,7 +154,7 @@ export async function getLibraryItems(filter: LibraryFilter = {}): Promise<Libra
         (!kind || i.kind === kind) && (!category || i.category === category) && (!tag || i.tags.includes(tag)),
     );
   }
-  const supabase = await createClient();
+  const supabase = publicClient();
   let query = supabase
     .from("library_items")
     .select(LIBRARY_COLUMNS)
@@ -170,16 +172,18 @@ export async function getLibraryItems(filter: LibraryFilter = {}): Promise<Libra
 // cache(): thẻ meta và nội dung trang cùng cần bài này, chỉ hỏi database một lần
 export const getPost = cache(async (slug: string, locale: Locale = "en"): Promise<Post | null> => {
   let post: Post | null;
+  // Người đã đăng nhập đọc thẳng database, để admin xem được bài nháp và bản dịch nháp
+  const db = isSupabaseConfigured && (await hasSession()) ? await createClient() : undefined;
   if (!isSupabaseConfigured) {
     post = MOCK_POSTS.find((p) => p.slug === slug) ?? null;
   } else {
-    const supabase = await createClient();
+    const supabase = db ?? publicClient();
     const { data } = await supabase.from("posts").select(POST_COLUMNS).eq("slug", slug).maybeSingle();
     post = (data as Post | null) ?? null;
   }
   if (!post) return null;
   const columns = locale === "vi" ? "post_id, title, excerpt, body, published" : "post_id, published";
-  const t = (await getTranslations([post.id], columns)).get(post.id);
+  const t = (await getTranslations([post.id], columns, db)).get(post.id);
   const languages: Locale[] = t?.published ? ["en", "vi"] : ["en"];
   return { ...(locale === "vi" ? translated(post, t) : post), languages };
 });
@@ -209,8 +213,9 @@ export async function getComments(postId: string): Promise<Comment[]> {
 }
 
 // Người đang đăng nhập (hoặc null). getUser() hỏi lại Supabase nên đáng tin cậy.
-export async function getCurrentUser() {
-  if (!isSupabaseConfigured) return null;
+// cache(): menu và phần bình luận cùng cần thì chỉ hỏi một lần
+export const getCurrentUser = cache(async () => {
+  if (!isSupabaseConfigured || !(await hasSession())) return null;
   const supabase = await createClient();
   const {
     data: { user },
@@ -221,7 +226,7 @@ export async function getCurrentUser() {
     supabase.rpc("is_admin"),
   ]);
   return { id: user.id, name: profile?.display_name ?? "Reader", isAdmin: isAdmin === true };
-}
+});
 
 // Số bài / mục thư viện / chủ đề Forum đang hiện công khai.
 // Dùng để ẩn những mục còn trống (thanh menu, trang chủ), tránh người mới thấy toàn "0".
@@ -232,7 +237,7 @@ export const getSiteCounts = cache(async (): Promise<SiteCounts> => {
   if (!isSupabaseConfigured) {
     return { posts: MOCK_POSTS.length, library: MOCK_LIBRARY.length, threads: 1 };
   }
-  const supabase = await createClient();
+  const supabase = publicClient();
   // head: true => chỉ đếm, không tải dòng nào. Lỗi (bảng chưa có...) => coi như 0.
   const count = async (table: "posts" | "library_items" | "threads") => {
     let q = supabase.from(table).select("id", { count: "exact", head: true });
@@ -252,7 +257,7 @@ export async function getPostCategoryCounts(): Promise<Partial<Record<Category, 
   if (!isSupabaseConfigured) {
     rows = MOCK_POSTS.filter((p) => !isHiddenPost(p.slug));
   } else {
-    const supabase = await createClient();
+    const supabase = publicClient();
     const { data, error } = await supabase
       .from("posts")
       .select("category")
@@ -278,7 +283,7 @@ export async function getSitemapData(): Promise<{
         vietnamese: MOCK_TRANSLATIONS.some((t) => t.post_id === id && t.published),
       })), threads: [] };
   }
-  const supabase = await createClient();
+  const supabase = publicClient();
   const [posts, threads, translations] = await Promise.all([
     supabase.from("posts").select("id, slug, updated_at").eq("published", true).not("slug", "in", HIDDEN_LIST).order("updated_at", { ascending: false }).limit(5000),
     supabase.from("threads").select("id, created_at").eq("is_hidden", false).order("created_at", { ascending: false }).limit(5000),
