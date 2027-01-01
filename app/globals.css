@@ -29,6 +29,10 @@ button,input,textarea{font:inherit}
 .demo{background:var(--tan);color:#1d0d00;font-size:14px;text-align:center;padding:8px 16px;font-weight:500}
 .page-top{position:absolute;top:0;width:1px;height:8px}
 html{scroll-padding-top:76px}
+/* Trang ngắn (đăng nhập, câu đố) trên iPad dọc: phần cuối trang vẫn nằm sát đáy màn hình */
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+/* Trang chủ và cuối trang cùng màu xanh đậm: kéo quá đầu hay quá cuối trang trên iPhone, iPad, Mac không lộ dải trắng */
+html:has(.at-home){background:var(--navy)}
 header.top{position:sticky;top:0;z-index:20;display:flex;gap:12px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg);transition:background-color .2s,border-color .2s}
 /* Trang chủ: thanh trên nằm chìm trong nền xanh đậm, cuộn xuống mới có nền riêng */
 header.top.at-home{background:transparent;border-color:transparent;color:#fff}
@@ -377,15 +381,26 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
 /* Trang chủ: tiêu đề ngắn, ô dán, 3 tính năng, 3 bước */
 .home-hero{--pt:clamp(24px,2.7vw,38px);position:relative;isolation:isolate;overflow:hidden;margin-top:-70px;padding-top:calc(70px + var(--pt));padding-bottom:96px;background:radial-gradient(70% 62% at 50% 0,#253a75,var(--navy))}
 .home-hero h1{text-align:center;font-size:var(--home-h1);letter-spacing:-.01em}
-.with-rail{display:flow-root}
+.with-rail{display:flow-root;flex:1 0 auto;min-width:0}
 .yarn{display:block;pointer-events:none}
 .yarn-hero{position:absolute;z-index:-1;inset:0;width:100%;height:min(100%,760px)}.yarn-hero canvas{mask-image:linear-gradient(rgba(0,0,0,.22) 56px,#000 128px)}
+@media(max-width:1023px){
+  /* Không đủ chỗ hai bên khung trắng: sợi chỉ thành một dải dưới khung */
+  .home-hero{display:flex;flex-direction:column;padding-bottom:0}
+  .home-hero .hero-check{width:100%}
+  .yarn-hero{order:1;position:static;flex:none;width:100vw;height:140px;margin:14px calc(-1*max(5vw,16px)) 0}
+  .yarn-hero canvas{mask-image:none}
+}
 .yarn-strip{width:100%;height:132px}.yarn canvas{display:block;width:100%;height:100%}
 .foot>.yarn{width:100vw;max-width:none;margin:0 calc(-1*max(5vw,16px)) 8px}
 .hero .hero-lead{max-width:720px;margin:12px auto 0;text-align:center;color:#d5dbf0;font-size:17px}
 .hero-lead span{white-space:nowrap;color:#fff;font-weight:600}
 .home-hero .hero-check .rc-form{margin:0}
-.features{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.rc-form .row.rc-top{flex-wrap:nowrap}.rc-top .chip{flex:none}.ft+.lead{margin-top:8px}
+.hero .hero-lead{text-wrap:balance}.foot p,.lead{text-wrap:pretty}
+/* iPhone, iPad: ô nhập chữ nhỏ hơn 16px thì Safari tự phóng to cả trang khi chạm vào */
+@media(pointer:coarse),(max-width:560px){.rc-form textarea,.rc-found textarea.input,.input{font-size:16px}}
+.features{list-style:none;margin:0;padding:0;display:grid;gap:18px}
 .feature{height:100%;padding:0 20px 20px;gap:6px}
 /* Khung trống cho hình minh hoạ đầu mỗi ô (FeatureDemo.tsx). Hình và kiểu dáng của nó ở public/motion.css, tải sau khi trang đã hiện */
 .feature .demo{display:block;height:176px;margin:0 -20px 14px;padding:0 18px;background:light-dark(#edf1ff,#1a2250);color:var(--ink);font-size:13px;line-height:1.35;overflow:hidden;text-align:left}
@@ -395,7 +410,7 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
 .feature-go{margin-top:auto;padding-top:8px;color:var(--cobaltInk);font-weight:600}
 .feature:hover .feature-go{text-decoration:underline}
 .home-how .how{margin:40px 0 0}.home-how h2{font-size:28px;margin:0 0 14px}
-.home-how ol{padding:0;list-style:none;counter-reset:how;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px}
+.home-how ol{padding:0;list-style:none;counter-reset:how;display:grid;gap:14px 18px}
 .home-how li{margin:0;counter-increment:how;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
 .home-how li::before{content:counter(how);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--cobaltInk);font-weight:700}
 .home-guides{margin-top:40px}.home-guides .sub{margin-top:0}
@@ -403,6 +418,15 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
   .home-hero~.band :is(.sub,.home-how h2){font-size:36px;margin-bottom:20px}
   .home-hero~.band>:is(section,.home-how){margin-top:84px}.home-hero~.band :is(.home-how .how,.home-guides,section>.sub:first-child){margin-top:0}
 }
+@media(min-width:900px){.home-how ol{grid-template-columns:repeat(3,1fr)}}
+/* Ba ô tính năng: 3 cột khi mỗi ô rộng ít nhất 318px (đủ chỗ cho hình). iPad dọc: 2 ô trên, ô thứ ba nằm ngang cả hàng. Điện thoại xoay ngang: cả ba nằm ngang */
+@media(min-width:1100px){.features{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:728px) and (max-width:1099px){.features{grid-template-columns:1fr 1fr}.features>:last-child{grid-column:1/-1}
+  .features>:last-child .feature{display:grid;grid-template:1fr auto auto auto 1fr/minmax(0,1fr) minmax(0,1fr);gap:0 22px;padding-bottom:0}.features>:last-child .feature>.demo{grid-area:1/1/-1/2;height:100%;min-height:176px;margin:0 0 0 -20px}.features>:last-child .feature>:not(.demo){grid-column:2}.features>:last-child .feature>h2{grid-row:2;padding-top:16px}.features>:last-child .feature>p{grid-row:3;margin:6px 0 0}.features>:last-child .feature>.feature-go{grid-row:4;margin:0;padding-bottom:16px}}
+@media(min-width:620px) and (max-width:727px){
+  .features .feature{display:grid;grid-template:1fr auto auto auto 1fr/minmax(296px,1fr) minmax(0,1fr);gap:0 22px;padding-bottom:0}.features .feature>.demo{grid-area:1/1/-1/2;height:100%;min-height:176px;margin:0 0 0 -20px}.features .feature>:not(.demo){grid-column:2}.features .feature>h2{grid-row:2;padding-top:16px}.features .feature>p{grid-row:3;margin:6px 0 0}.features .feature>.feature-go{grid-row:4;margin:0;padding-bottom:16px}}
+/* Lưới bài viết đúng hai cột mà lẻ bài: bài cuối rộng cả hàng */
+@media(min-width:643px) and (max-width:973px){.grid>:last-child:nth-child(odd):not(:only-child){grid-column:1/-1}}
 .home-quiz{border-color:transparent;background:var(--tanSoft)}
 /* Điện thoại: tiêu đề, ô dán và nút phải nằm gọn trong màn hình đầu tiên; phần hướng dẫn chỉ còn 3 bước */
 @media(max-width:560px){
@@ -486,15 +510,13 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
   .logo{font-size:20px;gap:9px}.logo-mark{width:34px;height:34px}
   .who{gap:10px}
   .home-hero{--pt:30px;margin-top:-66px;padding-top:96px;padding-bottom:0}
-  .home-hero{display:flex;flex-direction:column}
-  .yarn-hero{order:1;position:static;flex:none;width:100vw;height:112px;margin:10px calc(-1*max(5vw,16px)) 0}
-  .yarn-hero canvas{mask-image:none}
+  .yarn-hero{height:112px;margin-top:10px}
   .home-hero h1{font-size:28px}
   .hero .hero-lead{margin-top:12px;line-height:1.55}
   .hero-lead span{display:block}
   .home-hero .hero-check{margin-top:22px;padding:18px}
   .home-hero .hero-check .rc-form textarea{height:120px}
-  .rc-form .row.rc-top{flex-wrap:nowrap;margin-bottom:12px}.rc-top .chip{flex:none}
+  .rc-form .row.rc-top{margin-bottom:12px}
   .rc-form .rc-go{margin-top:14px;gap:12px}
   .rc-go .btn{min-height:48px}
   /* Nút ngay dưới ô dán, dòng riêng tư xuống dưới nút */

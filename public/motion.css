@@ -6,8 +6,8 @@
 /* Hình minh hoạ đầu ba ô tính năng (components/FeatureDemo.tsx), khung ngoài nằm trong globals.css */
 .feature .demo>*{visibility:visible}
 .feature .demo p{margin:0;color:inherit}
-.feature .demo-find{display:grid;align-content:center;gap:7px;position:relative}
-.demo-find p{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 8px 5px 12px;border-radius:10px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08)}
+.feature .demo-find{display:grid;padding:0 14px;align-content:center;gap:7px;position:relative}
+.demo-find p{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px 5px 10px;border-radius:10px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08)}
 .demo-find span,.demo-find small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.demo-find span{font-weight:600}.demo-find small{font-size:12px;font-weight:400;color:var(--mute)}
 .demo-find b{flex:none;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
 .demo-find .yes{background:light-dark(#dcf5e7,#12382a);color:var(--ok)}.demo-find .no{background:light-dark(#fde4e4,#42191c);color:var(--bad)}

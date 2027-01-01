@@ -180,7 +180,7 @@ function Drawing({ kind }: { kind: "hero" | "strip" }) {
       ctx.strokeStyle = ink;
       ctx.lineWidth = kind === "hero" && w >= 1024 ? 1.15 : 1;
       ctx.lineJoin = "round";
-      if (!frame) draw();
+      draw();
     };
 
     const size = new ResizeObserver(fit);

@@ -4,7 +4,7 @@
 // và chỉ khi motion.css đã tải xong. Tắt JavaScript hay bật "giảm chuyển động" thì nội dung vẫn đầy đủ, chỉ là đứng yên (file vẫn được tải vì có kiểu dáng của hình minh hoạ).
 import { useEffect } from "react";
 
-const MOTION_CSS = "/motion.css?v=4";
+const MOTION_CSS = "/motion.css?v=5";
 
 export function ScrollMotion() {
   useEffect(() => {

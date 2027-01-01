@@ -90,8 +90,10 @@ export default async function PaperCheckPage({ searchParams }: { searchParams: P
       </div>
       {q ? null : (
         <p className="meta">
-          {t("Checking a whole reference list? Use", "Cần kiểm tra cả danh mục tài liệu tham khảo? Dùng")}{" "}
-          <Link href="/tools/reference-check">{t("Reference Check", "Kiểm tra trích dẫn")}</Link>.
+          <span>
+            {t("Checking a whole reference list? Use", "Cần kiểm tra cả danh mục tài liệu tham khảo? Dùng")}{" "}
+            <Link href="/tools/reference-check">{t("Reference Check", "Kiểm tra trích dẫn")}</Link>.
+          </span>
         </p>
       )}
       {q ? <Result q={q} /> : null}
