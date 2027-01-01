@@ -9,7 +9,7 @@ import { defaultImage, pageLanguages, SITE_NAME, siteDescription, siteTitle } fr
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { SignInLink } from "@/components/SignInLink";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
-import { SiteNav, type NavLink } from "@/components/SiteNav";
+import { SiteShell, type NavLink } from "@/components/SiteShell";
 import "../globals.css";
 
 const serif = Fraunces({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-serif" });
@@ -64,33 +64,33 @@ export default async function RootLayout({ children, params }: Props) {
         {!isSupabaseConfigured ? (
           <div className="demo">Demo mode: showing sample posts. Connect Supabase to enable sign-in and comments.</div>
         ) : null}
-        <header className="top">
-          <Link className="logo" href="/">
-            No Fear AI
-          </Link>
-          <SiteNav links={links}>
-            {user ? (
-              <>
-                {user.isAdmin ? <Link href="/admin">Admin</Link> : null}
-                <span>
-                  {t("Hi", "Chào")}, <strong>{user.name}</strong>
-                </span>
-                <form action={`/auth/signout?lang=${locale}`} method="post">
-                  <button className="btn ghost">{t("Sign out", "Đăng xuất")}</button>
-                </form>
-              </>
+        <SiteShell
+          links={user?.isAdmin ? [...links, { href: "/admin", label: "Admin" }] : links}
+          account={
+            user ? (
+              <form action={`/auth/signout?lang=${locale}`} method="post">
+                <button className="btn ghost">{t("Sign out", "Đăng xuất")}</button>
+              </form>
             ) : (
               <SignInLink />
-            )}
-          </SiteNav>
-        </header>
-        <main>{children}</main>
-        <footer>
-          <span>© {new Date().getFullYear()} No Fear AI</span>
-          <span>
-            <Link href="/about#how-we-verify">{t("How articles are checked", "Bài viết được kiểm chứng thế nào")}</Link> · <Link href="/privacy">{t("Privacy policy", "Chính sách riêng tư")}</Link>
-          </span>
-        </footer>
+            )
+          }
+          greeting={
+            user ? (
+              <>
+                {t("Hi", "Chào")}, <strong>{user.name}</strong>
+              </>
+            ) : null
+          }
+        >
+          <main>{children}</main>
+          <footer>
+            <span>© {new Date().getFullYear()} No Fear AI</span>
+            <span>
+              <Link href="/about#how-we-verify">{t("How articles are checked", "Bài viết được kiểm chứng thế nào")}</Link> · <Link href="/privacy">{t("Privacy policy", "Chính sách riêng tư")}</Link>
+            </span>
+          </footer>
+        </SiteShell>
         <SiteAnalytics />
         </LocaleProvider>
       </body>
