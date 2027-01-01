@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "@/components/SiteLink";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { Fraunces, Inter } from "next/font/google";
+import { fontClasses } from "@/app/fonts";
 import { getCurrentUser, getSiteCounts } from "@/lib/data";
 import { env, isSupabaseConfigured } from "@/lib/env";
+import { hasSession } from "@/lib/supabase/server";
 import { isLocale, localePath, translator } from "@/lib/i18n";
 import { defaultImage, pageLanguages, SITE_NAME, siteDescription, siteTitle } from "@/lib/seo";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { SignInLink } from "@/components/SignInLink";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
+import { MenuIcon } from "@/components/MenuIcon";
 import { SocialLinks } from "@/components/SocialLinks";
 import { SiteShell, type NavLink } from "@/components/SiteShell";
 import "../globals.css";
-
-const serif = Fraunces({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-serif" });
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 type Props = { params: Promise<{ locale: string }>; children: React.ReactNode };
 
@@ -42,11 +42,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+async function Member({ hi }: { hi: string }) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return (
+    <>
+      {user.isAdmin ? (
+        <Link href="/admin">
+          <MenuIcon href="/admin" />
+          Admin
+        </Link>
+      ) : null}
+      <p className="menu-hi">
+        {hi}, <strong>{user.name}</strong>
+      </p>
+    </>
+  );
+}
+
 export default async function RootLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = translator(locale);
-  const [user, counts] = await Promise.all([getCurrentUser(), getSiteCounts()]);
+  // Không chờ hỏi Supabase "ai đang đăng nhập" ở đây, vì như vậy trang nào cũng hiện chậm: tên và mục Admin tới sau (Member)
+  const [signedIn, counts] = await Promise.all([isSupabaseConfigured && hasSession(), getSiteCounts()]);
   // Diễn đàn chỉ lên menu khi đã mở (FORUM=on, xem lib/env.ts) và có chủ đề
   const links: NavLink[] = [
     { href: "/tools/reference-check", label: t("Reference Check", "Kiểm tra trích dẫn"), also: ["/tools/citation-match"] },
@@ -59,16 +78,16 @@ export default async function RootLayout({ children, params }: Props) {
   ];
 
   return (
-    <html lang={locale} className={`${serif.variable} ${sans.variable}`}>
+    <html lang={locale} className={fontClasses}>
       <body>
         <LocaleProvider locale={locale}>
         {!isSupabaseConfigured ? (
           <div className="demo">Demo mode: showing sample posts. Connect Supabase to enable sign-in and comments.</div>
         ) : null}
         <SiteShell
-          links={user?.isAdmin ? [...links, { href: "/admin", label: "Admin" }] : links}
+          links={links}
           account={
-            user ? (
+            signedIn ? (
               <form action={`/auth/signout?lang=${locale}`} method="post">
                 <button className="btn ghost">{t("Sign out", "Đăng xuất")}</button>
               </form>
@@ -76,11 +95,11 @@ export default async function RootLayout({ children, params }: Props) {
               <SignInLink />
             )
           }
-          greeting={
-            user ? (
-              <>
-                {t("Hi", "Chào")}, <strong>{user.name}</strong>
-              </>
+          member={
+            signedIn ? (
+              <Suspense fallback={null}>
+                <Member hi={t("Hi", "Chào")} />
+              </Suspense>
             ) : null
           }
         >

@@ -16,12 +16,12 @@ type Props = {
   links: NavLink[];
   /** Nút đăng nhập hoặc đăng xuất */
   account: React.ReactNode;
-  /** Lời chào người đã đăng nhập, ở cuối menu ☰ */
-  greeting?: React.ReactNode;
+  /** Mục Admin và lời chào người đã đăng nhập, ở cuối menu ☰ */
+  member?: React.ReactNode;
   children: React.ReactNode;
 };
 
-export function SiteShell({ links, account, greeting, children }: Props) {
+export function SiteShell({ links, account, member, children }: Props) {
   return (
     <NavLinksContext value={links}>
       <header className="top">
@@ -34,7 +34,7 @@ export function SiteShell({ links, account, greeting, children }: Props) {
         <div className="who">
           <LanguageSwitch />
           <div className="who-account">{account}</div>
-          <SiteMenu account={account} greeting={greeting} />
+          <SiteMenu account={account} member={member} />
         </div>
       </header>
       <PageRail />
@@ -43,7 +43,7 @@ export function SiteShell({ links, account, greeting, children }: Props) {
   );
 }
 
-function SiteMenu({ account, greeting }: Pick<Props, "account" | "greeting">) {
+function SiteMenu({ account, member }: Pick<Props, "account" | "member">) {
   const t = useT();
   const { links, isActive } = useNavLinks();
   const pathname = usePathname();
@@ -99,8 +99,8 @@ function SiteMenu({ account, greeting }: Pick<Props, "account" | "greeting">) {
               {l.label}
             </Link>
           ))}
+          {member}
         </nav>
-        {greeting ? <p className="menu-hi">{greeting}</p> : null}
         {/* Điện thoại: nút đăng nhập nằm ở đây cho phần trên đỡ chật */}
         <div className="menu-account">{account}</div>
       </div>

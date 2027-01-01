@@ -211,7 +211,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
         <div className="row rc-top">
           <label htmlFor="refs" className="lbl">
             <span className="on-wide">{t("Paste your essay, or just the reference list", "Dán toàn bộ bài viết, hoặc chỉ danh mục tài liệu tham khảo")}</span>
-            <span className="on-phone">{t("Paste your essay or list", "Dán bài hoặc danh mục")}</span>
+            <span className="on-phone">{t("Paste essay or list", "Dán bài hoặc danh mục")}</span>
           </label>
           <button type="button" className="chip sm" onClick={tryExample} disabled={pending}>
             {t("Try an example", "Thử một ví dụ")}

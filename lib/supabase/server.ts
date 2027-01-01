@@ -4,6 +4,11 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { env } from "@/lib/env";
 
+// Có cookie đăng nhập hay không. Chỉ để đoán nhanh nên hiện gì: muốn chắc chắn ai đang đăng nhập thì gọi getUser().
+export async function hasSession() {
+  return (await cookies()).getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
+}
+
 export async function createClient() {
   const cookieStore = await cookies();
 

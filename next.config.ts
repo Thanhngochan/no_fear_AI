@@ -13,6 +13,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Quay lại trang vừa xem trong vòng 1 phút thì mở ngay, không hỏi lại máy chủ
+    staleTimes: { dynamic: 60 },
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

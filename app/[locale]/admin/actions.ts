@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getAdminClient } from "@/lib/admin";
 import { revalidateBoth } from "@/lib/i18n-action";
+import { refreshContent } from "@/lib/supabase/public";
 import { contentKindSchema, idSchema, libraryItemSchema, postSchema, translationSchema } from "@/lib/validation";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -44,6 +45,7 @@ export async function savePost(_prev: FormState, formData: FormData): Promise<Fo
     return { ok: false, message: "Could not save. Please try again." };
   }
 
+  refreshContent();
   revalidateBoth("/");
   revalidateBoth(`/posts/${row.slug}`);
   revalidateBoth("/topics", "layout");
@@ -81,6 +83,7 @@ export async function saveTranslation(_prev: FormState, formData: FormData): Pro
           : "Could not save. Please try again.",
     };
   }
+  refreshContent();
   revalidateBoth("/", "layout");
   return { ok: true, message: rest.published ? "Vietnamese version saved and published." : "Vietnamese version saved as draft." };
 }
@@ -90,6 +93,7 @@ export async function deletePost(formData: FormData) {
   const id = formData.get("id");
   if (!supabase || typeof id !== "string") return;
   await supabase.from("posts").delete().eq("id", id);
+  refreshContent();
   revalidateBoth("/");
   revalidateBoth("/admin");
   redirect("/admin");
@@ -136,6 +140,7 @@ export async function dismissReports(formData: FormData) {
 
 // ----- Thư viện -----
 function revalidateLibrary() {
+  refreshContent();
   revalidateBoth("/library");
   revalidateBoth("/topics", "layout");
   revalidateBoth("/tags", "layout");

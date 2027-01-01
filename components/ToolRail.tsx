@@ -27,19 +27,17 @@ export function ToolRail() {
   const { links, path, isActive } = useNavLinks();
   return (
     <nav className="rail" aria-label={t("Tools", "Tính năng")}>
-      {links
-        .filter((l) => l.href !== "/admin")
-        .map((l) => {
-          const active = isActive(l);
-          // Trang chủ có sẵn ô Kiểm tra trích dẫn, nên mục này sáng ở cả trang chủ
-          const lit = active || (path === "/" && l.href === "/tools/reference-check");
-          return (
-            <Link key={l.href} href={l.href} className={lit ? "on" : undefined} aria-current={active ? "page" : undefined}>
-              <MenuIcon href={l.href} />
-              <span className="rail-name">{l.label}</span>
-            </Link>
-          );
-        })}
+      {links.map((l) => {
+        const active = isActive(l);
+        // Trang chủ có sẵn ô Kiểm tra trích dẫn, nên mục này sáng ở cả trang chủ
+        const lit = active || (path === "/" && l.href === "/tools/reference-check");
+        return (
+          <Link key={l.href} href={l.href} className={lit ? "on" : undefined} aria-current={active ? "page" : undefined}>
+            <MenuIcon href={l.href} />
+            <span className="rail-name">{l.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
