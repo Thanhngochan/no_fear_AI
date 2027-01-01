@@ -428,6 +428,31 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
 /* Lưới bài viết đúng hai cột mà lẻ bài: bài cuối rộng cả hàng */
 @media(min-width:643px) and (max-width:973px){.grid>:last-child:nth-child(odd):not(:only-child){grid-column:1/-1}}
 .home-quiz{border-color:transparent;background:var(--tanSoft)}
+/* Khu kết quả mẫu (SampleResult.tsx): lời bên trái, khung kết quả bên phải. Hẹp hơn 900px thì xếp dọc */
+.sample{display:grid;gap:22px 48px;margin:48px 0}
+.sample .sub{margin:0 0 10px}.sample-say p{margin:0 0 18px;font-size:17px;color:var(--mute)}
+.sample-card{min-width:0;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 18px 50px rgba(20,32,80,.12)}
+.sample-card p,.sample-card ul,.sample-start ul{margin:0;padding:0;list-style:none}
+.sample-card .sample-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:20px}
+.sample-sum .pc-icon{width:34px;height:34px;font-size:16px;background:var(--bad)}
+.sample-ok{margin-left:auto;padding:3px 12px;border-radius:999px;background:light-dark(#dcf5e7,#12382a);color:var(--ok);font-size:14px;font-weight:600}
+.sample-card li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:2px 14px;padding:13px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.sample-card li b{grid-row:1/3;justify-self:start;align-self:start;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.sample-red b{background:light-dark(#fde4e4,#42191c);color:var(--bad)}.sample-caution b{background:var(--tanSoft);color:light-dark(#9a3f00,#ffb27a)}.sample-good b{background:light-dark(#dcf5e7,#12382a);color:var(--ok)}
+.sample-src{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}.sample-src i{font-weight:400;color:var(--mute)}
+.sample-card .sample-note{padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.sample-start h3{margin-bottom:6px;font-size:21px}
+.sample-start a{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid var(--line);color:var(--mute);font-size:15px;line-height:1.35;text-decoration:none}
+.sample-start li:first-child a{border-top:0}
+.sample-start strong{display:block;color:var(--cobaltInk);font-weight:600}.sample-start a:hover strong{text-decoration:underline}
+@media(min-width:900px){
+  .sample{grid-template:auto 1fr/minmax(0,5fr) minmax(0,8fr);margin-bottom:84px}
+  .sample-card{grid-area:1/2/3/3}
+}
+@media(max-width:560px){
+  .sample-card{padding:16px}.sample-card .sample-sum{gap:10px;font-size:18px;white-space:nowrap}.sample-ok{font-size:13px;padding:3px 10px}
+  .sample-card li{grid-template-columns:minmax(0,1fr)}.sample-card li b{grid-row:auto;margin-bottom:4px}
+}
 /* Điện thoại: tiêu đề, ô dán và nút phải nằm gọn trong màn hình đầu tiên; phần hướng dẫn chỉ còn 3 bước */
 @media(max-width:560px){
   .home-hero h1{font-size:26px}
