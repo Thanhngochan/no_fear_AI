@@ -58,8 +58,10 @@ export function NewsletterForm({ source }: { source: "guides" | "paper-check" })
         </p>
       ) : null}
       <p className="meta">
-        {t("Your email is only used for these updates. See the", "Email của bạn chỉ dùng để gửi các tin này. Xem")}{" "}
-        <Link href="/privacy#email">{t("privacy policy", "chính sách riêng tư")}</Link>.
+        <span>
+          {t("Your email is only used for these updates. See the", "Email của bạn chỉ dùng để gửi các tin này. Xem")}{" "}
+          <Link href="/privacy#email">{t("privacy policy", "chính sách riêng tư")}</Link>.
+        </span>
       </p>
     </section>
   );

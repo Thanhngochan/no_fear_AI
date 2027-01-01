@@ -4,7 +4,7 @@
    IDEA: a card per article, coloured by its topic (AI basics, AI for study, AI at work, Checking sources, AI scams & safety).
    PICTURE: the navy hero band carries the reference checker itself.
    COLOUR and TYPE: navy hero field #16213d, cobalt #2340e0 for links and the main button, pale sky support, tangerine accent; Fraunces titles, Inter body.
-   LAYOUT: top bar with the logo (left), language, sign-in and menu button (right); tools as a white column of coloured icons touching the left of the white paste box; navy hero with the checker, three feature boxes, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides, a few lines about Lucy; /guides has the filter row and card grid; post view is one reading column with comments below. */
+   LAYOUT: top bar with the logo (left), language, sign-in and menu button (right); tools as a white column of coloured icons left of the white paste box, in the same spot on every page; navy hero (header sunk into it) where tangled threads gather into one orange tick behind the checker (Threads.tsx, again as a strip on the footer), three feature boxes with a small working picture each, the full list of what it does (folded on phones), the chatbot comparison table, three steps, three guides; navy footer with Lucy's photo, her links and the page list; /guides has the filter row and card grid; post view is one reading column with comments below. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0d1124);--ink:light-dark(#151826,#eef0fa);--mute:light-dark(#5a5f75,#a6abc4);
  --line:light-dark(#e3e6f0,#262b45);--card:light-dark(#ffffff,#141a33);
@@ -14,7 +14,7 @@
  --ok:light-dark(#0f7a43,#5fd39a);--bad:light-dark(#c62828,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Phông trong app/fonts: -core có chữ thường và chữ Việt, -ext chỉ tải khi có chữ cái châu Âu khác */
-html{--font-sans:var(--font-sans-core),var(--font-sans-ext);--font-serif:var(--font-serif-core),var(--font-serif-ext)}
+html{--home-h1:clamp(30px,4vw,54px);--font-sans:var(--font-sans-core),var(--font-sans-ext);--font-serif:var(--font-serif-core),var(--font-serif-ext)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-sans),system-ui,sans-serif;overflow-x:clip}
 a{color:var(--cobaltInk)}
@@ -27,7 +27,18 @@ button,input,textarea{font:inherit}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--tan);outline-offset:2px}
 .demo{background:var(--tan);color:#1d0d00;font-size:14px;text-align:center;padding:8px 16px;font-weight:500}
-header.top{position:relative;z-index:20;display:flex;gap:12px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg)}
+.page-top{position:absolute;top:0;width:1px;height:8px}
+html{scroll-padding-top:76px}
+/* Trang ngắn (đăng nhập, câu đố) trên iPad dọc: phần cuối trang vẫn nằm sát đáy màn hình */
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+/* Trang chủ và cuối trang cùng màu xanh đậm: kéo quá đầu hay quá cuối trang trên iPhone, iPad, Mac không lộ dải trắng */
+html:has(.at-home){background:var(--navy)}
+header.top{position:sticky;top:0;z-index:20;display:flex;gap:12px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--bg);transition:background-color .2s,border-color .2s}
+/* Trang chủ: thanh trên nằm chìm trong nền xanh đậm, cuộn xuống mới có nền riêng */
+header.top.at-home{background:transparent;border-color:transparent;color:#fff}
+header.top.at-home.scrolled{background:color-mix(in srgb,var(--navy) 94%,transparent);backdrop-filter:blur(10px)}
+.at-home :is(.logo,.navbar-toggler,.lang summary){color:#fff}.at-home .logo b{color:#9db0ff}
+.at-home .who-account .btn.ghost{color:#fff;border-color:#7d8ab0}
 .logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:700 25px var(--font-serif),Georgia,serif;color:var(--ink);text-decoration:none;white-space:nowrap}
 .logo b{color:var(--cobaltInk)}
 .logo-mark{flex:none}
@@ -82,10 +93,30 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .modal input[type=email],.modal input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;margin-top:6px}
 .modal label{font-weight:600;font-size:14px;display:block;margin-top:12px}
 .note{margin-top:14px}.lead{margin:0 0 10px}.lbl{font-weight:600}.mt{font-size:28px}
-footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);color:var(--mute);font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
-.social{display:flex;flex-wrap:wrap;gap:0 18px}
-.social a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);font-weight:600;text-decoration:none}
-.social a svg{color:var(--cobaltInk)}.social a:hover{text-decoration:underline}
+/* Cuối trang (SiteFooter.tsx): nền xanh đậm như phần đầu trang chủ, cả khi giao diện tối */
+.foot{padding:0 max(5vw,16px) 20px;background:var(--navy);color:#cdd3e6;font-size:15px}
+.foot>*{max-width:1096px;margin-inline:auto}
+.foot a{color:#fff}
+.foot-me{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 20px;align-items:center}
+.foot-photo{position:relative;grid-row:1/3;align-self:start;width:96px;height:96px;padding:6px}
+.foot-photo img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 20%;border:2px solid #fff}
+.foot-photo svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--tan);stroke-width:3;stroke-linecap:round;transform:rotate(-90deg)}
+.foot-hi{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.foot-hi h2{font-size:24px;color:#fff}
+.foot-story p{margin:4px 0;max-width:46em}.foot-story a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.social{display:flex;gap:10px}
+.social a{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;background:#0866ff;color:#fff}.social a[href*="linkedin"]{background:#0a66c2}
+.social a:hover{filter:brightness(1.15)}
+.foot-cols{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;gap:24px 40px;margin-top:28px;padding-top:28px;border-top:1px solid #35405f}
+.foot .logo{color:#fff;font-size:22px}.foot .logo b{color:#8fa2ff}.foot-brand p{margin:6px 0 0}
+.foot h3{margin:0 0 4px;color:#fff;font-size:17px}
+.foot ul{list-style:none;margin:0;padding:0}.foot li a{display:inline-flex;align-items:center;min-height:38px;line-height:1.3;color:#cdd3e6;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px}.foot li a:hover{text-decoration-color:var(--tan)}
+.foot li a:hover{color:#fff}
+.foot-end{margin-top:24px;margin-bottom:0;padding-top:16px;border-top:1px solid #35405f;font-size:14px}
+@media(max-width:700px){
+  .foot-me{grid-template-columns:76px minmax(0,1fr);gap:10px 16px}.foot-photo{grid-row:auto;width:76px;height:76px;padding:5px}
+  .foot-story{grid-column:1/-1}.foot-hi h2{font-size:clamp(18px,5.6vw,22px)}
+  .foot-cols{grid-template-columns:1fr 1fr;gap:20px}.foot-brand{grid-column:1/-1}.foot li a{min-height:44px}
+}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 
 /* Thêm cho bản Next.js */
@@ -177,31 +208,33 @@ nav.main a.on .mi,.rail a.on .mi{background:var(--cobalt);color:#fff}
 .site-menu.show{display:block}
 .menu-hi{margin:10px 12px 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);white-space:normal;overflow-wrap:anywhere}
 .menu-hi strong{color:var(--ink)}
-/* Cột tính năng sát bên trái khung trắng (ToolRail.tsx) */
+/* Cột tính năng bên trái (ToolRail.tsx). Lucy, 2027-01-01: tên luôn hiện, cách xa chữ, và đứng yên một chỗ ở mọi trang.
+   --rail-r: mép phải của cột, tính từ khung trắng 820px ở giữa trang chủ. --rail-y: cao bằng mép trên khung trắng đó
+   (lề trên + tiêu đề + câu dẫn của .home-hero); đổi cỡ chữ ở đó thì tính lại. Chưa đủ rộng thì tên nằm dưới biểu tượng. */
 .rail{display:none}
 @media(min-width:1024px){
-  .hero-check,.box-first .rc-form{position:relative}
-  .rail{position:absolute;z-index:5;top:0;right:calc(100% + 10px);display:grid;gap:2px;width:58px;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1)}
-  .rail a,.hero-check .rail a{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px;border-radius:11px;color:var(--ink);font-size:14px;font-weight:500;line-height:1.25;text-decoration:none;white-space:nowrap;overflow:hidden}
-  .rail a.on,.hero-check .rail a.on{background:var(--sky);color:var(--cobaltInk);font-weight:600}
-  .rail-name{opacity:0;transition:opacity .15s}
-  /* Chưa đủ chỗ cho tên: rê chuột hoặc Tab tới thì cột nở sang phải */
-  .rail:hover,.rail:focus-within{width:218px;margin-right:-160px}
-  .rail:hover .rail-name,.rail:focus-within .rail-name{opacity:1}
-  /* Các trang không có khung dán: cột nằm cạnh phần nội dung 720px và đi theo khi cuộn */
-  .page-rail{position:sticky;top:0;z-index:6;height:0}
-  .page-rail .rail{top:clamp(24px,4vw,48px);right:calc(50% + 378px)}
-  .page-rail.slim .rail{right:auto;left:12px;margin-right:0}
+  .with-rail{position:relative;--rail-w:78px;--rail-r:calc(50% - 410px - clamp(18px,6vw - 42px,44px));--h1-lh:1.08;--rail-y:calc(clamp(24px,2.7vw,38px) + var(--h1-lh)*var(--home-h1) + 86.4px)}
+  :lang(vi) .with-rail{--h1-lh:1.22}
+  .page-rail{position:absolute;z-index:6;top:0;bottom:0;left:calc(var(--rail-r) - var(--rail-w));width:var(--rail-w);padding:var(--rail-y) 0 24px;pointer-events:none}
+  .rail{position:sticky;top:88px;display:grid;gap:2px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(6,12,30,.1);pointer-events:auto}
+  .at-home .rail{position:static}
+  .rail a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:5px 0;border-radius:11px;color:var(--ink);font-size:12px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none}
+  .rail a{position:relative;isolation:isolate}
+  .rail a.on{background:none;color:var(--cobaltInk);font-weight:600}
+  /* Ô xanh của mục đang mở: lớp riêng để trượt được từ mục này sang mục kia (ToolRail.tsx) */
+  .rail a.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sky)}
+  .rail .mi{width:28px;height:28px;border-radius:8px}.rail .mi svg{width:17px;height:17px}
+  .at-wide~main>.band{margin-left:calc(var(--rail-r) + 28px);margin-right:0;padding-left:0;max-width:1160px}
+  /* Tiêu đề trang chủ luôn một dòng, để khung trắng và cột ngang hàng ở cả hai ngôn ngữ */
+  .home-hero h1{max-width:none;white-space:nowrap}
 }
-/* Trang rộng mà màn hình chưa đủ lề: cột sẽ đè lên nội dung, nên chỉ dùng nút ☰ */
-@media(max-width:1279px){.page-rail.slim{display:none}}
-@media(min-width:1300px){
-  .rail,.rail:hover,.rail:focus-within{width:218px;margin-right:0}
-  .rail-name{opacity:1}
-  .page-rail.slim .rail:not(:hover,:focus-within){width:58px}
-  .page-rail.slim .rail:not(:hover,:focus-within) .rail-name{opacity:0}
+/* Đủ chỗ: tên nằm cạnh biểu tượng */
+@media(min-width:1380px){
+  .with-rail{--rail-w:218px}
+  .rail{padding:6px}
+  .rail a{flex-direction:row;justify-content:flex-start;gap:10px;min-height:46px;padding:4px;font-size:14px;line-height:1.25;text-align:left;white-space:nowrap}
+  .rail .mi{width:36px;height:36px;border-radius:10px}.rail .mi svg{width:20px;height:20px}
 }
-@media(prefers-reduced-motion:reduce){.rail-name{transition:none}}
 @media(max-width:560px){
   header.top{gap:8px;padding:12px}
   .logo{gap:7px;font-size:18px}.logo-mark{width:32px;height:32px}
@@ -215,7 +248,7 @@ nav.main a.on .mi,.rail a.on .mi{background:var(--cobalt);color:#fff}
 .hero-check{color-scheme:light;margin:20px auto 0;background:#fff;color:#151826;border-radius:16px;padding:20px 22px;box-shadow:0 10px 30px rgba(6,12,30,.28);max-width:820px}
 /* Bản build đổi light-dark() thành biến tính sẵn ở :root, nên color-scheme:light ở trên chưa đủ: đặt lại các màu sáng cho khung này */
 .hero-check{--bg:#fff;--ink:#151826;--mute:#5a5f75;--line:#e3e6f0;--card:#fff;--cobaltInk:#2340e0;--sky:#e7ecff;--tanSoft:#fff0e4;--secSoft:#eceef4;--ok:#0f7a43;--bad:#c62828;--res:#6b2fb3;--resSoft:#f1e8fd;--learn:#0b6b5c;--learnSoft:#e2f5f1}
-.hero-check .mi-orange{color:#9a3f00}.hero-check .mi-grey{background:#eceef4}.hero-check .rail a:not(.on):hover{background:#f3f4f9}
+.hero-check .mi-orange{color:#9a3f00}.hero-check .mi-grey{background:#eceef4}
 .hero-check .pc-overall.lv-red{background:#fdecec}.hero-check .pc-overall.lv-clear{background:#e6f6ee}
 .hero-check h2{font-size:clamp(22px,3vw,28px);margin:0 0 6px}
 .hero .hero-check p{color:#3b4060;font-size:15px;margin:0;max-width:none}
@@ -257,10 +290,6 @@ article .box h2:first-child{margin-top:0}
 @media(max-width:560px){.founder{float:none;width:160px;margin:8px auto 16px}}
 
 /* Trang chủ: vài dòng về Lucy, cuối trang */
-.home-about{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:start;margin-top:36px}
-.home-about img{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 20%}
-.home-about h2{font-size:24px;margin:0 0 6px}.home-about p{margin:0 0 8px;max-width:46em}
-@media(max-width:560px){.home-about{grid-template-columns:1fr}}
 
 /* Reference Check: nút "Try an example" cạnh nhãn, dòng báo danh sách mẫu / được chia sẻ */
 .rc-form .row.rc-top{margin-top:0;margin-bottom:6px}
@@ -301,6 +330,7 @@ article .box h2:first-child{margin-top:0}
 @media(max-width:400px){.lang-code{display:none}}
 /* Tiếng Việt có dấu chồng (ế, ộ, Ữ): dòng tiêu đề cần cao hơn để dấu không chạm dòng trên */
 :lang(vi) h1,:lang(vi) h2,:lang(vi) h3{line-height:1.22}
+html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
 /* Dòng báo "bài này chưa có bản tiếng Việt" */
 .pc-note.tr-note{margin:12px 0 18px}
 
@@ -349,24 +379,57 @@ article .box h2:first-child{margin-top:0}
 @media(max-width:560px){.how-note{display:none}.rc-form .rc-go{flex-wrap:wrap}.rc-form .rc-go .btn{width:100%}.rc-form textarea{min-height:150px}}
 
 /* Trang chủ: tiêu đề ngắn, ô dán, 3 tính năng, 3 bước */
-.home-hero h1{text-align:center}
-.hero .hero-lead{max-width:720px;margin:10px auto 0;text-align:center;color:#d5dbf0;font-size:17px}
+.home-hero{--pt:clamp(24px,2.7vw,38px);position:relative;isolation:isolate;overflow:hidden;margin-top:-70px;padding-top:calc(70px + var(--pt));padding-bottom:96px;background:radial-gradient(70% 62% at 50% 0,#253a75,var(--navy))}
+.home-hero h1{text-align:center;font-size:var(--home-h1);letter-spacing:-.01em}
+.with-rail{display:flow-root;flex:1 0 auto;min-width:0}
+.yarn{display:block;pointer-events:none}
+.yarn-hero{position:absolute;z-index:-1;inset:0;width:100%;height:min(100%,760px)}.yarn-hero canvas{mask-image:linear-gradient(rgba(0,0,0,.22) 56px,#000 128px)}
+@media(max-width:1023px){
+  /* Không đủ chỗ hai bên khung trắng: sợi chỉ thành một dải dưới khung */
+  .home-hero{display:flex;flex-direction:column;padding-bottom:0}
+  .home-hero .hero-check{width:100%}
+  .yarn-hero{order:1;position:static;flex:none;width:100vw;height:140px;margin:14px calc(-1*max(5vw,16px)) 0}
+  .yarn-hero canvas{mask-image:none}
+}
+.yarn-strip{width:100%;height:132px}.yarn canvas{display:block;width:100%;height:100%}
+.foot>.yarn{width:100vw;max-width:none;margin:0 calc(-1*max(5vw,16px)) 8px}
+.hero .hero-lead{max-width:720px;margin:12px auto 0;text-align:center;color:#d5dbf0;font-size:17px}
 .hero-lead span{white-space:nowrap;color:#fff;font-weight:600}
 .home-hero .hero-check .rc-form{margin:0}
-.features{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.feature{height:100%;padding:20px;gap:6px}
+.rc-form .row.rc-top{flex-wrap:nowrap}.rc-top .chip{flex:none}.ft+.lead{margin-top:8px}
+.hero .hero-lead{text-wrap:balance}.foot p,.lead{text-wrap:pretty}
+/* iPhone, iPad: ô nhập chữ nhỏ hơn 16px thì Safari tự phóng to cả trang khi chạm vào */
+@media(pointer:coarse),(max-width:560px){.rc-form textarea,.rc-found textarea.input,.input{font-size:16px}}
+.features{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.feature{height:100%;padding:0 20px 20px;gap:6px}
+/* Khung trống cho hình minh hoạ đầu mỗi ô (FeatureDemo.tsx). Hình và kiểu dáng của nó ở public/motion.css, tải sau khi trang đã hiện */
+.feature .demo{display:block;height:176px;margin:0 -20px 14px;padding:0 18px;background:light-dark(#edf1ff,#1a2250);color:var(--ink);font-size:13px;line-height:1.35;overflow:hidden;text-align:left}
+.feature .demo>*{visibility:hidden}
 .feature h2{font-size:21px;line-height:1.25}
 .feature-tick{color:var(--ok)}
 .feature-go{margin-top:auto;padding-top:8px;color:var(--cobaltInk);font-weight:600}
 .feature:hover .feature-go{text-decoration:underline}
 .home-how .how{margin:40px 0 0}.home-how h2{font-size:28px;margin:0 0 14px}
-.home-how ol{padding:0;list-style:none;counter-reset:how;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px}
+.home-how ol{padding:0;list-style:none;counter-reset:how;display:grid;gap:14px 18px}
 .home-how li{margin:0;counter-increment:how;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
 .home-how li::before{content:counter(how);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--cobaltInk);font-weight:700}
 .home-guides{margin-top:40px}.home-guides .sub{margin-top:0}
+@media(min-width:900px){
+  .home-hero~.band :is(.sub,.home-how h2){font-size:36px;margin-bottom:20px}
+  .home-hero~.band>:is(section,.home-how){margin-top:84px}.home-hero~.band :is(.home-how .how,.home-guides,section>.sub:first-child){margin-top:0}
+}
+@media(min-width:900px){.home-how ol{grid-template-columns:repeat(3,1fr)}}
+/* Ba ô tính năng: 3 cột khi mỗi ô rộng ít nhất 318px (đủ chỗ cho hình). iPad dọc: 2 ô trên, ô thứ ba nằm ngang cả hàng. Điện thoại xoay ngang: cả ba nằm ngang */
+@media(min-width:1100px){.features{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:728px) and (max-width:1099px){.features{grid-template-columns:1fr 1fr}.features>:last-child{grid-column:1/-1}
+  .features>:last-child .feature{display:grid;grid-template:1fr auto auto auto 1fr/minmax(0,1fr) minmax(0,1fr);gap:0 22px;padding-bottom:0}.features>:last-child .feature>.demo{grid-area:1/1/-1/2;height:100%;min-height:176px;margin:0 0 0 -20px}.features>:last-child .feature>:not(.demo){grid-column:2}.features>:last-child .feature>h2{grid-row:2;padding-top:16px}.features>:last-child .feature>p{grid-row:3;margin:6px 0 0}.features>:last-child .feature>.feature-go{grid-row:4;margin:0;padding-bottom:16px}}
+@media(min-width:620px) and (max-width:727px){
+  .features .feature{display:grid;grid-template:1fr auto auto auto 1fr/minmax(296px,1fr) minmax(0,1fr);gap:0 22px;padding-bottom:0}.features .feature>.demo{grid-area:1/1/-1/2;height:100%;min-height:176px;margin:0 0 0 -20px}.features .feature>:not(.demo){grid-column:2}.features .feature>h2{grid-row:2;padding-top:16px}.features .feature>p{grid-row:3;margin:6px 0 0}.features .feature>.feature-go{grid-row:4;margin:0;padding-bottom:16px}}
+/* Lưới bài viết đúng hai cột mà lẻ bài: bài cuối rộng cả hàng */
+@media(min-width:643px) and (max-width:973px){.grid>:last-child:nth-child(odd):not(:only-child){grid-column:1/-1}}
+.home-quiz{border-color:transparent;background:var(--tanSoft)}
 /* Điện thoại: tiêu đề, ô dán và nút phải nằm gọn trong màn hình đầu tiên; phần hướng dẫn chỉ còn 3 bước */
 @media(max-width:560px){
-  .home-hero{padding-top:16px;padding-bottom:20px}
   .home-hero h1{font-size:26px}
   .hero .hero-lead{margin-top:6px;font-size:15px;line-height:1.45}
   .home-hero .hero-check{margin-top:12px;padding:14px}
@@ -416,6 +479,23 @@ article .box h2:first-child{margin-top:0}
   .does-toggle[aria-expanded=true]::after{content:"−"}
 }
 
+/* CHUYỂN ĐỘNG của phần chung (menu, logo, cuối trang). Chỉ nét trang trí chuyển động, chữ đứng yên. Trang chủ và Reference Check: public/motion.css */
+@media(prefers-reduced-motion:no-preference){
+  .rail a,nav.main a,.foot li a{transition:color .2s,background-color .2s,text-decoration-color .2s}
+  .rail .mi,nav.main .mi{transition:transform .2s cubic-bezier(.3,1.6,.5,1),background-color .2s,color .2s}
+  .rail a:hover .mi,nav.main a:hover .mi{transform:rotate(-6deg) scale(1.08)}
+  .site-menu.show,.lang[open] ul{animation:drop .16s ease-out}
+  .logo:hover .logo-tick{animation:draw .45s ease-out}
+  .social a{transition:transform .2s cubic-bezier(.3,1.6,.5,1),filter .2s}.social a:hover{transform:translateY(-3px)}
+  [data-draw=wait] :is(.foot-photo circle,.logo-tick){stroke-dasharray:1 2;stroke-dashoffset:1.01}
+  [data-draw=in] .foot-photo circle{animation:draw .8s ease-in-out both}
+  [data-draw=in] .logo-tick{animation:draw .45s ease-out .65s both}
+  [data-draw=in] .social a{animation:pop .4s cubic-bezier(.3,1.6,.5,1) .15s backwards}[data-draw=in] .social a+a{animation-delay:.25s}
+}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+@keyframes draw{from{stroke-dasharray:1 2;stroke-dashoffset:1.01}to{stroke-dasharray:1 2;stroke-dashoffset:0}}
+@keyframes pop{from{transform:scale(.6)}}
+
 /* ĐIỆN THOẠI, cho thoáng (Lucy, 2027-01-01). Phải nằm sau các khối điện thoại ở trên vì ghi đè chúng.
    on-wide / on-phone: cùng một chỗ nhưng chữ ngắn hơn trên điện thoại */
 .on-phone,.menu-account{display:none}.hero-lead i{font-style:normal}
@@ -429,13 +509,14 @@ article .box h2:first-child{margin-top:0}
   header.top{padding:10px 20px}
   .logo{font-size:20px;gap:9px}.logo-mark{width:34px;height:34px}
   .who{gap:10px}
-  .home-hero{padding-top:30px;padding-bottom:32px}
+  .home-hero{--pt:30px;margin-top:-66px;padding-top:96px;padding-bottom:0}
+  .yarn-hero{height:112px;margin-top:10px}
   .home-hero h1{font-size:28px}
   .hero .hero-lead{margin-top:12px;line-height:1.55}
   .hero-lead span{display:block}
   .home-hero .hero-check{margin-top:22px;padding:18px}
   .home-hero .hero-check .rc-form textarea{height:120px}
-  .rc-form .row.rc-top{flex-wrap:nowrap;margin-bottom:12px}.rc-top .chip{flex:none}
+  .rc-form .row.rc-top{margin-bottom:12px}
   .rc-form .rc-go{margin-top:14px;gap:12px}
   .rc-go .btn{min-height:48px}
   /* Nút ngay dưới ô dán, dòng riêng tư xuống dưới nút */

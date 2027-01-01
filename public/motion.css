@@ -1,12 +1,41 @@
 /* CHUYỂN ĐỘNG cho trang chủ và Reference Check. Chỉ CSS, không thư viện.
    File này không nằm trong globals.css để không làm chậm lúc mở trang: components/ScrollMotion.tsx tải nó sau khi trang đã hiện.
    Sửa file thì tăng số ?v= trong ScrollMotion.tsx. data-anim: "wait" = đang chờ cuộn tới, "in" = chạy, "now" = đã có sẵn trên màn hình lúc mở trang.
-   Ai bật "giảm chuyển động" trong máy thì file này không được tải. */
+   Ai bật "giảm chuyển động" trong máy thì chỉ dùng phần hình đứng yên ngay dưới đây. */
+
+/* Hình minh hoạ đầu ba ô tính năng (components/FeatureDemo.tsx), khung ngoài nằm trong globals.css */
+.feature .demo>*{visibility:visible}
+.feature .demo p{margin:0;color:inherit}
+.feature .demo-find{display:grid;padding:0 14px;align-content:center;gap:7px;position:relative}
+.demo-find p{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px 5px 10px;border-radius:10px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08)}
+.demo-find span,.demo-find small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.demo-find span{font-weight:600}.demo-find small{font-size:12px;font-weight:400;color:var(--mute)}
+.demo-find b{flex:none;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.demo-find .yes{background:light-dark(#dcf5e7,#12382a);color:var(--ok)}.demo-find .no{background:light-dark(#fde4e4,#42191c);color:var(--bad)}
+.feature .demo-match{display:grid;grid-template-columns:auto minmax(24px,1fr) auto;align-content:center}
+.demo-match>div{display:grid;gap:8px;grid-template-rows:20px repeat(3,32px)}.demo-match>svg{width:100%;height:132px;align-self:end;fill:none;stroke:var(--cobalt);stroke-width:2;overflow:visible}
+.demo-match svg path{vector-effect:non-scaling-stroke;stroke:var(--cobaltInk)}.demo-match svg .miss{stroke:var(--tan);stroke-dasharray:4 5}
+.demo-match small{font-size:12px;color:var(--mute)}
+.demo-match span{display:flex;align-items:center;padding:0 11px;border-radius:9px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08);font-weight:500;white-space:nowrap}
+.demo-match span.miss{background:var(--tanSoft);color:light-dark(#9a3f00,#ffb27a)}.demo-match div+svg+div .miss{justify-content:center}
+.feature .demo-export{display:grid;grid-template-rows:34px 86px;align-content:center;gap:10px}
+.demo-export div{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:10px;background:light-dark(#d8e0ff,#0f1533);font-weight:600}
+.demo-export div::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);border-radius:8px;background:var(--card);box-shadow:0 1px 4px rgba(20,32,80,.16)}
+.demo-export span{position:relative;display:grid;place-items:center}
+.feature .demo-export p{grid-area:2/1;padding:11px 14px;border-radius:10px;background:var(--card);box-shadow:0 2px 8px rgba(20,32,80,.08);font-size:14px;line-height:1.5;opacity:0}.feature .demo-export p:nth-of-type(1){opacity:1}
+
 @media screen and (prefers-reduced-motion:no-preference){
   /* TRANG CHỦ (Lucy, 2026-12-30): chỉ hiện rõ dần trong 200ms, không trượt, không quét, không che chữ.
      Bắt đầu từ 60% chứ không phải 0, nên chữ đọc được cả khi đang chờ. Bảng so sánh đứng yên. */
   [data-anim=wait]{opacity:.6}
   [data-anim=in],.hero-check .rc-results,.hero-check .rc-found[open]>.rc-list,.does-body.open{animation:nf-fade .2s ease-out}
+
+  /* Ba ô tính năng: hình minh hoạ chạy một lần khi cuộn tới, và chạy lại khi rê chuột vào */
+  :is([data-anim=in],[data-anim=now]) .demo-find::after{content:"";position:absolute;inset:0 0 auto;height:34px;border-bottom:2px solid var(--cobaltInk);background:linear-gradient(transparent,color-mix(in srgb,var(--cobaltInk) 22%,transparent));animation:nf-sweep 1.7s ease-in-out .25s both}
+  [data-anim=in] .demo-find b{animation:nf-pop .4s cubic-bezier(.3,1.6,.5,1) .75s backwards}[data-anim=in] .demo-find p:nth-child(2) b{animation-delay:1.1s}[data-anim=in] .demo-find p:nth-child(3) b{animation-delay:1.45s}
+  [data-anim=in] .demo-match path:not(.miss){animation:nf-thread .8s ease-in-out .35s backwards}[data-anim=in] .demo-match path:nth-child(2){animation-delay:.65s}
+  [data-anim=in] .demo-match .miss{animation:nf-late .4s ease-out 1.3s backwards}
+  :is([data-anim=in],[data-anim=now]) .demo-export div::before{animation:nf-tab 6s cubic-bezier(.5,0,.2,1) .6s}
+  :is([data-anim=in],[data-anim=now]) .demo-export p:nth-of-type(1){animation:nf-t1 6s .6s}:is([data-anim=in],[data-anim=now]) .demo-export p:nth-of-type(2){animation:nf-t2 6s .6s}:is([data-anim=in],[data-anim=now]) .demo-export p:nth-of-type(3){animation:nf-t3 6s .6s}
 
   /* TRANG REFERENCE CHECK (.box-first) */
   .box-first .rc-form .btn,.box-first .rc-form .chip,.box-first .rc-results .btn,.box-first .rc-results .chip{transition:transform .15s,background-color .25s,border-color .25s,opacity .25s}
@@ -25,3 +54,10 @@
 @keyframes nf-pop{from{transform:scale(0) rotate(-25deg)}}
 @keyframes nf-scan{from{background-position:0 -72px}to{background-position:0 calc(100% + 72px)}}
 @keyframes nf-ring{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--cobaltInk) 45%,transparent)}to{box-shadow:0 0 0 10px transparent}}
+@keyframes nf-sweep{from{transform:translateY(-36px)}to{transform:translateY(180px)}}
+@keyframes nf-thread{from{stroke-dasharray:1 2;stroke-dashoffset:1.01}to{stroke-dasharray:1 2;stroke-dashoffset:0}}
+@keyframes nf-late{from{opacity:0}}
+@keyframes nf-tab{0%,30%{transform:none}36%,63%{transform:translateX(100%)}69%,95%{transform:translateX(200%)}100%{transform:none}}
+@keyframes nf-t1{0%,31%{opacity:1}35%,96%{opacity:0}100%{opacity:1}}
+@keyframes nf-t2{0%,31%{opacity:0}35%,64%{opacity:1}68%,100%{opacity:0}}
+@keyframes nf-t3{0%,64%{opacity:0}68%,95%{opacity:1}100%{opacity:0}}

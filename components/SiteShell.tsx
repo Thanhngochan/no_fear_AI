@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/LocaleProvider";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { LogoMark } from "@/components/Logo";
+import { splitLocale } from "@/lib/i18n";
 import { MenuIcon } from "@/components/MenuIcon";
 import { NavLinksContext, PageRail, useNavLinks, type NavLink } from "@/components/ToolRail";
 
@@ -18,13 +19,27 @@ type Props = {
   account: React.ReactNode;
   /** Mục Admin và lời chào người đã đăng nhập, ở cuối menu ☰ */
   member?: React.ReactNode;
+  footer: React.ReactNode;
   children: React.ReactNode;
 };
 
-export function SiteShell({ links, account, member, children }: Props) {
+export function SiteShell({ links, account, member, footer, children }: Props) {
+  const atHome = splitLocale(usePathname() ?? "/").path === "/";
+  const [scrolled, setScrolled] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+
+  // Cuộn khỏi đầu trang thì thanh trên có nền, để chữ bên dưới không lẫn vào
+  useEffect(() => {
+    if (!top.current) return;
+    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting));
+    io.observe(top.current);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <NavLinksContext value={links}>
-      <header className="top">
+      <div ref={top} className="page-top" />
+      <header className={`top${atHome ? " at-home" : ""}${scrolled ? " scrolled" : ""}`}>
         <Link className="logo" href="/">
           <LogoMark size={40} />
           <span>
@@ -37,8 +52,11 @@ export function SiteShell({ links, account, member, children }: Props) {
           <SiteMenu account={account} member={member} />
         </div>
       </header>
-      <PageRail />
-      {children}
+      <div className="with-rail">
+        <PageRail />
+        {children}
+      </div>
+      {footer}
     </NavLinksContext>
   );
 }

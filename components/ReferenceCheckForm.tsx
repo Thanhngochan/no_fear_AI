@@ -4,7 +4,6 @@
 // Bài viết không rời trình duyệt. Ô dán không nằm trong <form> và không có "name", nên không có cách nào bị gửi nhầm.
 // Chỗ duy nhất gửi dữ liệu đi là sendBatch(), và nó chỉ nhận các mục đã qua pickSendable() (lib/paper-check/split-essay.ts).
 // Đừng ghi nội dung ô dán vào console, analytics, URL hay báo lỗi.
-import { ToolRail } from "@/components/ToolRail";
 import { useEffect, useRef, useState } from "react";
 import { translator } from "@/lib/i18n";
 import { useLocale } from "@/components/LocaleProvider";
@@ -207,7 +206,6 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
   return (
     <>
       <div className="box rc-form">
-        <ToolRail />
         <div className="row rc-top">
           <label htmlFor="refs" className="lbl">
             <span className="on-wide">{t("Paste your essay, or just the reference list", "Dán toàn bộ bài viết, hoặc chỉ danh mục tài liệu tham khảo")}</span>

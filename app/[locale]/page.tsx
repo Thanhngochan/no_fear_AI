@@ -2,7 +2,6 @@
 // Chỉ giới thiệu tính năng đã chạy được. Web chỉ biết nguồn có tìm thấy hay không, nên không viết là "nguồn giả".
 // Tất cả bài viết ở /guides. Đổi bài nổi bật: lib/featured.ts.
 import Link from "@/components/SiteLink";
-import Image from "next/image";
 import { permanentRedirect } from "next/navigation";
 import { localePath, translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
@@ -15,6 +14,8 @@ import { WhatItDoes } from "@/components/WhatItDoes";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ReferenceCheckForm } from "@/components/ReferenceCheckForm";
 import { ScrollMotion } from "@/components/ScrollMotion";
+import { Threads } from "@/components/Threads";
+import { FeatureDemo } from "@/components/FeatureDemo";
 
 // Ô kiểm tra chạy ngay trên trang chủ: một danh sách 25 trích dẫn cần tới 60 giây (giống /tools/reference-check)
 export const maxDuration = 60;
@@ -34,12 +35,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
 
   const features = [
     {
+      demo: "find" as const,
       href: "/tools/reference-check",
       title: t("Can the source be found?", "Tra cứu tài liệu tham khảo"),
       text: t("Looked up in three databases of books and research papers (Crossref, OpenAlex, Open Library).", "Đối chiếu từng nguồn với ba cơ sở dữ liệu sách và bài nghiên cứu (Crossref, OpenAlex, Open Library)."),
       action: t("Check my sources", "Kiểm tra nguồn"),
     },
     {
+      demo: "match" as const,
       // Cùng một ô dán với tính năng 1: dán cả bài là web so luôn trích dẫn
       href: "/tools/reference-check",
       title: t("Do citations match the list?", "Đối chiếu trích dẫn với danh mục"),
@@ -47,6 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
       action: t("Match my citations", "Đối chiếu trích dẫn"),
     },
     {
+      demo: "export" as const,
       href: "/tools/reference-check?example=1",
       title: t("Then just copy it", "Xuất danh mục tài liệu tham khảo"),
       text: t("APA 7th, MLA 9, Harvard, or a file for Zotero.", "Theo APA 7th, MLA 9, Harvard, hoặc file .bib cho Zotero."),
@@ -57,6 +61,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   return (
     <>
       <section className="hero home-hero">
+        <Threads kind="hero" />
         <h1>{t("Check your sources before you hand it in", "Kiểm tra nguồn trước khi nộp bài")}</h1>
         <p className="hero-lead">
           {t("ChatGPT can give you sources that don't exist.", "ChatGPT có thể đưa nguồn không tồn tại.")}{" "}
@@ -75,6 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             <li key={f.title} data-anim="">
               {/* Cả ô là một link, bấm chỗ nào cũng được */}
               <Link className="card feature" href={f.href}>
+                <FeatureDemo kind={f.demo} />
                 <h2>
                   <span className="feature-tick" aria-hidden="true">✓</span> {f.title}
                 </h2>
@@ -106,19 +112,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             </div>
           </section>
         ) : null}
-        <section className="box home-about" data-anim="" aria-labelledby="lucy-h">
-          <Image src="/images/lucy.webp" alt={t("Lucy, the student who built No Fear AI", "Hân, sinh viên làm ra No Fear AI")} width={96} height={96} />
-          <div>
-            <h2 id="lucy-h">{t("Hi, I'm Lucy", "Chào bạn, mình là Hân")}</h2>
-            <p>
-              {t(
-                "I'm a student. A paid chatbot once gave me wrong answers in maths and accounting in the same confident tone as the right ones, and it can make up a reference the same way. So I'm building tools that show you which sources can be found.",
-                "Mình là sinh viên. Mình từng thấy một chatbot trả phí trả lời sai nhưng giọng vẫn rất tự tin, và nó cũng có thể đưa ra một trích dẫn không có thật theo đúng cách đó. Vì vậy mình làm công cụ này, để bạn biết nguồn nào tìm thấy được trước khi dùng.",
-              )}
-            </p>
-            <Link href="/about#why">{t("Why I built this", "Vì sao No Fear AI ra đời")} →</Link>
-          </div>
-        </section>
+        {/* Ảnh và lời giới thiệu của Lucy nằm ở đầu phần cuối trang: components/SiteFooter.tsx */}
       </div>
     </>
   );
