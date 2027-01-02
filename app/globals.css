@@ -575,9 +575,24 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
 .quiz-end .btn{display:inline-flex;align-items:center;text-decoration:none}
 .home-quiz{margin:24px 0 0}
 
-/* Soát luận văn (components/ThesisCheck.tsx, DefencePractice.tsx) */
-.th-part{margin-top:44px}.th-first{margin:0 0 8px}.th-name{margin:4px 0;overflow-wrap:anywhere}
+/* Viết, soát và bảo vệ luận văn (components/StepTabs.tsx, ThesisCheck.tsx, DefencePractice.tsx) */
+.st-tabs{display:flex;gap:10px;margin:14px 0 22px;scroll-margin-top:84px}
+.st-tabs a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
+.st-tabs a span{font-size:14px;line-height:1.35;color:var(--mute)}
+.st-tabs a:hover{border-color:var(--cobaltInk)}
+.st-tabs a[aria-current]{border-color:var(--cobaltInk);background:var(--sky);box-shadow:inset 0 0 0 1px var(--cobaltInk)}
+.st-tabs a[aria-current] span{color:var(--ink)}
+@media (max-width:600px){.st-tabs{gap:6px}.st-tabs a{padding:10px 8px}.st-tabs a strong{font-size:15px}.st-tabs a span{font-size:13px}}
+.th-steps{list-style:none;margin:0;padding:0;counter-reset:step}.th-steps>li{counter-increment:step;scroll-margin-top:84px}
+.th-steps>li>h3{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.th-steps>li>h3::before{content:counter(step);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:16px}
+.th-pick{position:relative;display:inline-flex;align-items:center;cursor:pointer;overflow:hidden}.th-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.th-pick:focus-within{outline:3px solid var(--cobaltInk);outline-offset:2px}
+.th-steps .rc-private{margin:12px 0 0}.th-own{margin-top:10px}.th-own>summary{cursor:pointer;min-height:44px;align-content:center}
+.th-steps .pc-overall h4{margin:0;font-size:20px;line-height:1.3}.th-steps .cm-title{font-size:18px}
+.th-sample{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--tanSoft)}.th-name{margin:4px 0;overflow-wrap:anywhere}
 .th-rule{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:14px 0 8px;font-size:15px}.th-rule .th-wide{grid-column:span 2}
-.th-file{display:block;width:100%;min-height:44px;margin:8px 0 12px}.th-file::file-selector-button{min-height:44px;margin-right:12px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 .th-spots{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px;overflow-wrap:anywhere}.th-done{color:var(--ok);font-size:14px;font-weight:600}
 .rc-found textarea.input{font-weight:400;padding:10px 12px}
+.gd h3{margin:30px 0 8px;scroll-margin-top:84px}.gd li{margin:6px 0}.gd details{scroll-margin-top:84px}.gd .no{color:var(--bad);font-weight:700}.gd .yes{color:var(--ok);font-weight:700}
+.gd-errors li>*{display:block}.gd-errors li{margin:14px 0}.gd-next h3{margin-top:0}.gd-next .btn{display:inline-flex;align-items:center;text-decoration:none;margin-top:6px}

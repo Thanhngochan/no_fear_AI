@@ -15,7 +15,8 @@ export const NO_RULE: Rule = { font: "", sizeFrom: null, sizeTo: null, line: nul
 
 const TNR = "Times New Roman";
 
-export const PRESETS: { id: string; name: string; source: string; rule: Rule }[] = [
+// english: tên hiện ở bản tiếng Anh. Mẫu không có tên này là của trường ở Việt Nam, chỉ hiện ở bản tiếng Việt.
+export const PRESETS: { id: string; name: string; english?: string; source: string; rule: Rule }[] = [
   {
     id: "tdtu-qtkd",
     name: "ĐH Tôn Đức Thắng, khoa Quản trị kinh doanh",
@@ -51,5 +52,13 @@ export const PRESETS: { id: string; name: string; source: string; rule: Rule }[]
     name: "ĐH Quy Nhơn, FBA (bản 2024)",
     source: "https://fba.qnu.edu.vn/Resources/Docs/Subdomain/fba/KhanhNewFolder/th%E1%BB%B1c%20t%E1%BA%ADp%20v%C3%A0%20kh%C3%B3a%20lu%E1%BA%ADn%202024/FBA.%20Quy%20%C4%91%E1%BB%8Bnh%20h%C6%B0%E1%BB%9Bng%20d%E1%BA%ABn%20KLTN%202024.pdf",
     rule: { font: TNR, sizeFrom: 13, sizeTo: 13, line: 1.15, top: 2, bottom: 3, left: 3, right: 2 },
+  },
+  {
+    // APA cho chọn nhiều phông (Calibri 11, Arial 11...). Mẫu này lấy Times New Roman 12; 1 inch = 2,54 cm
+    id: "apa7",
+    name: "APA 7, cho bài viết bằng tiếng Anh",
+    english: "APA 7 with Times New Roman 12",
+    source: "https://libguides.fau.edu/apa-boot-camp/formatting",
+    rule: { font: TNR, sizeFrom: 12, sizeTo: 12, line: 2, top: 2.54, bottom: 2.54, left: 2.54, right: 2.54 },
   },
 ];
