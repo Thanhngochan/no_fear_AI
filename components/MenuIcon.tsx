@@ -42,6 +42,11 @@ const ICONS: Record<string, { tone: string; shape: React.ReactNode }> = {
       </>
     ),
   },
+  // Dấu trang
+  "/my-lists": {
+    tone: "green",
+    shape: <path d="M6 4h12v17l-6-4.5L6 21z" />,
+  },
   "/admin": {
     tone: "grey",
     shape: (

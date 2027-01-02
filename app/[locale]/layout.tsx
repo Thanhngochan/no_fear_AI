@@ -42,11 +42,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function Member({ hi }: { hi: string }) {
+async function Member({ hi, saved }: { hi: string; saved: string }) {
   const user = await getCurrentUser();
   if (!user) return null;
   return (
     <>
+      <Link href="/my-lists">
+        <MenuIcon href="/my-lists" />
+        {saved}
+      </Link>
       {user.isAdmin ? (
         <Link href="/admin">
           <MenuIcon href="/admin" />
@@ -98,7 +102,7 @@ export default async function RootLayout({ children, params }: Props) {
           member={
             signedIn ? (
               <Suspense fallback={null}>
-                <Member hi={t("Hi", "Chào")} />
+                <Member hi={t("Hi", "Chào")} saved={t("My saved lists", "Danh mục đã lưu")} />
               </Suspense>
             ) : null
           }

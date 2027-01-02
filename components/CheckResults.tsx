@@ -11,6 +11,7 @@ import { BibButton, ZoteroExport } from "@/components/ZoteroExport";
 import { PaperAbstract } from "@/components/PaperAbstract";
 import { WritingHints } from "@/components/WritingHints";
 import { HelpfulVote, PaperCheckActions } from "@/components/PaperCheckActions";
+import { SaveList } from "@/components/SaveList";
 import { ShareButton } from "@/components/ShareButton";
 import { recordPaperCheckAction } from "@/app/[locale]/tools/paper-check/actions";
 import { explainIssue, type IssueKind } from "@/lib/paper-check/citations";
@@ -22,6 +23,7 @@ import { isProse } from "@/lib/paper-check/only-references";
 import type { PcEvent, PcResult } from "@/lib/paper-check/outcome";
 import type { RefResult } from "@/lib/paper-check/reference-lookup";
 import type { Compared } from "@/lib/paper-check/references";
+import type { SaveOutcome } from "@/lib/saved-lists";
 import { toolLink } from "@/lib/paper-check/share-list";
 import { MAX_SOURCES, pickSendable, type SplitEssay } from "@/lib/paper-check/split-essay";
 
@@ -34,6 +36,8 @@ export function CheckResults({
   outcome,
   message,
   shareUrl,
+  list,
+  saved,
   busy,
   onRetry,
   onAllow,
@@ -44,6 +48,8 @@ export function CheckResults({
   outcome: PcResult;
   message?: string;
   shareUrl?: string;
+  list?: string;
+  saved?: SaveOutcome;
   busy: boolean;
   onRetry: () => void;
   onAllow: (more: number[]) => void;
@@ -121,6 +127,7 @@ export function CheckResults({
         </p>
       ) : null}
 
+      {list ? <SaveList key={list} list={list} before={saved} /> : null}
       <Exports results={checked} record={recordCopy} />
       {/* Hỏi ở đây vì danh sách bên dưới có thể rất dài, ít người kéo tới cuối */}
       {checked.length ? <HelpfulVote outcome={{ kind: "list", result: outcome }} /> : null}

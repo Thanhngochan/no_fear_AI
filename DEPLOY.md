@@ -16,7 +16,7 @@ Trong tài liệu này, `example.com` là tên miền mẫu và `your-app.vercel
 ## 0. Database
 
 - Cài mới: chạy `supabase/schema.sql` trong Supabase **SQL Editor**.
-- Database tạo từ `schema.sql` bản trước: chạy lần lượt `supabase/migrations/002_admin.sql`, `003_signup_fix.sql`, `004_topics_tags_library.sql`, `005_report_limits_indexes.sql` và `006_sources_refocus.sql`. Các file này chạy lại nhiều lần vẫn an toàn. Từ bản hai ngôn ngữ, chạy thêm `008_post_translations.sql` (bản tiếng Việt của bài viết; chưa chạy thì trang `/vi` vẫn mở được, chỉ là bài viết hiện bằng tiếng Anh). Từ bản có nút Copy as APA 7th, chạy thêm `009_copy_events.sql` để đếm lượt copy trong `/admin/stats` (chưa chạy thì nút vẫn dùng được, chỉ là chưa đếm). Từ bản đếm số lần quay lại, chạy thêm `010_check_run_counts.sql` (chưa chạy thì web vẫn bình thường, chỉ là chưa đếm). Từ bản có kiểu MLA 9, chạy thêm `011_copy_mla.sql` để đếm lượt copy MLA (chưa chạy thì nút vẫn dùng được, chỉ là chưa đếm). Từ bản có công cụ luận văn, chạy thêm `012_thesis_use_counts.sql` để đếm lượt dùng (chưa chạy thì công cụ vẫn dùng được, chỉ là chưa đếm). Lưu ý: 006 xoá vĩnh viễn 4 bài mẫu cũ (kèm bình luận), các mục Thư viện loại `book` và cột `posts.rating`; code từ 006 trở đi đọc cột `posts.sources`, nên chạy 006 trước khi deploy bản code này.
+- Database tạo từ `schema.sql` bản trước: chạy lần lượt `supabase/migrations/002_admin.sql`, `003_signup_fix.sql`, `004_topics_tags_library.sql`, `005_report_limits_indexes.sql` và `006_sources_refocus.sql`. Các file này chạy lại nhiều lần vẫn an toàn. Từ bản hai ngôn ngữ, chạy thêm `008_post_translations.sql` (bản tiếng Việt của bài viết; chưa chạy thì trang `/vi` vẫn mở được, chỉ là bài viết hiện bằng tiếng Anh). Từ bản có nút Copy as APA 7th, chạy thêm `009_copy_events.sql` để đếm lượt copy trong `/admin/stats` (chưa chạy thì nút vẫn dùng được, chỉ là chưa đếm). Từ bản đếm số lần quay lại, chạy thêm `010_check_run_counts.sql` (chưa chạy thì web vẫn bình thường, chỉ là chưa đếm). Từ bản có kiểu MLA 9, chạy thêm `011_copy_mla.sql` để đếm lượt copy MLA (chưa chạy thì nút vẫn dùng được, chỉ là chưa đếm). Từ bản có công cụ luận văn, chạy thêm `012_thesis_use_counts.sql` để đếm lượt dùng (chưa chạy thì công cụ vẫn dùng được, chỉ là chưa đếm). Từ bản có nút Lưu danh mục, chạy thêm `013_saved_lists.sql` TRƯỚC khi deploy (chưa chạy thì nút lưu báo lỗi). Lưu ý: 006 xoá vĩnh viễn 4 bài mẫu cũ (kèm bình luận), các mục Thư viện loại `book` và cột `posts.rating`; code từ 006 trở đi đọc cột `posts.sources`, nên chạy 006 trước khi deploy bản code này.
 - Kiểm tra trên máy: `npm run dev`, đăng nhập bằng tài khoản admin, menu có mục **Admin** (viết/sửa bài, **Reports**).
 
 ## 1. Vercel
@@ -67,6 +67,8 @@ Cần cho bước 4, vì Resend chỉ gửi email từ tên miền đã xác min
 | Password | Resend API key |
 
 Với SMTP riêng, giới hạn mặc định là 30 email/giờ, chỉnh trong **Authentication > Rate Limits**.
+
+Mẫu email có mã: Supabase > **Authentication > Emails > Templates**. Dán cùng một nội dung vào **hai** mẫu, **Confirm sign up** (người mới) và **Magic link or OTP** (người đã có tài khoản), vì mỗi nhóm nhận một mẫu khác nhau. Nội dung ở `supabase/email-code.html`, tiêu đề: `{{ .Token }} là mã đăng nhập No Fear AI / your sign-in code`. Mẫu chỉ có mã, không có link, để bộ quét thư không bấm trước làm mất mã. Form nhận mã từ 6 đến 10 số.
 
 ## 5. Cloudflare Turnstile
 

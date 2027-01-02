@@ -13,7 +13,8 @@ Built with Next.js 16 (App Router) and Supabase. The goal is "build little, but 
 - **Start here** (`/start`): a short, sourced guide for people new to AI
 - **About** (`/about`): the site's purpose, how articles are checked, how AI is used, and how to report a mistake
 - **Library** of original sources (papers, reports, articles, PDFs), each with a plain-English summary
-- **Passwordless sign-in**: Google, or a magic link by email
+- **Passwordless sign-in**: a code by email (works inside the Threads and Instagram browsers, where Google refuses sign-in), or Google
+- **Saved lists** (`/my-lists`): a signed-in reader can save the reference list they just checked. Saved only on their click, readable only by them (RLS), never the essay
 - **Comments** for signed-in readers
 - **Forum** (threads + replies), hidden for now: only admins can open `/forum`. Set `FORUM=on` and redeploy to bring it back; no data is deleted
 - **Reporting**: content reported by 3 different people is hidden automatically until reviewed
