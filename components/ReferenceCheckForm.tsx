@@ -20,6 +20,9 @@ import type { RefResult } from "@/lib/paper-check/reference-lookup";
 import { MAX_LIST_LENGTH } from "@/lib/paper-check/references";
 import { applyMeParam, countCheckRun } from "@/lib/check-visits";
 import { decodeList, OWN_PREFIX, SHARE_PREFIX, shareLink, toolLink } from "@/lib/paper-check/share-list";
+import { HANDOFF_PARAM, takeList } from "@/lib/list-handoff";
+import { countSources, saveList, type SaveOutcome } from "@/lib/saved-lists";
+import { createClient } from "@/lib/supabase/client";
 import { batchText, pickSendable, splitEssay, toBatches, type SplitEssay } from "@/lib/paper-check/split-essay";
 
 type Run = {
@@ -29,6 +32,8 @@ type Run = {
   outcome: PcResult; // cho thống kê: chỉ là loại kết quả, không có nội dung
   message?: string; // máy chủ từ chối một đợt vì sao
   shareUrl?: string;
+  list?: string; // đúng những nguồn đã gửi, cho nút lưu; bài mẫu thì không có
+  saved?: SaveOutcome; // vừa lưu xong lúc quay về từ trang đăng nhập
 };
 
 // Điều đáng lo nhất trong các đợt, theo cùng thứ tự với summarize() trong check-list.ts
@@ -43,7 +48,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
   const t = translator(locale);
   const [text, setText] = useState("");
   // Vì sao ô đang có sẵn chữ: bấm "Try an example" hay mở link được chia sẻ
-  const [notice, setNotice] = useState<"example" | "shared" | null>(null);
+  const [notice, setNotice] = useState<"example" | "shared" | "saved" | null>(null);
   // Vừa mở trang bằng ?me=1 hoặc ?me=0 (lib/check-visits.ts)
   const [me, setMe] = useState<ReturnType<typeof applyMeParam>>(null);
   const [picker, setPicker] = useState<{ text: string; guess: number | null } | null>(null);
@@ -55,6 +60,8 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
   useEffect(() => setOrigin(window.location.origin), []);
   const token = useRef<string | null>(null);
   const busy = useRef(false);
+  const sample = useRef(false);
+  const restored = useRef<SaveOutcome | undefined>(undefined);
   const out = useRef<HTMLDivElement>(null);
   const pending = progress !== null;
 
@@ -122,7 +129,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
         : undefined;
     busy.current = false;
     setProgress(null);
-    setRun({ split, allowed, results, outcome, message, shareUrl });
+    setRun({ split, allowed, results, outcome, message, shareUrl, list: send.length && !sample.current ? shared : undefined, saved: restored.current });
     if (!before) requestAnimationFrame(() => out.current?.scrollIntoView({ block: "start" }));
   }
 
@@ -137,15 +144,31 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
 
   // Chỉ nút "Kiểm tra" mới được đếm. Bài mẫu, link chia sẻ tự chạy và "thử lại" không đi qua đây
   function pressCheck() {
+    sample.current = notice === "example";
+    restored.current = undefined;
     if (notice !== "example") countCheckRun();
     start(text);
   }
 
   function tryExample() {
     const value = exampleEssay(locale);
+    sample.current = true;
+    restored.current = undefined;
     setText(value);
     setNotice("example");
     start(value);
+  }
+
+  // Danh mục đã lưu vừa được mở lại, hoặc danh mục đang chờ lưu khi người dùng vừa đăng nhập xong (lib/list-handoff.ts)
+  async function openHandoff() {
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    const handoff = takeList(window.localStorage);
+    if (!handoff) return;
+    setText(handoff.text);
+    if (handoff.todo === "save") restored.current = await saveList(createClient(), handoff.text, countSources(handoff.text));
+    else restored.current = "saved";
+    setNotice(restored.current === "saved" && handoff.todo === "save" ? "saved" : null);
+    start(handoff.text);
   }
 
   // Mở link chia sẻ (#list=...) hoặc ?example=1: điền sẵn và kiểm tra ngay
@@ -161,6 +184,7 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
     const { hash } = window.location;
     const prefix = [SHARE_PREFIX, OWN_PREFIX].find((p) => hash.startsWith(p));
     if (!prefix) {
+      if (new URLSearchParams(window.location.search).has(HANDOFF_PARAM)) return void openHandoff();
       if (autoExample) tryExample();
       return;
     }
@@ -236,6 +260,10 @@ export function ReferenceCheckForm({ autoExample = false }: { autoExample?: bool
               "A made-up essay. Its list has two real papers, one retracted paper and one source we invented.",
               "Bài viết mẫu. Danh mục có hai bài có thật, một bài đã bị rút lại và một nguồn mình tự đặt ra để minh hoạ.",
             )}
+          </p>
+        ) : notice === "saved" ? (
+          <p className="okm rc-notice" role="status">
+            {t("You are signed in and this list is saved. Checking it again now.", "Bạn đã đăng nhập và danh mục này đã được lưu. Web đang kiểm tra lại.")}
           </p>
         ) : notice === "shared" ? (
           <p className="meta rc-notice" role="status">

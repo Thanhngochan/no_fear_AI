@@ -4,11 +4,22 @@ export function PrivacyEn() {
     <div className="band">
       <article>
         <h1>Privacy policy</h1>
-        <p className="meta">Last updated: December 2026</p>
+        <p className="meta">Last updated: January 2027</p>
         <h2>What I collect</h2>
         <p>
-          If you sign in: your email address (for the login link) and the display name you choose. If you post:
+          If you sign in: your email address (to send the sign-in code or link) and your display name. If you post:
           your threads, replies and comments, and the time you posted them.
+        </p>
+        <h2 id="saved-lists">Lists you save</h2>
+        <p>
+          Checking sources needs no account. The site stores a reference list only when you press &quot;Save this list&quot; and are signed in.
+          It stores that list, the number of sources and the date, linked to your account. Your essay and the check results are not stored. On
+          the site, only you can open your lists. As the person who runs the database I could technically see them, but I do not read them or
+          use them for anything else. You can delete any list on the My saved lists page at any time, and it is then gone from the site.
+        </p>
+        <p>
+          If you have to leave the page to sign in, or when you reopen a saved list, your browser keeps a temporary copy on your own device. It
+          is removed once the page has read it, and cannot be used after one hour.
         </p>
         <h2>Visitor statistics</h2>
         <p>
@@ -90,13 +101,13 @@ export function PrivacyEn() {
         </ul>
         <h2>Where it is stored</h2>
         <p>
-          Accounts, comments, email sign-ups, Paper Check statistics and the return visit totals are stored with Supabase, the database and
+          Accounts, lists you save, comments, email sign-ups, Paper Check statistics and the return visit totals are stored with Supabase, the database and
           login provider for this site.
         </p>
         <h2>Your choices</h2>
         <p>
-          You can delete your own threads, replies and comments at any time. To delete your account, contact me and I&apos;ll remove it
-          with everything you posted.
+          You can delete your saved lists, threads, replies and comments at any time. To delete your account, contact me and I&apos;ll remove it
+          with your saved lists and everything you posted.
         </p>
       </article>
     </div>

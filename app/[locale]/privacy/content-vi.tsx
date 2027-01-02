@@ -4,11 +4,22 @@ export function PrivacyVi() {
     <div className="band">
       <article>
         <h1>Chính sách riêng tư</h1>
-        <p className="meta">Cập nhật lần cuối: tháng 12/2026</p>
+        <p className="meta">Cập nhật lần cuối: tháng 1/2027</p>
         <h2>Mình thu thập những gì</h2>
         <p>
-          Nếu bạn đăng nhập: địa chỉ email (để gửi link đăng nhập) và tên hiển thị bạn chọn. Nếu bạn viết bài: chủ đề, câu
+          Nếu bạn đăng nhập: địa chỉ email (để gửi mã hoặc link đăng nhập) và tên hiển thị. Nếu bạn viết bài: chủ đề, câu
           trả lời, bình luận của bạn và thời điểm bạn đăng.
+        </p>
+        <h2 id="saved-lists">Danh mục bạn lưu</h2>
+        <p>
+          Kiểm tra nguồn không cần tài khoản. Web chỉ lưu danh mục tài liệu tham khảo khi bạn bấm &quot;Lưu danh mục này&quot; và đã đăng nhập.
+          Web lưu đúng danh mục đó, số nguồn và ngày lưu, gắn với tài khoản của bạn. Bài viết và kết quả kiểm tra không được lưu. Trên web,
+          chỉ bạn mở được danh mục của mình. Người quản lý cơ sở dữ liệu (là mình) về kỹ thuật vẫn có thể thấy, nhưng mình không đọc hay dùng
+          vào việc gì khác. Bạn xoá từng danh mục ở trang Danh mục đã lưu bất cứ lúc nào, và xoá là mất hẳn khỏi web.
+        </p>
+        <p>
+          Nếu phải sang trang khác để đăng nhập, hoặc khi bạn mở lại một danh mục đã lưu, trình duyệt giữ tạm danh mục ngay trên máy bạn.
+          Bản tạm đó bị xoá khi trang đọc xong, và sau một giờ thì không dùng được nữa.
         </p>
         <h2>Thống kê lượt xem</h2>
         <p>
@@ -85,13 +96,13 @@ export function PrivacyVi() {
         </ul>
         <h2>Dữ liệu được lưu ở đâu</h2>
         <p>
-          Tài khoản, bình luận, email đăng ký, thống kê của công cụ kiểm tra và tổng số lần quay lại được lưu ở Supabase, nơi cung cấp cơ sở dữ
+          Tài khoản, danh mục bạn lưu, bình luận, email đăng ký, thống kê của công cụ kiểm tra và tổng số lần quay lại được lưu ở Supabase, nơi cung cấp cơ sở dữ
           liệu và đăng nhập cho web này.
         </p>
         <h2>Quyền của bạn</h2>
         <p>
-          Bạn có thể tự xoá chủ đề, câu trả lời và bình luận của mình bất cứ lúc nào. Muốn xoá tài khoản, bạn liên hệ với
-          mình, mình sẽ xoá tài khoản cùng mọi thứ bạn đã đăng.
+          Bạn có thể tự xoá danh mục đã lưu, chủ đề, câu trả lời và bình luận của mình bất cứ lúc nào. Muốn xoá tài khoản, bạn liên hệ với
+          mình, mình sẽ xoá tài khoản cùng danh mục đã lưu và mọi thứ bạn đã đăng.
         </p>
       </article>
     </div>

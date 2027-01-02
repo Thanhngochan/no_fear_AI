@@ -596,3 +596,9 @@ html:lang(vi){--home-h1:clamp(30px,4.6vw,60px)}
 .rc-found textarea.input{font-weight:400;padding:10px 12px}
 .gd h3{margin:30px 0 8px;scroll-margin-top:84px}.gd li{margin:6px 0}.gd details{scroll-margin-top:84px}.gd .no{color:var(--bad);font-weight:700}.gd .yes{color:var(--ok);font-weight:700}
 .gd-errors li>*{display:block}.gd-errors li{margin:14px 0}.gd-next h3{margin-top:0}.gd-next .btn{display:inline-flex;align-items:center;text-decoration:none;margin-top:6px}
+
+/* Lưu danh mục (components/SaveList.tsx, SavedLists.tsx) và mã đăng nhập (LoginForm.tsx) */
+.save-row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}.save-row>div{flex:1 1 260px}.save-row p,.save-list>p{margin:0}.save-list .cm-title{margin:0 0 4px}.save-list>p.meta{margin-top:10px}.save-list .box{margin:12px 0}
+.code-input{max-width:220px;font-size:24px;letter-spacing:.2em;font-variant-numeric:tabular-nums}.code-go{margin-top:12px}
+.saved{list-style:none;margin:0;padding:0}.saved p{margin:0 0 6px}.saved details{margin:0 0 12px}.saved summary{cursor:pointer;overflow-wrap:anywhere}.saved pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;margin:10px 0 0;max-height:320px;overflow:auto}
+.chip.danger{border-color:var(--bad);color:var(--bad)}.gd-link{display:inline-flex;align-items:center;text-decoration:none}

@@ -14,8 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 // Mã lý do do /auth/callback đặt (không hiện chữ lấy từ URL, tránh bị lợi dụng để lừa người đọc)
 const errors = (t: Translate): Record<string, string> => ({
   expired: t(
-    "That sign-in link has expired or was already used. Please request a new one.",
-    "Link đăng nhập này đã hết hạn hoặc đã dùng rồi. Bạn xin link mới nhé.",
+    "That sign-in link has expired or was already used. Ask for a new code below.",
+    "Link đăng nhập này đã hết hạn hoặc đã dùng rồi. Bạn xin mã mới ở dưới nhé.",
   ),
   cancelled: t("Sign-in was cancelled. Please try again.", "Đăng nhập đã bị huỷ. Bạn thử lại nhé."),
   provider: t(
@@ -23,8 +23,8 @@ const errors = (t: Translate): Record<string, string> => ({
     "Google hoặc Apple chưa hoàn tất việc đăng nhập. Bạn thử lại sau ít phút, hoặc dùng email nhé.",
   ),
   session: t(
-    "Sign-in could not be completed in this browser. Open the link in the same browser where you asked for it, then try again.",
-    "Chưa đăng nhập được trên trình duyệt này. Bạn mở link bằng đúng trình duyệt đã dùng để xin link, rồi thử lại nhé.",
+    "Sign-in could not be completed in this browser. Ask for a new code below and type it here.",
+    "Chưa đăng nhập được trên trình duyệt này. Bạn xin mã mới ở dưới rồi gõ mã ngay tại đây nhé.",
   ),
 });
 
@@ -45,8 +45,8 @@ export default async function LoginPage({
         <h1>{t("Sign in", "Đăng nhập")}</h1>
         <p className="meta">
           {t(
-            "No password needed. Reading is open to everyone; signing in lets you comment on guides. You will come back to the page you were on.",
-            "Không cần mật khẩu. Ai cũng đọc được bài; đăng nhập để bình luận dưới bài. Xong bạn sẽ quay lại đúng trang đang đọc.",
+            "Sign in to save your reference lists, open them on another device, and comment on guides. No password needed. Checking sources works without an account.",
+            "Đăng nhập để lưu danh mục tài liệu tham khảo, mở lại trên máy khác, và bình luận dưới bài. Không cần mật khẩu. Kiểm tra nguồn thì không cần tài khoản.",
           )}
         </p>
         {error ? <p className="err" role="alert">{Object.hasOwn(messages, error) ? messages[error] : messages.session}</p> : null}

@@ -42,6 +42,9 @@ export default async function ReferenceCheckPage({ searchParams }: { searchParam
       </p>
       {/* ?example=1: điền sẵn bài mẫu và chạy luôn */}
       <ReferenceCheckForm autoExample={example === "1"} />
+      <p className="meta rc-where">
+        <Link href="/my-lists">{t("Open a list you saved before", "Mở danh mục đã lưu trước đây")} →</Link>
+      </p>
       <ScrollMotion />
       <HowItWorks />
       <p className="meta rc-where">
@@ -139,7 +142,7 @@ function GuideEn() {
         </p>
         <p className="meta">
           Only your reference list is sent: to this site, which looks each source up in Crossref and OpenAlex. For books,
-          the title and author are also sent to Open Library. For web pages, this site also opens the link to compare the title. This site does not store the list. Your essay is not sent
+          the title and author are also sent to Open Library. For web pages, this site also opens the link to compare the title. This site stores the list only if you press “Save this list”. Your essay is not sent
           anywhere.
         </p>
     </>
@@ -224,7 +227,7 @@ function GuideVi() {
       </p>
       <p className="meta">
         Chỉ danh mục tài liệu tham khảo được gửi đi: tới web này, rồi được tra trong Crossref và OpenAlex. Với sách, tên sách và tác
-        giả cũng được gửi tới Open Library. Với trang web, web này còn mở link để so tên trang. Web không lưu lại danh mục đó. Bài viết của bạn không được gửi đi đâu.
+        giả cũng được gửi tới Open Library. Với trang web, web này còn mở link để so tên trang. Web chỉ lưu danh mục khi bạn bấm “Lưu danh mục này”. Bài viết của bạn không được gửi đi đâu.
       </p>
     </>
   );

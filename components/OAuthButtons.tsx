@@ -3,8 +3,9 @@
 // Sau khi Google/Apple xác nhận, người dùng về /auth/callback, server đổi code lấy phiên
 // rồi đưa về trang `next`. Mỗi nút chỉ hiện khi biến tương ứng = "on"
 // (bật provider trong Supabase trước, nếu không nút sẽ dẫn tới trang lỗi).
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useT } from "@/components/LocaleProvider";
+import { isInAppBrowser } from "@/lib/in-app";
 import { createClient } from "@/lib/supabase/client";
 
 type Provider = "google" | "apple";
@@ -15,6 +16,10 @@ const ENABLED: Record<Provider, boolean> = {
 };
 
 export const OAUTH_ENABLED = ENABLED.google || ENABLED.apple;
+
+const never = () => () => {};
+/** Đang ở trong trình duyệt của một app, nơi Google chặn đăng nhập. Máy chủ chưa biết nên lúc đầu luôn là false. */
+export const useInApp = () => useSyncExternalStore(never, () => isInAppBrowser(navigator.userAgent), () => false);
 
 const LABEL: Record<Provider, string> = { google: "Google", apple: "Apple" };
 
@@ -36,14 +41,17 @@ function Logo({ provider }: { provider: Provider }) {
   );
 }
 
-export function OAuthButtons({ next }: { next: string }) {
+// onLeave: gọi ngay trước khi rời trang, để nhớ việc đang làm dở
+export function OAuthButtons({ next, onLeave }: { next: string; onLeave?: () => void }) {
   const t = useT();
+  const inApp = useInApp();
   const [busy, setBusy] = useState<Provider | null>(null);
   const [failed, setFailed] = useState<Provider | null>(null);
 
   async function go(provider: Provider) {
     setBusy(provider);
     setFailed(null);
+    onLeave?.();
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
     const { error } = await createClient().auth.signInWithOAuth({ provider, options: { redirectTo } });
     // Thành công thì trình duyệt đã chuyển sang Google/Apple; chỉ tới đây khi có lỗi
@@ -53,6 +61,7 @@ export function OAuthButtons({ next }: { next: string }) {
     }
   }
 
+  if (inApp) return null;
   return (
     <>
       {(Object.keys(ENABLED) as Provider[])
